@@ -21,9 +21,9 @@ interface AuthPortalScreenProps {
 
 const SLIDE_SPRING = {
   type: 'spring' as const,
-  stiffness: 200,
-  damping: 26,
-  mass: 0.95,
+  stiffness: 175,
+  damping: 22,
+  mass: 0.9,
 };
 
 export function AuthPortalScreen({
@@ -41,76 +41,116 @@ export function AuthPortalScreen({
       animate={{ opacity: 1 }}
       exit={prefersReduced ? undefined : { opacity: 0 }}
       transition={{ duration: 0.24, ease: FAST_EASE }}
-      className="min-h-screen w-full bg-[#F1F5F9] lg:p-4 flex items-center justify-center"
+      className="min-h-screen w-full bg-[#EEF2F7] md:p-4 lg:p-6 flex items-center justify-center"
     >
       {/* Unified Auth Stage (Physical LTR coordinates for predictable Left <-> Right panel glide) */}
       <div
         dir="ltr"
-        className="relative w-full max-w-[1440px] min-h-screen lg:min-h-[calc(100vh-2rem)] bg-white lg:rounded-[28px] lg:border lg:border-[#E2E8F0] lg:shadow-[0_28px_80px_-32px_rgba(15,23,42,0.18)] overflow-hidden"
+        className="relative w-full max-w-[1380px] min-h-screen md:min-h-[680px] md:h-[calc(100vh-3rem)] md:max-h-[860px] bg-white md:rounded-[28px] md:border md:border-[#E2E8F0] md:shadow-[0_28px_80px_-32px_rgba(15,23,42,0.22)] overflow-hidden"
       >
-        {/* Top-Right Close Button (matches reference clean exit affordance) */}
-        <button
+        {/* Top-Right Circular Close Button */}
+        <motion.button
           type="button"
+          whileHover={prefersReduced ? undefined : { scale: 1.08, rotate: 90 }}
+          whileTap={prefersReduced ? undefined : { scale: 0.92 }}
+          transition={{ duration: 0.18, ease: FAST_EASE }}
           onClick={onBackToLanding}
           aria-label="Close and return to landing page"
-          className="hidden lg:flex fixed lg:absolute top-5 right-5 z-30 w-9 h-9 rounded-full bg-white/90 hover:bg-white border border-[#E2E8F0] text-slate-600 hover:text-slate-900 items-center justify-center shadow-sm transition-colors cursor-pointer"
+          className="absolute top-4 right-4 md:top-5 md:right-5 z-40 w-9 h-9 rounded-full bg-white/95 hover:bg-white border border-[#E2E8F0] text-slate-600 hover:text-slate-900 flex items-center justify-center shadow-sm cursor-pointer"
         >
           <X className="w-4 h-4" />
-        </button>
+        </motion.button>
 
-        {/* Mobile / Tablet Single-Form Flow (< lg) */}
-        <div className="lg:hidden min-h-screen">
-          <AnimatePresence mode="wait">
-            {isSignup ? (
+        {/* Mobile Compact View (< md) */}
+        <div className="md:hidden min-h-screen flex flex-col">
+          {/* Compact Animated Showcase Header on Mobile */}
+          <div className="relative overflow-hidden bg-gradient-to-br from-[#1D63ED] via-[#1346B5] to-[#0F172A] px-5 pt-14 pb-6 text-white">
+            <p className="text-[11px] font-medium text-blue-100/90">
+              {isSignup ? 'Merchant Onboarding' : 'Order & Fulfillment Command Center'}
+            </p>
+            <h2 className="font-display text-xl font-bold mt-1 leading-snug">
+              {isSignup
+                ? 'Launch your Wasla workspace'
+                : 'Every order & EGP total in one view'}
+            </h2>
+            <div className="mt-4 flex items-center gap-2 overflow-hidden">
               <motion.div
-                key="mobile-signup"
-                initial={prefersReduced ? false : { opacity: 0, x: 24 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={prefersReduced ? undefined : { opacity: 0, x: -24 }}
-                transition={{ duration: 0.25, ease: FAST_EASE }}
-                className="min-h-screen"
+                animate={
+                  prefersReduced
+                    ? undefined
+                    : { x: isSignup ? 6 : 0, rotate: isSignup ? 1 : -1 }
+                }
+                transition={SLIDE_SPRING}
+                className="flex-1 bg-white text-slate-900 rounded-xl px-3.5 py-2.5 shadow-lg flex items-center justify-between"
               >
-                <SignupFormPanel
-                  onBackToLanding={onBackToLanding}
-                  onOpenLogin={() => onSwitchMode('login')}
-                  onAuthSuccess={onAuthSuccess}
-                />
+                <div>
+                  <p className="text-[10px] text-slate-500">
+                    {isSignup ? 'New Store' : 'Wasla Flagship'}
+                  </p>
+                  <p className="text-xs font-bold">
+                    {isSignup ? '2FA + Email OTP Ready' : '#WSL-4082 · Shipped'}
+                  </p>
+                </div>
+                <span className="font-mono text-xs font-semibold text-[#1D63ED]">
+                  EGP
+                </span>
               </motion.div>
-            ) : (
-              <motion.div
-                key="mobile-login"
-                initial={prefersReduced ? false : { opacity: 0, x: -24 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={prefersReduced ? undefined : { opacity: 0, x: 24 }}
-                transition={{ duration: 0.25, ease: FAST_EASE }}
-                className="min-h-screen"
-              >
-                <LoginFormPanel
-                  onBackToLanding={onBackToLanding}
-                  onOpenSignup={() => onSwitchMode('signup')}
-                  onLoginSuccess={onAuthSuccess}
-                />
-              </motion.div>
-            )}
-          </AnimatePresence>
+            </div>
+          </div>
+
+          <div className="flex-1">
+            <AnimatePresence mode="wait">
+              {isSignup ? (
+                <motion.div
+                  key="mobile-signup"
+                  initial={prefersReduced ? false : { opacity: 0, x: 24 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={prefersReduced ? undefined : { opacity: 0, x: -24 }}
+                  transition={{ duration: 0.25, ease: FAST_EASE }}
+                  className="h-full"
+                >
+                  <SignupFormPanel
+                    onBackToLanding={onBackToLanding}
+                    onOpenLogin={() => onSwitchMode('login')}
+                    onAuthSuccess={onAuthSuccess}
+                  />
+                </motion.div>
+              ) : (
+                <motion.div
+                  key="mobile-login"
+                  initial={prefersReduced ? false : { opacity: 0, x: -24 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={prefersReduced ? undefined : { opacity: 0, x: 24 }}
+                  transition={{ duration: 0.25, ease: FAST_EASE }}
+                  className="h-full"
+                >
+                  <LoginFormPanel
+                    onBackToLanding={onBackToLanding}
+                    onOpenSignup={() => onSwitchMode('signup')}
+                    onLoginSuccess={onAuthSuccess}
+                  />
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
         </div>
 
-        {/* Desktop Split Stage with Gliding Showcase Overlay (lg+) */}
-        <div className="hidden lg:grid grid-cols-2 min-h-[calc(100vh-2rem)] relative">
-          {/* Left Side Slot: Create Account Form (visible when sliding showcase glides to Right) */}
+        {/* Desktop & Tablet Split Stage with Gliding Showcase Overlay (md+) */}
+        <div className="hidden md:grid grid-cols-2 h-full min-h-[680px] relative">
+          {/* Left Side Slot: Create Account Form (revealed when showcase glides to Right) */}
           <motion.div
             animate={
               prefersReduced
                 ? { opacity: isSignup ? 1 : 0 }
                 : {
-                    opacity: isSignup ? 1 : 0.15,
-                    x: isSignup ? 0 : -24,
-                    scale: isSignup ? 1 : 0.985,
+                    opacity: isSignup ? 1 : 0,
+                    x: isSignup ? 0 : -36,
+                    scale: isSignup ? 1 : 0.96,
                   }
             }
-            transition={{ duration: 0.36, ease: FAST_EASE }}
+            transition={{ duration: 0.42, ease: FAST_EASE }}
             aria-hidden={!isSignup}
-            className={`min-h-full flex flex-col justify-center ${
+            className={`h-full overflow-y-auto flex flex-col justify-center ${
               isSignup ? 'pointer-events-auto z-10' : 'pointer-events-none z-0'
             }`}
           >
@@ -121,20 +161,20 @@ export function AuthPortalScreen({
             />
           </motion.div>
 
-          {/* Right Side Slot: Sign In Form (visible when sliding showcase sits on Left) */}
+          {/* Right Side Slot: Sign In Form (revealed when showcase sits on Left) */}
           <motion.div
             animate={
               prefersReduced
                 ? { opacity: !isSignup ? 1 : 0 }
                 : {
-                    opacity: !isSignup ? 1 : 0.15,
-                    x: !isSignup ? 0 : 24,
-                    scale: !isSignup ? 1 : 0.985,
+                    opacity: !isSignup ? 1 : 0,
+                    x: !isSignup ? 0 : 36,
+                    scale: !isSignup ? 1 : 0.96,
                   }
             }
-            transition={{ duration: 0.36, ease: FAST_EASE }}
+            transition={{ duration: 0.42, ease: FAST_EASE }}
             aria-hidden={isSignup}
-            className={`min-h-full flex flex-col justify-center ${
+            className={`h-full overflow-y-auto flex flex-col justify-center ${
               !isSignup ? 'pointer-events-auto z-10' : 'pointer-events-none z-0'
             }`}
           >
@@ -153,7 +193,7 @@ export function AuthPortalScreen({
             }}
             transition={prefersReduced ? { duration: 0.01 } : SLIDE_SPRING}
             style={{ left: '16px', width: 'calc(50% - 24px)' }}
-            className="absolute top-4 bottom-4 z-20 rounded-[24px] overflow-hidden bg-gradient-to-br from-[#1D63ED] via-[#1346B5] to-[#0F172A] p-8 xl:p-12 flex flex-col justify-between shadow-[0_24px_65px_-20px_rgba(15,23,42,0.45)] will-change-transform"
+            className="absolute top-4 bottom-4 z-20 rounded-[24px] overflow-hidden bg-gradient-to-br from-[#1D63ED] via-[#1346B5] to-[#0F172A] p-6 lg:p-10 xl:p-12 flex flex-col justify-between shadow-[0_24px_65px_-20px_rgba(15,23,42,0.45)] will-change-transform"
           >
             {/* Subtle Architectural Grid Backdrop */}
             <div className="absolute inset-0 pointer-events-none opacity-25">
@@ -182,37 +222,37 @@ export function AuthPortalScreen({
               animate={
                 prefersReduced
                   ? undefined
-                  : { scale: [1, 1.12, 1], opacity: [0.32, 0.48, 0.32] }
+                  : { scale: [1, 1.15, 1], opacity: [0.32, 0.52, 0.32] }
               }
-              transition={{ duration: 8, repeat: Infinity, ease: 'easeInOut' }}
+              transition={{ duration: 7, repeat: Infinity, ease: 'easeInOut' }}
               className="absolute -top-24 -right-24 w-96 h-96 rounded-full bg-sky-400/30 blur-3xl pointer-events-none"
             />
             <motion.div
               animate={
                 prefersReduced
                   ? undefined
-                  : { scale: [1, 1.14, 1], opacity: [0.22, 0.38, 0.22] }
+                  : { scale: [1, 1.18, 1], opacity: [0.22, 0.42, 0.22] }
               }
-              transition={{ duration: 10, repeat: Infinity, ease: 'easeInOut', delay: 1.5 }}
+              transition={{ duration: 9, repeat: Infinity, ease: 'easeInOut', delay: 1.2 }}
               className="absolute -bottom-28 -left-20 w-[24rem] h-[24rem] rounded-full bg-indigo-500/30 blur-3xl pointer-events-none"
             />
 
             {/* Header Copy */}
-            <div className="relative z-10 max-w-lg">
+            <div className="relative z-10 max-w-lg pr-8">
               <AnimatePresence mode="wait">
                 <motion.div
                   key={isSignup ? 'copy-signup' : 'copy-login'}
-                  initial={prefersReduced ? false : { opacity: 0, y: 10 }}
+                  initial={prefersReduced ? false : { opacity: 0, y: 12 }}
                   animate={{ opacity: 1, y: 0 }}
-                  exit={prefersReduced ? undefined : { opacity: 0, y: -10 }}
-                  transition={{ duration: 0.24, ease: FAST_EASE }}
+                  exit={prefersReduced ? undefined : { opacity: 0, y: -12 }}
+                  transition={{ duration: 0.26, ease: FAST_EASE }}
                 >
-                  <p className="text-xs font-medium tracking-wide text-blue-100/90 mb-2.5">
+                  <p className="text-xs font-medium tracking-wide text-blue-100/90 mb-2">
                     {isSignup
                       ? 'Merchant Onboarding · EGP Workspace'
                       : 'Order & Fulfillment Command Center'}
                   </p>
-                  <h2 className="font-display text-2xl xl:text-4xl font-bold text-white tracking-tight leading-[1.15] text-balance">
+                  <h2 className="font-display text-xl lg:text-3xl xl:text-4xl font-bold text-white tracking-tight leading-[1.16] text-balance">
                     {isSignup
                       ? 'Launch your store command center in under a minute.'
                       : 'Every order, live shop drop, and EGP settlement in one view.'}
@@ -222,23 +262,23 @@ export function AuthPortalScreen({
             </div>
 
             {/* Fanned 3-Card Spatial Stack (fans & rotates dynamically as panel glides!) */}
-            <div className="relative z-10 my-6 flex items-center justify-center">
-              <div className="relative w-full max-w-[430px] h-[310px]">
+            <div className="relative z-10 my-4 flex items-center justify-center">
+              <div className="relative w-full max-w-[390px] h-[250px] lg:h-[280px]">
                 {/* Back Card Left: AI Extract Card */}
                 <motion.div
                   animate={
                     prefersReduced
                       ? { rotate: -7, x: -24, y: 8 }
                       : {
-                          rotate: isSignup ? -11 : -6,
-                          x: isSignup ? -34 : -18,
-                          y: isSignup ? 14 : 8,
-                          scale: isSignup ? 0.94 : 0.9,
+                          rotate: isSignup ? -14 : -7,
+                          x: isSignup ? -42 : -22,
+                          y: isSignup ? 18 : 8,
+                          scale: isSignup ? 0.94 : 0.89,
                         }
                   }
-                  whileHover={prefersReduced ? undefined : { y: -4 }}
+                  whileHover={prefersReduced ? undefined : { y: -6, rotate: -10 }}
                   transition={SLIDE_SPRING}
-                  className="absolute inset-x-6 top-6 bg-slate-900/95 text-white rounded-2xl p-5 border border-white/15 shadow-2xl will-change-transform"
+                  className="absolute inset-x-6 top-6 bg-slate-900/95 text-white rounded-2xl p-4 lg:p-5 border border-white/15 shadow-2xl will-change-transform"
                 >
                   <div className="flex items-center justify-between text-xs text-blue-300">
                     <span className="inline-flex items-center gap-1.5 font-semibold">
@@ -262,15 +302,15 @@ export function AuthPortalScreen({
                     prefersReduced
                       ? { rotate: 7, x: 26, y: 12 }
                       : {
-                          rotate: isSignup ? 10 : 7,
-                          x: isSignup ? 36 : 22,
-                          y: isSignup ? 10 : 14,
-                          scale: isSignup ? 0.96 : 0.92,
+                          rotate: isSignup ? 13 : 8,
+                          x: isSignup ? 44 : 24,
+                          y: isSignup ? 10 : 16,
+                          scale: isSignup ? 0.96 : 0.91,
                         }
                   }
-                  whileHover={prefersReduced ? undefined : { y: -4 }}
+                  whileHover={prefersReduced ? undefined : { y: -6, rotate: 11 }}
                   transition={SLIDE_SPRING}
-                  className="absolute inset-x-6 top-8 bg-blue-50 rounded-2xl p-5 border border-white shadow-2xl will-change-transform"
+                  className="absolute inset-x-6 top-8 bg-blue-50 rounded-2xl p-4 lg:p-5 border border-white shadow-2xl will-change-transform"
                 >
                   <div className="flex items-center justify-between">
                     <span className="font-mono text-xs font-bold text-[#1D63ED]">
@@ -280,7 +320,7 @@ export function AuthPortalScreen({
                       Shipped
                     </span>
                   </div>
-                  <p className="font-display text-lg font-bold text-slate-900 mt-3">
+                  <p className="font-display text-base lg:text-lg font-bold text-slate-900 mt-3">
                     Nourhan Adel
                   </p>
                   <p className="text-xs text-slate-500 mt-1 tabular-nums">
@@ -292,30 +332,30 @@ export function AuthPortalScreen({
                   </div>
                 </motion.div>
 
-                {/* Front Focal Card: Swaps cleanly between Store Overview (Login) & New Store Preview (Signup) */}
+                {/* Front Focal Card */}
                 <motion.div
                   animate={
                     prefersReduced
                       ? { rotate: 0, x: 0, y: 0 }
                       : {
-                          rotate: isSignup ? 1.5 : -1.5,
+                          rotate: isSignup ? 2 : -2,
                           x: 0,
-                          y: [0, -6, 0],
+                          y: [0, -7, 0],
                         }
                   }
                   transition={{
                     rotate: SLIDE_SPRING,
-                    y: { duration: 5.8, repeat: Infinity, ease: 'easeInOut' },
+                    y: { duration: 4.8, repeat: Infinity, ease: 'easeInOut' },
                   }}
-                  className="relative z-10 mx-auto w-[88%] mt-10 bg-white/98 backdrop-blur-md rounded-2xl p-5 shadow-[0_28px_60px_-20px_rgba(15,23,42,0.55)] border border-white will-change-transform"
+                  className="relative z-10 mx-auto w-[86%] mt-8 bg-white/98 backdrop-blur-md rounded-2xl p-4 lg:p-5 shadow-[0_28px_60px_-20px_rgba(15,23,42,0.55)] border border-white will-change-transform"
                 >
                   <AnimatePresence mode="wait">
                     {isSignup ? (
                       <motion.div
                         key="front-signup"
-                        initial={prefersReduced ? false : { opacity: 0, scale: 0.97 }}
+                        initial={prefersReduced ? false : { opacity: 0, scale: 0.96 }}
                         animate={{ opacity: 1, scale: 1 }}
-                        exit={prefersReduced ? undefined : { opacity: 0, scale: 0.97 }}
+                        exit={prefersReduced ? undefined : { opacity: 0, scale: 0.96 }}
                         transition={{ duration: 0.22, ease: FAST_EASE }}
                         className="space-y-4"
                       >
@@ -324,7 +364,7 @@ export function AuthPortalScreen({
                             <p className="text-xs font-medium text-slate-500">
                               New Store Workspace
                             </p>
-                            <p className="font-display text-xl font-bold text-slate-900 mt-0.5">
+                            <p className="font-display text-lg lg:text-xl font-bold text-slate-900 mt-0.5">
                               Clean Start · Zero Seed
                             </p>
                           </div>
@@ -357,9 +397,9 @@ export function AuthPortalScreen({
                     ) : (
                       <motion.div
                         key="front-login"
-                        initial={prefersReduced ? false : { opacity: 0, scale: 0.97 }}
+                        initial={prefersReduced ? false : { opacity: 0, scale: 0.96 }}
                         animate={{ opacity: 1, scale: 1 }}
-                        exit={prefersReduced ? undefined : { opacity: 0, scale: 0.97 }}
+                        exit={prefersReduced ? undefined : { opacity: 0, scale: 0.96 }}
                         transition={{ duration: 0.22, ease: FAST_EASE }}
                       >
                         <div className="flex items-center justify-between">
@@ -367,17 +407,21 @@ export function AuthPortalScreen({
                             <p className="text-xs font-medium text-slate-500">
                               Store Order Overview
                             </p>
-                            <p className="font-display text-xl font-bold text-slate-900 mt-0.5">
+                            <p className="font-display text-lg lg:text-xl font-bold text-slate-900 mt-0.5">
                               Wasla Flagship
                             </p>
                           </div>
-                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 text-xs font-semibold border border-emerald-200/70">
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 text-xs font-semibold border border-emerald-200/70">
+                            <span className="relative flex h-2 w-2">
+                              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+                              <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
+                            </span>
                             <TrendingUp className="w-3.5 h-3.5" />
-                            Active
+                            Live
                           </span>
                         </div>
 
-                        <div className="mt-4 h-20 w-full">
+                        <div className="mt-3 h-16 lg:h-20 w-full">
                           <svg
                             viewBox="0 0 320 80"
                             className="w-full h-full overflow-visible"
@@ -411,7 +455,7 @@ export function AuthPortalScreen({
                           </svg>
                         </div>
 
-                        <div className="mt-2 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+                        <div className="mt-2 pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
                           <span>Cloud Firestore &amp; Demo Ready</span>
                           <span className="font-mono font-semibold text-slate-700">
                             EGP
@@ -424,15 +468,15 @@ export function AuthPortalScreen({
               </div>
             </div>
 
-            {/* Footer Metadata + Quick Mode Switch Pill */}
-            <div className="relative z-10 flex flex-wrap items-center justify-between gap-4 text-xs text-blue-100/85 border-t border-white/15 pt-4">
+            {/* Footer Metadata + Quick Mode Switch Action */}
+            <div className="relative z-10 flex flex-wrap items-center justify-between gap-3 text-xs text-blue-100/85 border-t border-white/15 pt-4">
               <span>Cairo · Alexandria · Giza · Mansoura</span>
               <button
                 type="button"
                 onClick={() => onSwitchMode(isSignup ? 'login' : 'signup')}
                 className="font-semibold text-white hover:text-blue-100 underline underline-offset-4 cursor-pointer"
               >
-                {isSignup ? 'Switch to Sign In →' : 'Create a Store Account →'}
+                {isSignup ? 'Login →' : 'Sign up →'}
               </button>
             </div>
           </motion.div>

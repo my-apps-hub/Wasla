@@ -353,8 +353,8 @@ export function SignupFormPanel({
   };
 
   return (
-    <div className="h-full flex flex-col justify-between px-6 py-7 sm:px-10 lg:px-12 bg-white">
-      <div className="space-y-4">
+    <div className="h-full flex flex-col justify-between px-6 py-6 sm:px-8 lg:px-12 bg-white">
+      <div className="space-y-3 pr-10">
         <button
           type="button"
           onClick={onBackToLanding}
@@ -366,13 +366,6 @@ export function SignupFormPanel({
 
         <div className="flex items-center justify-between gap-4">
           <WaslaLogo size="md" />
-          <button
-            type="button"
-            onClick={onOpenLogin}
-            className="text-xs font-semibold text-[#1D63ED] hover:text-[#1552CC] cursor-pointer whitespace-nowrap"
-          >
-            Already have an account? Sign in
-          </button>
         </div>
       </div>
 
@@ -661,6 +654,17 @@ export function SignupFormPanel({
                   )}
                 </motion.button>
               </div>
+
+              <p className="text-center text-xs text-slate-500 pt-1">
+                Already have an account?{' '}
+                <button
+                  type="button"
+                  onClick={onOpenLogin}
+                  className="font-semibold text-[#1D63ED] hover:text-[#1552CC] hover:underline cursor-pointer"
+                >
+                  Login
+                </button>
+              </p>
             </form>
           </>
         )}

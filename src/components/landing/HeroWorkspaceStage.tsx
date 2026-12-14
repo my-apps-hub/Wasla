@@ -166,26 +166,32 @@ export function HeroWorkspaceStage({
       style={prefersReduced ? undefined : { perspective: 1200 }}
       className="relative lg:py-4"
     >
-      {/* Soft Spatial Depth Backdrop */}
-      <div
+      {/* Soft Spatial Depth Breathing Backdrop */}
+      <motion.div
         aria-hidden="true"
-        className="pointer-events-none absolute -inset-x-6 -inset-y-6 rounded-[32px] bg-[radial-gradient(ellipse_at_top_right,rgba(29,99,237,0.10),transparent_60%),radial-gradient(ellipse_at_bottom_left,rgba(15,23,42,0.05),transparent_55%)]"
+        animate={
+          prefersReduced
+            ? undefined
+            : { scale: [1, 1.06, 1], opacity: [0.55, 0.9, 0.55] }
+        }
+        transition={{ duration: 7, repeat: Infinity, ease: 'easeInOut' }}
+        className="pointer-events-none absolute -inset-x-6 -inset-y-6 rounded-[32px] bg-[radial-gradient(ellipse_at_top_right,rgba(29,99,237,0.14),transparent_60%),radial-gradient(ellipse_at_bottom_left,rgba(15,23,42,0.06),transparent_55%)]"
       />
 
       {/* Spatial Floating Foreground Layer 1 (Top Start — Incoming Social Channel) */}
       <motion.div
         style={prefersReduced ? undefined : { y: leftCardY }}
-        initial={prefersReduced ? false : { opacity: 0, x: isRTL ? 20 : -20, y: 12 }}
-        animate={{ opacity: 1, x: 0, y: 0 }}
-        transition={{ duration: 0.6, delay: 0.25, ease: FAST_EASE }}
-        className={`hidden xl:block absolute -top-5 ${
-          isRTL ? '-right-7' : '-left-7'
-        } z-20 w-60 will-change-transform`}
+        initial={prefersReduced ? false : { opacity: 0, x: isRTL ? 20 : -20 }}
+        animate={{ opacity: 1, x: 0 }}
+        transition={{ duration: 0.6, delay: 0.2, ease: FAST_EASE }}
+        className={`hidden md:block absolute -top-5 ${
+          isRTL ? 'md:right-2 xl:-right-7' : 'md:left-2 xl:-left-7'
+        } z-20 w-56 xl:w-60 will-change-transform`}
       >
         <motion.div
-          animate={prefersReduced ? undefined : { y: [0, -7, 0] }}
-          transition={{ duration: 5.5, repeat: Infinity, ease: 'easeInOut' }}
-          className="bg-white/95 backdrop-blur-md border border-[#E2E8F0] rounded-2xl p-3.5 shadow-[0_18px_40px_-15px_rgba(15,23,42,0.16)]"
+          animate={prefersReduced ? undefined : { y: [0, -10, 0] }}
+          transition={{ duration: 4.8, repeat: Infinity, ease: 'easeInOut' }}
+          className="bg-white/95 backdrop-blur-md border border-[#E2E8F0] rounded-2xl p-3.5 shadow-[0_18px_40px_-15px_rgba(15,23,42,0.18)]"
         >
           <div className="flex items-center justify-between text-[11px] text-slate-500">
             <span className="font-semibold text-slate-800">
@@ -210,16 +216,16 @@ export function HeroWorkspaceStage({
       {/* Spatial Floating Foreground Layer 2 (Bottom End — Live Stock Sync) */}
       <motion.div
         style={prefersReduced ? undefined : { y: rightCardY }}
-        initial={prefersReduced ? false : { opacity: 0, x: isRTL ? -20 : 20, y: 14 }}
-        animate={{ opacity: 1, x: 0, y: 0 }}
-        transition={{ duration: 0.6, delay: 0.35, ease: FAST_EASE }}
-        className={`hidden xl:block absolute -bottom-5 ${
-          isRTL ? '-left-6' : '-right-6'
-        } z-20 w-60 will-change-transform`}
+        initial={prefersReduced ? false : { opacity: 0, x: isRTL ? -20 : 20 }}
+        animate={{ opacity: 1, x: 0 }}
+        transition={{ duration: 0.6, delay: 0.3, ease: FAST_EASE }}
+        className={`hidden md:block absolute -bottom-5 ${
+          isRTL ? 'md:left-2 xl:-left-6' : 'md:right-2 xl:-right-6'
+        } z-20 w-56 xl:w-60 will-change-transform`}
       >
         <motion.div
-          animate={prefersReduced ? undefined : { y: [0, 7, 0] }}
-          transition={{ duration: 6.2, repeat: Infinity, ease: 'easeInOut', delay: 0.7 }}
+          animate={prefersReduced ? undefined : { y: [0, 10, 0] }}
+          transition={{ duration: 5.4, repeat: Infinity, ease: 'easeInOut', delay: 0.6 }}
           className="bg-slate-900 text-white border border-slate-800 rounded-2xl p-3.5 shadow-[0_22px_45px_-16px_rgba(15,23,42,0.42)]"
         >
           <div className="flex items-center justify-between text-[11px] text-slate-400">
@@ -264,8 +270,14 @@ export function HeroWorkspaceStage({
           <div className="flex items-center gap-2.5">
             <WaslaLogo size="sm" />
             <span className="text-xs text-slate-300 hidden sm:inline">/</span>
-            <span className="text-xs font-medium text-slate-500 hidden sm:inline">
-              {isRTL ? 'مساحة العمل المركزية' : 'Merchant Workspace'}
+            <span className="text-xs font-medium text-slate-500 hidden sm:inline items-center gap-1.5">
+              <span className="inline-flex items-center gap-1.5">
+                <span className="relative flex h-2 w-2">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+                  <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
+                </span>
+                {isRTL ? 'مساحة العمل المركزية' : 'Merchant Workspace'}
+              </span>
             </span>
           </div>
 

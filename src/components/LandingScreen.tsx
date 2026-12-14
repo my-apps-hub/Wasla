@@ -242,6 +242,16 @@ export function LandingScreen({
               'radial-gradient(ellipse 85% 75% at 50% 25%, #000 35%, transparent 100%)',
           }}
         />
+        <motion.div
+          aria-hidden="true"
+          animate={
+            prefersReduced
+              ? undefined
+              : { scale: [1, 1.1, 1], opacity: [0.3, 0.55, 0.3] }
+          }
+          transition={{ duration: 8, repeat: Infinity, ease: 'easeInOut' }}
+          className="pointer-events-none absolute -top-28 right-1/4 w-[28rem] h-[28rem] rounded-full bg-blue-500/10 blur-3xl"
+        />
 
         <div className="relative z-10 max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 pt-12 sm:pt-16 lg:pt-20 pb-20 sm:pb-24">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">

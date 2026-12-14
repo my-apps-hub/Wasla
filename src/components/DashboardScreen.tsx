@@ -246,8 +246,8 @@ export function DashboardScreen({
               hidden: { opacity: 0, y: 16 },
               visible: { opacity: 1, y: 0, transition: { duration: 0.32, ease: FAST_EASE } },
             }}
-            whileHover={{ y: -4 }}
-            transition={{ duration: 0.2, ease: FAST_EASE }}
+            whileHover={{ y: -5, scale: 1.012 }}
+            transition={{ type: 'spring', stiffness: 360, damping: 24 }}
             className="rounded-2xl bg-[#1D63ED] text-white p-5 shadow-md shadow-[#1D63ED]/20 hover:shadow-xl hover:shadow-[#1D63ED]/30 transition-shadow cursor-default"
           >
             <div className="flex items-center justify-between">
@@ -555,8 +555,12 @@ export function DashboardScreen({
                 <h2 className="font-display text-base font-semibold text-slate-900">
                   {t('dash.orderCompletion')}
                 </h2>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  {isRTL ? 'توزيع الحالات المباشر' : 'Live status breakdown'}
+                <p className="text-xs text-slate-500 mt-0.5 inline-flex items-center gap-1.5">
+                  <span className="relative flex h-2 w-2">
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75" />
+                    <span className="relative inline-flex rounded-full h-2 w-2 bg-[#1D63ED]" />
+                  </span>
+                  <span>{isRTL ? 'توزيع الحالات المباشر' : 'Live status breakdown'}</span>
                 </p>
               </div>
               <span className="text-xs font-medium text-slate-400 tabular-nums">
@@ -693,13 +697,20 @@ export function DashboardScreen({
                   </td>
                 </tr>
               ) : (
-                recentOrders.map((order) => {
+                recentOrders.map((order, idx) => {
                   const totalQty = order.items.reduce((sum, i) => sum + i.quantity, 0);
                   return (
-                    <tr
+                    <motion.tr
                       key={order.id}
+                      initial={{ opacity: 0, x: isRTL ? 10 : -10 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      transition={{
+                        duration: 0.24,
+                        delay: idx * 0.04,
+                        ease: FAST_EASE,
+                      }}
                       onClick={() => onOpenOrder(order.id)}
-                      className="group hover:bg-blue-50/40 transition-colors cursor-pointer"
+                      className="group hover:bg-blue-50/50 transition-colors cursor-pointer"
                     >
                       <td className="py-3.5 px-5 sm:px-6 font-mono text-xs font-semibold text-[#1D63ED] group-hover:underline whitespace-nowrap">
                         {order.id}
@@ -722,7 +733,7 @@ export function DashboardScreen({
                       <td className="py-3.5 px-5 sm:px-6 text-right">
                         <OrderStatusBadge status={order.status} />
                       </td>
-                    </tr>
+                    </motion.tr>
                   );
                 })
               )}
