@@ -18,6 +18,12 @@
   }
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }

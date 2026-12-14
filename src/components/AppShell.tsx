@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
+import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import {
   LayoutDashboard,
   ShoppingBag,
@@ -102,6 +102,7 @@ export function AppShell({
   children,
 }: AppShellProps) {
   const { lang, isRTL, toggleLang, t } = useLanguage();
+  const prefersReduced = useReducedMotion();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
@@ -194,9 +195,12 @@ export function AppShell({
             const isActive = currentNavKey === item.key;
 
             return (
-              <button
+              <motion.button
                 key={item.key}
                 type="button"
+                whileHover={prefersReduced ? undefined : { x: isRTL ? -2 : 2 }}
+                whileTap={prefersReduced ? undefined : { scale: 0.99 }}
+                transition={{ duration: 0.16, ease: FAST_EASE }}
                 onClick={() => handleNavClick(item)}
                 className={`relative w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors cursor-pointer whitespace-nowrap ${
                   isActive
@@ -230,7 +234,7 @@ export function AppShell({
                     Live
                   </span>
                 )}
-              </button>
+              </motion.button>
             );
           })}
         </div>
@@ -245,9 +249,11 @@ export function AppShell({
             const isSelectedChannel =
               activeScreen === 'live-shop' && activePlatform === ch.id;
             return (
-              <button
+              <motion.button
                 key={ch.id}
                 type="button"
+                whileHover={prefersReduced ? undefined : { x: isRTL ? -2 : 2 }}
+                transition={{ duration: 0.16, ease: FAST_EASE }}
                 onClick={() => {
                   setMobileMenuOpen(false);
                   onSelectPlatform(ch.id);
@@ -276,7 +282,7 @@ export function AppShell({
                 >
                   {isDemo ? ch.baseItemsCount : productsCount}
                 </span>
-              </button>
+              </motion.button>
             );
           })}
         </div>
@@ -482,14 +488,17 @@ export function AppShell({
           {/* Right Header Controls */}
           <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
             {/* AI Smart Order Extraction Shortcut */}
-            <button
+            <motion.button
               type="button"
+              whileHover={prefersReduced ? undefined : { scale: 1.02 }}
+              whileTap={prefersReduced ? undefined : { scale: 0.97 }}
+              transition={{ duration: 0.16, ease: FAST_EASE }}
               onClick={onOpenAIExtractor}
               className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-50/90 hover:bg-blue-100/80 border border-blue-200/80 text-[#1D63ED] text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
             >
               <Sparkles className="w-3.5 h-3.5" />
               <span>{t('header.aiExtract')}</span>
-            </button>
+            </motion.button>
 
             {/* EN / عربي Language Toggle */}
             <button

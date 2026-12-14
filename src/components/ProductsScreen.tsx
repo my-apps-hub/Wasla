@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
+import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import {
   Search,
   Plus,
@@ -40,6 +40,7 @@ export function ProductsScreen({
   onCreateOrderForProduct,
 }: ProductsScreenProps) {
   const { t, isRTL } = useLanguage();
+  const prefersReduced = useReducedMotion();
   const [search, setSearch] = useState('');
   const [stockFilter, setStockFilter] = useState<'all' | 'low' | 'out'>('all');
   const [modalOpen, setModalOpen] = useState(false);
@@ -213,7 +214,12 @@ export function ProductsScreen({
 
       {/* Low Stock & Out-of-Stock Alert Banner */}
       {(lowStockProducts.length > 0 || outOfStockProducts.length > 0) && (
-        <div className="rounded-2xl bg-amber-50/90 border border-amber-200 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <motion.div
+          initial={prefersReduced ? false : { opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.25, ease: FAST_EASE }}
+          className="rounded-2xl bg-amber-50/90 border border-amber-200 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+        >
           <div className="flex items-start gap-3">
             <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
             <div className="text-xs sm:text-sm text-amber-900">
@@ -237,7 +243,7 @@ export function ProductsScreen({
           >
             {isRTL ? 'عرض منخفض المخزون' : 'View Low Stock'}
           </button>
-        </div>
+        </motion.div>
       )}
 
       {/* Search & Filters */}
@@ -261,20 +267,32 @@ export function ProductsScreen({
               { id: 'all', label: isRTL ? 'الكل' : 'All', count: enrichedProducts.length },
               { id: 'low', label: isRTL ? 'منخفض' : 'Low Stock', count: lowStockProducts.length },
               { id: 'out', label: isRTL ? 'نافد' : 'Out of Stock', count: outOfStockProducts.length },
-            ].map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setStockFilter(tab.id as 'all' | 'low' | 'out')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition-colors whitespace-nowrap ${
-                  stockFilter === tab.id
-                    ? 'bg-[#1D63ED] text-white'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                {tab.label} ({tab.count})
-              </button>
-            ))}
+            ].map((tab) => {
+              const isSelected = stockFilter === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setStockFilter(tab.id as 'all' | 'low' | 'out')}
+                  className={`relative px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition-colors whitespace-nowrap ${
+                    isSelected
+                      ? 'text-white'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  {isSelected && (
+                    <motion.span
+                      layoutId="products-filter-pill"
+                      transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                      className="absolute inset-0 bg-[#1D63ED] rounded-lg"
+                    />
+                  )}
+                  <span className="relative z-10">
+                    {tab.label} ({tab.count})
+                  </span>
+                </button>
+              );
+            })}
           </div>
         </div>
 
@@ -321,11 +339,21 @@ export function ProductsScreen({
                   </td>
                 </tr>
               ) : (
-                filteredProducts.map((prod) => {
+                filteredProducts.map((prod, idx) => {
                   const isOut = prod.stock <= 0;
                   const isLow = prod.stock > 0 && prod.stock <= lowStockThreshold;
                   return (
-                    <tr key={prod.id} className="hover:bg-blue-50/30 transition-colors">
+                    <motion.tr
+                      key={prod.id}
+                      initial={prefersReduced ? false : { opacity: 0, y: 6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{
+                        duration: 0.2,
+                        delay: Math.min(idx * 0.03, 0.25),
+                        ease: FAST_EASE,
+                      }}
+                      className="hover:bg-blue-50/30 transition-colors"
+                    >
                       <td className="py-3.5 px-5">
                         <div className="flex items-center gap-3">
                           <img
@@ -434,7 +462,7 @@ export function ProductsScreen({
                           </button>
                         </div>
                       </td>
-                    </tr>
+                    </motion.tr>
                   );
                 })
               )}

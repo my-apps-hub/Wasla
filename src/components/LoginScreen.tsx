@@ -100,7 +100,7 @@ function formatSignInError(err: unknown): string {
   }
 }
 
-export function LoginScreen({
+export function LoginFormPanel({
   onBackToLanding,
   onOpenSignup,
   onLoginSuccess,
@@ -336,15 +336,7 @@ export function LoginScreen({
   };
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 16 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: -16 }}
-      transition={{ duration: 0.32, ease: FAST_EASE }}
-      className="min-h-screen w-full grid grid-cols-1 lg:grid-cols-12 bg-[#F8FAFC]"
-    >
-      {/* Left Column: Real Accounts + Single Demo Account */}
-      <div className="lg:col-span-5 xl:col-span-5 flex flex-col justify-between px-6 py-8 sm:px-12 lg:px-14 bg-white border-b lg:border-b-0 lg:border-r border-[#E2E8F0]">
+    <div className="h-full flex flex-col justify-between px-6 py-7 sm:px-10 lg:px-12 bg-white">
         <div className="space-y-4">
           <button
             type="button"
@@ -696,41 +688,22 @@ export function LoginScreen({
           </span>
         </div>
       </div>
+  );
+}
 
-      {/* Right Column: Royal Blue Dynamic Visual Showcase */}
+export function LoginScreen(props: LoginScreenProps) {
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 16 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: -16 }}
+      transition={{ duration: 0.32, ease: FAST_EASE }}
+      className="min-h-screen w-full grid grid-cols-1 lg:grid-cols-12 bg-[#F8FAFC]"
+    >
+      <div className="lg:col-span-5 xl:col-span-5 border-b lg:border-b-0 lg:border-r border-[#E2E8F0]">
+        <LoginFormPanel {...props} />
+      </div>
       <div className="lg:col-span-7 xl:col-span-7 relative overflow-hidden bg-gradient-to-br from-[#1D63ED] via-[#1346B5] to-[#0F172A] p-8 sm:p-12 lg:p-16 flex flex-col justify-between min-h-[480px]">
-        <div className="absolute inset-0 pointer-events-none opacity-25">
-          <svg className="w-full h-full" xmlns="http://www.w3.org/2000/svg">
-            <defs>
-              <pattern
-                id="wasla-grid"
-                width="48"
-                height="48"
-                patternUnits="userSpaceOnUse"
-              >
-                <path
-                  d="M 48 0 L 0 0 0 48"
-                  fill="none"
-                  stroke="rgba(255,255,255,0.22)"
-                  strokeWidth="1"
-                />
-              </pattern>
-            </defs>
-            <rect width="100%" height="100%" fill="url(#wasla-grid)" />
-          </svg>
-        </div>
-
-        <motion.div
-          animate={{ scale: [1, 1.12, 1], opacity: [0.35, 0.5, 0.35] }}
-          transition={{ duration: 8, repeat: Infinity, ease: 'easeInOut' }}
-          className="absolute -top-24 -right-24 w-96 h-96 rounded-full bg-sky-400/30 blur-3xl pointer-events-none"
-        />
-        <motion.div
-          animate={{ scale: [1, 1.15, 1], opacity: [0.25, 0.4, 0.25] }}
-          transition={{ duration: 10, repeat: Infinity, ease: 'easeInOut', delay: 1.5 }}
-          className="absolute -bottom-28 -left-20 w-[26rem] h-[26rem] rounded-full bg-indigo-500/30 blur-3xl pointer-events-none"
-        />
-
         <div className="relative z-10 max-w-xl">
           <p className="text-xs font-medium tracking-wide text-blue-100/90 mb-3">
             Order & Fulfillment Command Center
@@ -739,127 +712,31 @@ export function LoginScreen({
             Every order, live shop drop, and EGP settlement in one view.
           </h2>
         </div>
-
         <div className="relative z-10 my-10 flex flex-col items-center justify-center">
-          <div className="w-full max-w-lg relative h-[320px] sm:h-[340px]">
-            <motion.div
-              initial={{ opacity: 0, y: 24 }}
-              animate={{ opacity: 1, y: [0, -8, 0] }}
-              transition={{
-                opacity: { duration: 0.5, delay: 0.2, ease: FAST_EASE },
-                y: { duration: 6, repeat: Infinity, ease: 'easeInOut', delay: 0.5 },
-              }}
-              className="w-full max-w-sm bg-white/95 backdrop-blur-md rounded-2xl p-5 shadow-2xl shadow-slate-950/30 border border-white/60"
-            >
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-xs font-medium text-slate-500">
-                    Store Order Overview
-                  </p>
-                  <p className="font-display text-2xl font-bold text-slate-900 mt-0.5 tabular-nums">
-                    Wasla Flagship
-                  </p>
-                </div>
-                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 text-xs font-semibold border border-emerald-200/70">
-                  <TrendingUp className="w-3.5 h-3.5" />
-                  Live
-                </span>
-              </div>
-
-              <div className="mt-4 h-24 w-full">
-                <svg
-                  viewBox="0 0 320 90"
-                  className="w-full h-full overflow-visible"
-                  fill="none"
-                >
-                  <defs>
-                    <linearGradient id="loginSparkFill" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#1D63ED" stopOpacity="0.22" />
-                      <stop offset="100%" stopColor="#1D63ED" stopOpacity="0.0" />
-                    </linearGradient>
-                  </defs>
-                  <path
-                    d="M 0 72 C 42 64, 64 46, 102 52 C 138 58, 162 28, 206 32 C 248 36, 276 14, 320 10 L 320 90 L 0 90 Z"
-                    fill="url(#loginSparkFill)"
-                  />
-                  <motion.path
-                    d="M 0 72 C 42 64, 64 46, 102 52 C 138 58, 162 28, 206 32 C 248 36, 276 14, 320 10"
-                    stroke="#1D63ED"
-                    strokeWidth="2.75"
-                    strokeLinecap="round"
-                    initial={{ pathLength: 0 }}
-                    animate={{ pathLength: 1 }}
-                    transition={{ duration: 1.1, delay: 0.35, ease: FAST_EASE }}
-                  />
-                  <motion.circle
-                    cx="320"
-                    cy="10"
-                    r="4.5"
-                    fill="#1D63ED"
-                    stroke="#FFFFFF"
-                    strokeWidth="2"
-                    initial={{ scale: 0 }}
-                    animate={{ scale: 1 }}
-                    transition={{ delay: 1.3, duration: 0.25 }}
-                  />
-                </svg>
-              </div>
-
-              <div className="mt-2 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
-                <span>Cloud Firestore &amp; Demo Ready</span>
-                <span className="font-mono font-medium text-slate-700">EGP</span>
-              </div>
-            </motion.div>
-
-            <motion.div
-              initial={{ opacity: 0, x: 20, y: 20 }}
-              animate={{ opacity: 1, y: [0, 7, 0] }}
-              transition={{
-                opacity: { duration: 0.5, delay: 0.38, ease: FAST_EASE },
-                y: { duration: 5.2, repeat: Infinity, ease: 'easeInOut', delay: 1.1 },
-              }}
-              className="absolute right-0 bottom-6 sm:bottom-2 bg-white rounded-xl px-4 py-3.5 shadow-xl shadow-slate-950/30 border border-white/80 flex items-center gap-3.5"
-            >
-              <div className="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
-                <Truck className="w-5 h-5" />
-              </div>
+          <div className="w-full max-w-sm bg-white/95 backdrop-blur-md rounded-2xl p-5 shadow-2xl border border-white/60">
+            <div className="flex items-center justify-between">
               <div>
-                <div className="flex items-center gap-2">
-                  <span className="relative flex h-2 w-2">
-                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-indigo-400 opacity-75" />
-                    <span className="relative inline-flex rounded-full h-2 w-2 bg-indigo-600" />
-                  </span>
-                  <span className="font-mono text-xs font-semibold text-slate-900">
-                    #WSL-4082
-                  </span>
-                  <span className="text-slate-300">•</span>
-                  <span className="text-xs font-semibold text-indigo-700">
-                    Shipped
-                  </span>
-                </div>
-                <p className="text-xs text-slate-500 mt-0.5 tabular-nums">
-                  Nourhan Adel · EGP 440
+                <p className="text-xs font-medium text-slate-500">Store Order Overview</p>
+                <p className="font-display text-2xl font-bold text-slate-900 mt-0.5 tabular-nums">
+                  Wasla Flagship
                 </p>
               </div>
-            </motion.div>
-
-            <motion.div
-              initial={{ opacity: 0, x: -12 }}
-              animate={{ opacity: 1, y: [0, -5, 0] }}
-              transition={{
-                opacity: { duration: 0.45, delay: 0.5, ease: FAST_EASE },
-                y: { duration: 6.8, repeat: Infinity, ease: 'easeInOut', delay: 0.2 },
-              }}
-              className="hidden sm:flex absolute -left-4 bottom-0 bg-slate-900/90 backdrop-blur-md text-white rounded-xl px-3.5 py-2.5 shadow-lg border border-white/15 items-center gap-2.5"
-            >
-              <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-              <span className="text-xs font-medium tabular-nums">
-                Multi-step Order Audit Trail
+              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 text-xs font-semibold border border-emerald-200/70">
+                <TrendingUp className="w-3.5 h-3.5" />
+                Live
               </span>
-            </motion.div>
+            </div>
+            <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+              <span>Cloud Firestore &amp; Demo Ready</span>
+              <span className="font-mono font-medium text-slate-700">EGP</span>
+            </div>
+          </div>
+          <div className="mt-4 bg-white rounded-xl px-4 py-3 shadow-xl border border-white/80 flex items-center gap-3">
+            <Truck className="w-4 h-4 text-indigo-600" />
+            <span className="font-mono text-xs font-semibold text-slate-900">#WSL-4082</span>
+            <CheckCircle2 className="w-4 h-4 text-emerald-500" />
           </div>
         </div>
-
         <div className="relative z-10 flex flex-wrap items-center justify-between gap-4 text-xs text-blue-100/80 border-t border-white/15 pt-5">
           <span>Cairo · Alexandria · Giza · Mansoura</span>
           <span className="font-mono">Currency: EGP</span>

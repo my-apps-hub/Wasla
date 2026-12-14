@@ -60,8 +60,8 @@ import {
   updateOrderStatusInFirestore,
 } from './lib/orderService';
 import { LandingScreen } from './components/LandingScreen';
-import { LoginScreen, DEMO_GEORGE } from './components/LoginScreen';
-import { SignupView } from './components/SignupView';
+import { DEMO_GEORGE } from './components/LoginScreen';
+import { AuthPortalScreen } from './components/AuthPortalScreen';
 import { StoreOnboardingScreen } from './components/StoreOnboardingScreen';
 import { AppShell } from './components/AppShell';
 import { DashboardScreen } from './components/DashboardScreen';
@@ -1143,20 +1143,12 @@ export default function App() {
           />
         )}
 
-        {viewMode === 'login' && (
-          <LoginScreen
-            key="login-screen"
+        {(viewMode === 'login' || viewMode === 'signup') && (
+          <AuthPortalScreen
+            key="auth-portal"
+            mode={viewMode}
+            onSwitchMode={(nextMode) => setViewMode(nextMode)}
             onBackToLanding={handleBackToLanding}
-            onOpenSignup={handleOpenSignup}
-            onLoginSuccess={handleAuthSuccess}
-          />
-        )}
-
-        {viewMode === 'signup' && (
-          <SignupView
-            key="signup-screen"
-            onBackToLanding={handleBackToLanding}
-            onOpenLogin={handleOpenLogin}
             onAuthSuccess={handleAuthSuccess}
           />
         )}

@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
+import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import {
   Search,
   Plus,
@@ -46,6 +46,7 @@ export function CustomersScreen({
   onCreateOrderForCustomer,
 }: CustomersScreenProps) {
   const { t, isRTL } = useLanguage();
+  const prefersReduced = useReducedMotion();
   const [search, setSearch] = useState('');
   const [segment, setSegment] = useState<'all' | 'returning'>('all');
   const [selectedCustomerId, setSelectedCustomerId] = useState<string | null>(null);
@@ -204,7 +205,11 @@ export function CustomersScreen({
 
       {/* Summary Stats Row */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="bg-white border border-[#E2E8F0] rounded-2xl p-5 flex items-center justify-between">
+        <motion.div
+          whileHover={prefersReduced ? undefined : { y: -2 }}
+          transition={{ duration: 0.18, ease: FAST_EASE }}
+          className="bg-white border border-[#E2E8F0] rounded-2xl p-5 flex items-center justify-between"
+        >
           <div>
             <p className="text-xs font-medium text-slate-500">
               {isRTL ? 'إجمالي العملاء' : 'Total Customers'}
@@ -216,9 +221,13 @@ export function CustomersScreen({
           <div className="w-10 h-10 rounded-xl bg-blue-50 text-[#1D63ED] flex items-center justify-center">
             <Users className="w-5 h-5" />
           </div>
-        </div>
+        </motion.div>
 
-        <div className="bg-white border border-[#E2E8F0] rounded-2xl p-5 flex items-center justify-between">
+        <motion.div
+          whileHover={prefersReduced ? undefined : { y: -2 }}
+          transition={{ duration: 0.18, ease: FAST_EASE }}
+          className="bg-white border border-[#E2E8F0] rounded-2xl p-5 flex items-center justify-between"
+        >
           <div>
             <p className="text-xs font-medium text-slate-500">
               {isRTL ? 'العملاء العائدون (طلبان+)' : 'Returning Customers (2+ orders)'}
@@ -230,9 +239,13 @@ export function CustomersScreen({
           <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
             <UserCheck className="w-5 h-5" />
           </div>
-        </div>
+        </motion.div>
 
-        <div className="bg-white border border-[#E2E8F0] rounded-2xl p-5 flex items-center justify-between">
+        <motion.div
+          whileHover={prefersReduced ? undefined : { y: -2 }}
+          transition={{ duration: 0.18, ease: FAST_EASE }}
+          className="bg-white border border-[#E2E8F0] rounded-2xl p-5 flex items-center justify-between"
+        >
           <div>
             <p className="text-xs font-medium text-slate-500">
               {isRTL ? 'إجمالي إنفاق العملاء' : 'Tracked Customer Value'}
@@ -246,7 +259,7 @@ export function CustomersScreen({
           <div className="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
             <ShoppingBag className="w-5 h-5" />
           </div>
-        </div>
+        </motion.div>
       </div>
 
       {/* Main Split: Customers Table (Left 7) + Selected Customer Profile & Orders (Right 5) */}
@@ -269,28 +282,41 @@ export function CustomersScreen({
             </div>
 
             <div className="inline-flex items-center p-1 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl self-start sm:self-auto">
-              <button
-                type="button"
-                onClick={() => setSegment('all')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
-                  segment === 'all'
-                    ? 'bg-[#1D63ED] text-white'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                {isRTL ? 'الكل' : 'All'} ({enrichedCustomers.length})
-              </button>
-              <button
-                type="button"
-                onClick={() => setSegment('returning')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
-                  segment === 'returning'
-                    ? 'bg-[#1D63ED] text-white'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                {isRTL ? 'عائدون' : 'Returning'} ({returningCount})
-              </button>
+              {(
+                [
+                  {
+                    id: 'all',
+                    label: `${isRTL ? 'الكل' : 'All'} (${enrichedCustomers.length})`,
+                  },
+                  {
+                    id: 'returning',
+                    label: `${isRTL ? 'عائدون' : 'Returning'} (${returningCount})`,
+                  },
+                ] as const
+              ).map((tab) => {
+                const isSelected = segment === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setSegment(tab.id)}
+                    className={`relative px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
+                      isSelected
+                        ? 'text-white'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    {isSelected && (
+                      <motion.span
+                        layoutId="customers-segment-pill"
+                        transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                        className="absolute inset-0 bg-[#1D63ED] rounded-lg"
+                      />
+                    )}
+                    <span className="relative z-10">{tab.label}</span>
+                  </button>
+                );
+              })}
             </div>
           </div>
 
@@ -303,8 +329,10 @@ export function CustomersScreen({
               filteredCustomers.map((cust) => {
                 const isSelected = selectedCustomer?.id === cust.id;
                 return (
-                  <div
+                  <motion.div
                     key={cust.id}
+                    whileHover={prefersReduced ? undefined : { x: isRTL ? -2 : 2 }}
+                    transition={{ duration: 0.15, ease: FAST_EASE }}
                     onClick={() => setSelectedCustomerId(cust.id)}
                     className={`p-4 flex items-center justify-between gap-3 cursor-pointer transition-colors ${
                       isSelected ? 'bg-blue-50/50' : 'hover:bg-slate-50/80'
@@ -338,7 +366,7 @@ export function CustomersScreen({
                         {cust.orderCount} {isRTL ? 'طلبات' : cust.orderCount === 1 ? 'order' : 'orders'}
                       </p>
                     </div>
-                  </div>
+                  </motion.div>
                 );
               })
             )}
@@ -346,9 +374,17 @@ export function CustomersScreen({
         </div>
 
         {/* Right: Customer Detail & Order History */}
-        <div className="lg:col-span-5 bg-white border border-[#E2E8F0] rounded-2xl p-5 sm:p-6 space-y-5">
-          {selectedCustomer ? (
-            <>
+        <div className="lg:col-span-5 bg-white border border-[#E2E8F0] rounded-2xl p-5 sm:p-6">
+          <AnimatePresence mode="wait">
+            {selectedCustomer ? (
+              <motion.div
+                key={selectedCustomer.id}
+                initial={prefersReduced ? false : { opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={prefersReduced ? undefined : { opacity: 0, y: -6 }}
+                transition={{ duration: 0.2, ease: FAST_EASE }}
+                className="space-y-5"
+              >
               <div className="flex items-start justify-between gap-3 pb-4 border-b border-slate-100">
                 <div className="min-w-0">
                   <h2 className="font-display text-lg font-bold text-slate-900 truncate">
@@ -467,14 +503,15 @@ export function CustomersScreen({
                   </div>
                 )}
               </div>
-            </>
-          ) : (
-            <div className="py-12 text-center text-sm text-slate-400">
-              {isRTL
-                ? 'اختر عميلاً لعرض التفاصيل وسجل الطلبات.'
-                : 'Select a customer to view profile details and order history.'}
-            </div>
-          )}
+              </motion.div>
+            ) : (
+              <div className="py-12 text-center text-sm text-slate-400">
+                {isRTL
+                  ? 'اختر عميلاً لعرض التفاصيل وسجل الطلبات.'
+                  : 'Select a customer to view profile details and order history.'}
+              </div>
+            )}
+          </AnimatePresence>
         </div>
       </div>
 

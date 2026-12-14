@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { motion } from 'motion/react';
+import { motion, useReducedMotion } from 'motion/react';
 import { Banknote, ShoppingBag, XCircle, TrendingUp } from 'lucide-react';
 import { Order } from '../types';
 import { useLanguage } from '../i18n/LanguageContext';
@@ -13,6 +13,7 @@ type DateRangeKey = '7D' | '30D' | '90D' | 'All';
 
 export function AnalyticsScreen({ orders }: AnalyticsScreenProps) {
   const { t, isRTL } = useLanguage();
+  const prefersReduced = useReducedMotion();
   const [range, setRange] = useState<DateRangeKey>('All');
 
   const filteredOrders = useMemo(() => {
@@ -160,26 +161,42 @@ export function AnalyticsScreen({ orders }: AnalyticsScreenProps) {
         </div>
 
         <div className="inline-flex items-center p-1 bg-white border border-[#E2E8F0] rounded-xl self-start sm:self-auto">
-          {(['7D', '30D', '90D', 'All'] as DateRangeKey[]).map((key) => (
-            <button
-              key={key}
-              type="button"
-              onClick={() => setRange(key)}
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
-                range === key
-                  ? 'bg-[#1D63ED] text-white'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              {key}
-            </button>
-          ))}
+          {(['7D', '30D', '90D', 'All'] as DateRangeKey[]).map((key) => {
+            const isSelected = range === key;
+            return (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setRange(key)}
+                className={`relative px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                  isSelected
+                    ? 'text-white'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                {isSelected && (
+                  <motion.span
+                    layoutId="analytics-range-pill"
+                    transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                    className="absolute inset-0 bg-[#1D63ED] rounded-lg"
+                  />
+                )}
+                <span className="relative z-10">{key}</span>
+              </button>
+            );
+          })}
         </div>
       </div>
 
       {/* 4 Financial KPIs */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        <div className="bg-[#1D63ED] text-white rounded-2xl p-5 shadow-md shadow-[#1D63ED]/20">
+        <motion.div
+          initial={prefersReduced ? false : { opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          whileHover={prefersReduced ? undefined : { y: -2 }}
+          transition={{ duration: 0.24, ease: FAST_EASE }}
+          className="bg-[#1D63ED] text-white rounded-2xl p-5 shadow-md shadow-[#1D63ED]/20"
+        >
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-blue-100">
               {isRTL ? 'إجمالي الإيرادات' : 'Total Revenue'}
@@ -189,9 +206,15 @@ export function AnalyticsScreen({ orders }: AnalyticsScreenProps) {
           <p className="font-display text-2xl sm:text-3xl font-bold mt-3 tabular-nums">
             <AnimatedCounter value={metrics.totalRevenue} prefix="EGP " />
           </p>
-        </div>
+        </motion.div>
 
-        <div className="bg-white border border-[#E2E8F0] rounded-2xl p-5">
+        <motion.div
+          initial={prefersReduced ? false : { opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          whileHover={prefersReduced ? undefined : { y: -2 }}
+          transition={{ duration: 0.24, delay: 0.04, ease: FAST_EASE }}
+          className="bg-white border border-[#E2E8F0] rounded-2xl p-5"
+        >
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-slate-500">
               {isRTL ? 'عدد الطلبات' : 'Orders in Range'}
@@ -201,9 +224,15 @@ export function AnalyticsScreen({ orders }: AnalyticsScreenProps) {
           <p className="font-display text-2xl sm:text-3xl font-bold text-slate-900 mt-3 tabular-nums">
             <AnimatedCounter value={metrics.totalOrdersCount} />
           </p>
-        </div>
+        </motion.div>
 
-        <div className="bg-white border border-[#E2E8F0] rounded-2xl p-5">
+        <motion.div
+          initial={prefersReduced ? false : { opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          whileHover={prefersReduced ? undefined : { y: -2 }}
+          transition={{ duration: 0.24, delay: 0.08, ease: FAST_EASE }}
+          className="bg-white border border-[#E2E8F0] rounded-2xl p-5"
+        >
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-slate-500">
               {isRTL ? 'متوسط قيمة الطلب' : 'Avg. Order Value'}
@@ -213,9 +242,15 @@ export function AnalyticsScreen({ orders }: AnalyticsScreenProps) {
           <p className="font-display text-2xl sm:text-3xl font-bold text-slate-900 mt-3 tabular-nums">
             <AnimatedCounter value={metrics.avgOrderValue} prefix="EGP " />
           </p>
-        </div>
+        </motion.div>
 
-        <div className="bg-white border border-[#E2E8F0] rounded-2xl p-5">
+        <motion.div
+          initial={prefersReduced ? false : { opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          whileHover={prefersReduced ? undefined : { y: -2 }}
+          transition={{ duration: 0.24, delay: 0.12, ease: FAST_EASE }}
+          className="bg-white border border-[#E2E8F0] rounded-2xl p-5"
+        >
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-slate-500">
               {isRTL ? 'الطلبات الملغاة' : 'Cancelled Orders'}
@@ -225,7 +260,7 @@ export function AnalyticsScreen({ orders }: AnalyticsScreenProps) {
           <p className="font-display text-2xl sm:text-3xl font-bold text-slate-900 mt-3 tabular-nums">
             <AnimatedCounter value={metrics.cancelledCount} />
           </p>
-        </div>
+        </motion.div>
       </div>
 
       {/* Sales Trend Chart */}
@@ -242,22 +277,29 @@ export function AnalyticsScreen({ orders }: AnalyticsScreenProps) {
               </linearGradient>
             </defs>
             <path d={areaPath} fill="url(#analyticsAreaGrad)" />
-            <path
+            <motion.path
+              key={`trend-${range}`}
               d={linePath}
               fill="none"
               stroke="#1D63ED"
               strokeWidth="3"
               strokeLinecap="round"
+              initial={prefersReduced ? false : { pathLength: 0 }}
+              animate={{ pathLength: 1 }}
+              transition={{ duration: 0.75, ease: FAST_EASE }}
             />
             {coords.map((pt, i) => (
               <g key={`${pt.label}-${i}`}>
-                <circle
+                <motion.circle
                   cx={pt.x}
                   cy={pt.y}
                   r="4"
                   fill="#FFFFFF"
                   stroke="#1D63ED"
                   strokeWidth="2.2"
+                  initial={prefersReduced ? false : { scale: 0, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  transition={{ delay: 0.15 + i * 0.04, duration: 0.2 }}
                 />
                 {(coords.length <= 8 || i % 2 === 0) && (
                   <text
@@ -348,9 +390,15 @@ export function AnalyticsScreen({ orders }: AnalyticsScreenProps) {
                       </span>
                     </div>
                     <div className="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
-                      <div
-                        className="h-full rounded-full bg-[#1D63ED]"
-                        style={{ width: `${pct}%` }}
+                      <motion.div
+                        key={`${c.city}-${range}`}
+                        initial={prefersReduced ? false : { scaleX: 0 }}
+                        animate={{ scaleX: pct / 100 }}
+                        transition={{ duration: 0.55, ease: FAST_EASE }}
+                        style={{
+                          transformOrigin: isRTL ? 'right' : 'left',
+                        }}
+                        className="h-full w-full rounded-full bg-[#1D63ED] will-change-transform"
                       />
                     </div>
                   </div>
