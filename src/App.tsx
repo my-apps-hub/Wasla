@@ -147,9 +147,18 @@ function computeNextOrderNumber(orders: Order[], isDemo: boolean): string {
   return `#WSL-${maxNum + 1}`;
 }
 
+function getInitialViewMode(): AppViewMode {
+  if (typeof window === 'undefined') return 'landing';
+  const path = window.location.pathname.toLowerCase();
+  if (path === '/login') return 'login';
+  if (path === '/signup') return 'signup';
+  return 'landing';
+}
+
 export default function App() {
-  const [viewMode, setViewMode] = useState<AppViewMode>('landing');
+  const [viewMode, setViewMode] = useState<AppViewMode>(() => getInitialViewMode());
   const [currentUser, setCurrentUser] = useState<AuthUser>(SINGLE_DEMO_USER);
+  const [signedInUser, setSignedInUser] = useState<AuthUser | null>(null);
   const [pendingOnboardingUser, setPendingOnboardingUser] = useState<AuthUser | null>(
     null
   );
@@ -176,6 +185,23 @@ export default function App() {
   const viewModeRef = useRef<AppViewMode>(viewMode);
   useEffect(() => {
     viewModeRef.current = viewMode;
+    try {
+      const targetPath =
+        viewMode === 'landing'
+          ? '/'
+          : viewMode === 'login'
+          ? '/login'
+          : viewMode === 'signup'
+          ? '/signup'
+          : viewMode === 'onboarding'
+          ? '/onboarding'
+          : '/dashboard';
+      if (window.location.pathname !== targetPath) {
+        window.history.replaceState(null, '', targetPath);
+      }
+    } catch {
+      // Ignore history errors in restricted frames
+    }
   }, [viewMode]);
 
   const isFirebaseMode = Boolean(
@@ -210,13 +236,15 @@ export default function App() {
     setSelectedOrderId('');
   }, []);
 
-  // Sync Firebase Auth state when already inside a real merchant session/onboarding
+  // Sync Firebase Auth state (tracks active real merchant session without forcing redirect off /)
   useEffect(() => {
     if (!isFirebaseConfigured) return;
     const unsub = onAuthStateChanged(auth, async (fbUser) => {
       const mode = viewModeRef.current;
-      if (mode !== 'workspace' && mode !== 'onboarding') return;
-      if (!fbUser) return;
+      if (!fbUser) {
+        setSignedInUser((prev) => (prev?.isDemo ? prev : null));
+        return;
+      }
 
       try {
         await fbUser.getIdToken();
@@ -226,22 +254,28 @@ export default function App() {
           const isCompleted = Boolean(
             localOnb?.onboardingCompleted && localOnb.phone.trim().length >= 4
           );
+          const unverifiedUser: AuthUser = {
+            uid: fbUser.uid,
+            name: fbUser.displayName || fbUser.email?.split('@')[0] || 'Merchant',
+            email: fbUser.email || '',
+            role: 'Merchant Owner',
+            storeName: localOnb?.storeName || 'Wasla Storefront',
+            phone: localOnb?.phone || '',
+            needsOnboarding: !isCompleted,
+            avatar: fbUser.photoURL || undefined,
+            isDemo: false,
+            emailVerified: false,
+          };
+          setSignedInUser(unverifiedUser);
+          if (mode !== 'workspace' && mode !== 'onboarding') return;
           setCurrentUser((prev) => {
             if (prev.isDemo) return prev;
-            const resolvedStore =
-              localOnb?.storeName || prev.storeName || 'Wasla Storefront';
-            const resolvedPhone = localOnb?.phone || prev.phone || '';
             return {
               ...prev,
-              uid: fbUser.uid,
-              name: fbUser.displayName || prev.name || fbUser.email?.split('@')[0] || 'Merchant',
-              email: fbUser.email || prev.email || '',
-              storeName: resolvedStore,
-              phone: resolvedPhone,
-              needsOnboarding: !isCompleted,
+              ...unverifiedUser,
+              storeName: localOnb?.storeName || prev.storeName || 'Wasla Storefront',
+              phone: localOnb?.phone || prev.phone || '',
               avatar: fbUser.photoURL || prev.avatar,
-              isDemo: false,
-              emailVerified: false,
             };
           });
           return;
@@ -270,6 +304,9 @@ export default function App() {
           isDemo: false,
           emailVerified: fbUser.emailVerified,
         };
+
+        setSignedInUser(nextUser);
+        if (mode !== 'workspace' && mode !== 'onboarding') return;
 
         setCurrentUser((prev) => (prev.isDemo ? prev : nextUser));
         if (nextUser.needsOnboarding && mode === 'workspace') {
@@ -337,17 +374,6 @@ export default function App() {
       setToasts((prev) => prev.filter((t) => t.id !== id));
     }, 3800);
   }, []);
-
-  const handleDemoAction = useCallback(
-    (label: string) => {
-      pushToast({
-        title: `${label} — Preview Module`,
-        description: `${label} metrics are consolidated inside Dashboard, Live Shop, and Orders.`,
-        variant: 'info',
-      });
-    },
-    [pushToast]
-  );
 
   const handleOpenOrder = useCallback((orderId: string) => {
     setSelectedOrderId(orderId);
@@ -837,6 +863,7 @@ export default function App() {
 
   const handleEnterWorkspace = (targetScreen: ScreenRoute, orderId?: string) => {
     setCurrentUser(SINGLE_DEMO_USER);
+    setSignedInUser(SINGLE_DEMO_USER);
     setPendingOnboardingUser(null);
     restoreDemoState();
     if (orderId) {
@@ -849,6 +876,7 @@ export default function App() {
 
   const handleAuthSuccess = (user: AuthUser) => {
     setCurrentUser(user);
+    setSignedInUser(user);
     if (user.isDemo) {
       setPendingOnboardingUser(null);
       restoreDemoState();
@@ -931,6 +959,7 @@ export default function App() {
     }
 
     setCurrentUser(updatedUser);
+    setSignedInUser(updatedUser);
     setPendingOnboardingUser(null);
     setSettings(nextSettings);
     setActiveScreen('dashboard');
@@ -944,9 +973,33 @@ export default function App() {
     });
   };
 
+  const handleResumeDashboard = () => {
+    if (!signedInUser) {
+      handleOpenLogin();
+      return;
+    }
+    if (signedInUser.isDemo) {
+      handleEnterWorkspace('dashboard');
+      return;
+    }
+    setCurrentUser(signedInUser);
+    initializeRealUserWorkspace(signedInUser);
+    if (signedInUser.needsOnboarding) {
+      setPendingOnboardingUser(signedInUser);
+      setViewMode('onboarding');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    setPendingOnboardingUser(null);
+    setActiveScreen('dashboard');
+    setViewMode('workspace');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   const handleLogout = async () => {
     setSearchQuery('');
     setPendingOnboardingUser(null);
+    setSignedInUser(null);
     if (!currentUser.isDemo && isFirebaseConfigured) {
       try {
         await signOut(auth);
@@ -1053,11 +1106,11 @@ export default function App() {
         {viewMode === 'landing' && (
           <LandingScreen
             key="landing-screen"
-            orders={orders}
+            authenticatedUser={signedInUser}
             onOpenLogin={handleOpenLogin}
             onOpenSignup={handleOpenSignup}
+            onResumeDashboard={handleResumeDashboard}
             onEnterWorkspace={handleEnterWorkspace}
-            onDemoAction={handleDemoAction}
           />
         )}
 
