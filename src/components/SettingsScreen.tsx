@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion } from 'motion/react';
-import { CheckCircle2, Globe, Store, Truck, Bell } from 'lucide-react';
+import { CheckCircle2, Globe, Store, Truck, Bell, Phone } from 'lucide-react';
 import { StoreSettings } from '../types';
 import { useLanguage } from '../i18n/LanguageContext';
 import { FAST_EASE } from './ui/SharedUI';
@@ -19,6 +19,7 @@ export function SettingsScreen({
   const { lang, setLang, t, isRTL } = useLanguage();
   const [storeName, setStoreName] = useState(settings.storeName);
   const [ownerName, setOwnerName] = useState(settings.ownerName);
+  const [phone, setPhone] = useState(settings.phone || '');
   const [defaultCity, setDefaultCity] = useState(settings.defaultCity);
   const [defaultShipping, setDefaultShipping] = useState(
     String(settings.defaultShipping)
@@ -28,11 +29,21 @@ export function SettingsScreen({
   );
   const [savedFlag, setSavedFlag] = useState(false);
 
+  useEffect(() => {
+    setStoreName(settings.storeName);
+    setOwnerName(settings.ownerName);
+    setPhone(settings.phone || '');
+    setDefaultCity(settings.defaultCity);
+    setDefaultShipping(String(settings.defaultShipping));
+    setLowStockThreshold(String(settings.lowStockThreshold));
+  }, [settings]);
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     onSaveSettings({
       storeName: storeName.trim() || settings.storeName,
       ownerName: ownerName.trim() || settings.ownerName,
+      phone: phone.trim(),
       defaultCity,
       defaultShipping: Math.max(0, Number(defaultShipping) || 0),
       lowStockThreshold: Math.max(1, Number(lowStockThreshold) || 5),
@@ -143,6 +154,24 @@ export function SettingsScreen({
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1.5">
               <span className="inline-flex items-center gap-1.5">
+                <Phone className="w-3.5 h-3.5 text-slate-400" />
+                <span>{isRTL ? 'رقم هاتف المتجر' : 'Store Phone Number'}</span>
+              </span>
+            </label>
+            <input
+              type="tel"
+              dir="ltr"
+              maxLength={40}
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              placeholder="+966 55 000 0000"
+              className="w-full px-3.5 py-2.5 text-sm font-mono bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl focus:bg-white focus:outline-none focus:border-[#1D63ED]"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+              <span className="inline-flex items-center gap-1.5">
                 <Truck className="w-3.5 h-3.5 text-slate-400" />
                 <span>{isRTL ? 'رسوم الشحن الافتراضية (SAR)' : 'Default Shipping (SAR)'}</span>
               </span>
@@ -189,7 +218,7 @@ export function SettingsScreen({
             </select>
           </div>
 
-          <div>
+          <div className="sm:col-span-2">
             <label className="block text-xs font-semibold text-slate-700 mb-1.5">
               {isRTL ? 'العملة المعتمدة' : 'Store Currency'}
             </label>

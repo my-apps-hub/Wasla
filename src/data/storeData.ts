@@ -7,6 +7,7 @@ const SETTINGS_STORAGE_KEY = 'wasla_settings_v1';
 export const DEFAULT_STORE_SETTINGS: StoreSettings = {
   storeName: 'Wasla Flagship',
   ownerName: 'George',
+  phone: '+966 55 000 4082',
   defaultCity: 'Riyadh',
   defaultShipping: 30,
   lowStockThreshold: 6,
@@ -78,6 +79,7 @@ export function loadStoreSettings(): StoreSettings {
     return {
       storeName: parsed.storeName || DEFAULT_STORE_SETTINGS.storeName,
       ownerName: parsed.ownerName || DEFAULT_STORE_SETTINGS.ownerName,
+      phone: parsed.phone ?? DEFAULT_STORE_SETTINGS.phone,
       defaultCity: parsed.defaultCity || DEFAULT_STORE_SETTINGS.defaultCity,
       defaultShipping:
         typeof parsed.defaultShipping === 'number'
@@ -98,6 +100,81 @@ export function saveStoreSettings(settings: StoreSettings): void {
   if (typeof window === 'undefined') return;
   try {
     window.localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(settings));
+  } catch {
+    // ignore quota errors
+  }
+}
+
+export function loadUserCustomers(uid: string): CustomerRecord[] {
+  if (typeof window === 'undefined' || !uid) return [];
+  try {
+    const raw = window.localStorage.getItem(`wasla_customers_user_${uid}`);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return (parsed as CustomerRecord[]).filter(
+      (c) =>
+        !INITIAL_ORDERS.some(
+          (seed) =>
+            seed.customerEmail.toLowerCase() === (c.email || '').toLowerCase() &&
+            seed.customerName === c.name &&
+            seed.customerPhone === c.phone
+        )
+    );
+  } catch {
+    return [];
+  }
+}
+
+export function saveUserCustomers(uid: string, customers: CustomerRecord[]): void {
+  if (typeof window === 'undefined' || !uid) return;
+  try {
+    window.localStorage.setItem(`wasla_customers_user_${uid}`, JSON.stringify(customers));
+  } catch {
+    // ignore quota errors
+  }
+}
+
+export function loadUserSettings(
+  uid: string,
+  fallback?: { storeName?: string; ownerName?: string; phone?: string }
+): StoreSettings {
+  const base: StoreSettings = {
+    storeName: fallback?.storeName || '',
+    ownerName: fallback?.ownerName || 'Merchant',
+    phone: fallback?.phone || '',
+    defaultCity: 'Riyadh',
+    defaultShipping: 30,
+    lowStockThreshold: 6,
+    currency: 'SAR',
+  };
+  if (typeof window === 'undefined' || !uid) return base;
+  try {
+    const raw = window.localStorage.getItem(`wasla_settings_user_${uid}`);
+    if (!raw) return base;
+    const parsed = JSON.parse(raw) as Partial<StoreSettings>;
+    return {
+      storeName: parsed.storeName || base.storeName,
+      ownerName: parsed.ownerName || base.ownerName,
+      phone: parsed.phone ?? base.phone,
+      defaultCity: parsed.defaultCity || base.defaultCity,
+      defaultShipping:
+        typeof parsed.defaultShipping === 'number' ? parsed.defaultShipping : base.defaultShipping,
+      lowStockThreshold:
+        typeof parsed.lowStockThreshold === 'number'
+          ? parsed.lowStockThreshold
+          : base.lowStockThreshold,
+      currency: 'SAR',
+    };
+  } catch {
+    return base;
+  }
+}
+
+export function saveUserSettings(uid: string, settings: StoreSettings): void {
+  if (typeof window === 'undefined' || !uid) return;
+  try {
+    window.localStorage.setItem(`wasla_settings_user_${uid}`, JSON.stringify(settings));
   } catch {
     // ignore quota errors
   }

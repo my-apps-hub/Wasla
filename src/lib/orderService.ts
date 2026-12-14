@@ -1,8 +1,8 @@
 import {
   collection,
+  deleteDoc,
   doc,
   getDoc,
-  getDocs,
   onSnapshot,
   query,
   where,
@@ -16,6 +16,7 @@ import {
 import { auth, db, handleFirestoreError, OperationType } from './firebase';
 import {
   ActivityLogEntry,
+  CustomerRecord,
   Order,
   OrderFormPayload,
   OrderStatus,
@@ -25,11 +26,14 @@ import { INITIAL_ORDERS } from '../data/orders';
 
 const LOCAL_ORDERS_KEY = 'wasla_orders_v1';
 
-const inflightUserProfiles = new Map<
-  string,
-  Promise<{ name: string; storeName: string }>
->();
-const inflightSeeds = new Map<string, Promise<void>>();
+export interface UserProfileResult {
+  name: string;
+  storeName: string;
+  phone: string;
+  onboardingCompleted: boolean;
+}
+
+const inflightUserProfiles = new Map<string, Promise<UserProfileResult>>();
 
 function toUidPrefix(uid: string): string {
   const cleaned = uid.replace(/[^a-zA-Z0-9_\-]/g, '').slice(0, 10);
@@ -67,7 +71,7 @@ export function formatOrderDate(dateObj: Date = new Date()): {
 }
 
 // ==========================================
-// LocalStorage Persistence (Demo / Fallback)
+// LocalStorage Persistence (Demo & Per-User)
 // ==========================================
 
 export function loadLocalOrders(): Order[] {
@@ -95,6 +99,86 @@ export function saveLocalOrders(orders: Order[]): void {
   }
 }
 
+function isLegacySeededDemoOrder(order: Pick<Order, 'id' | 'customerEmail' | 'customerName'>): boolean {
+  const email = (order.customerEmail || '').trim().toLowerCase();
+  if (!email.endsWith('@example.sa')) return false;
+  return INITIAL_ORDERS.some(
+    (seed) =>
+      seed.id === order.id &&
+      seed.customerEmail.toLowerCase() === email &&
+      seed.customerName === order.customerName
+  );
+}
+
+function isLegacySeededDemoCustomer(
+  cust: Pick<CustomerRecord, 'name' | 'email' | 'phone'>
+): boolean {
+  const email = (cust.email || '').trim().toLowerCase();
+  if (!email.endsWith('@example.sa')) return false;
+  return INITIAL_ORDERS.some(
+    (seed) =>
+      seed.customerEmail.toLowerCase() === email &&
+      seed.customerName === cust.name &&
+      seed.customerPhone === cust.phone
+  );
+}
+
+export function loadUserOrders(uid: string): Order[] {
+  if (!uid) return [];
+  try {
+    const raw = localStorage.getItem(`wasla_orders_user_${uid}`);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return (parsed as Order[]).filter((o) => !isLegacySeededDemoOrder(o));
+  } catch {
+    return [];
+  }
+}
+
+export function saveUserOrders(uid: string, orders: Order[]): void {
+  if (!uid) return;
+  try {
+    localStorage.setItem(`wasla_orders_user_${uid}`, JSON.stringify(orders));
+  } catch {
+    // Ignore storage quota errors cleanly
+  }
+}
+
+export function getLocalOnboarding(
+  uid: string
+): { storeName: string; phone: string; onboardingCompleted: boolean } | null {
+  if (!uid) return null;
+  try {
+    const raw = localStorage.getItem(`wasla_onboarding_${uid}`);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as {
+      storeName?: string;
+      phone?: string;
+      onboardingCompleted?: boolean;
+    };
+    return {
+      storeName: typeof parsed.storeName === 'string' ? parsed.storeName : '',
+      phone: typeof parsed.phone === 'string' ? parsed.phone : '',
+      onboardingCompleted: Boolean(parsed.onboardingCompleted),
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function saveLocalOnboarding(
+  uid: string,
+  data: { storeName: string; phone: string; onboardingCompleted: boolean }
+): void {
+  if (!uid) return;
+  try {
+    localStorage.setItem(`wasla_onboarding_${uid}`, JSON.stringify(data));
+  } catch {
+    // Ignore storage quota errors cleanly
+  }
+}
+
 // ==========================================
 // Cloud Firestore Operations
 // ==========================================
@@ -104,11 +188,14 @@ export async function ensureUserProfile(params: {
   name: string;
   email: string;
   storeName: string;
+  phone?: string;
+  onboardingCompleted?: boolean;
   preferCustomStore?: boolean;
-}): Promise<{ name: string; storeName: string }> {
+}): Promise<UserProfileResult> {
   const safeName = params.name.trim().slice(0, 100) || 'Merchant';
   const safeEmail = params.email.trim().slice(0, 160) || 'merchant@wasla.sa';
   const safeStore = params.storeName.trim().slice(0, 120) || 'Wasla Storefront';
+  const safePhone = (params.phone || '').trim().slice(0, 40);
 
   const existingPromise = inflightUserProfiles.get(params.uid);
   if (existingPromise) {
@@ -119,9 +206,21 @@ export async function ensureUserProfile(params: {
         await updateDoc(doc(db, 'users', params.uid), {
           name: safeName,
           storeName: safeStore,
+          ...(safePhone ? { phone: safePhone } : {}),
+          ...(typeof params.onboardingCompleted === 'boolean'
+            ? { onboardingCompleted: params.onboardingCompleted }
+            : {}),
           updatedAt: serverTimestamp(),
         });
-        return { name: safeName, storeName: safeStore };
+        return {
+          name: safeName,
+          storeName: safeStore,
+          phone: safePhone || result.phone,
+          onboardingCompleted:
+            typeof params.onboardingCompleted === 'boolean'
+              ? params.onboardingCompleted
+              : result.onboardingCompleted,
+        };
       } catch (error) {
         handleFirestoreError(error, OperationType.UPDATE, path);
       }
@@ -129,7 +228,7 @@ export async function ensureUserProfile(params: {
     return result;
   }
 
-  const run = (async (): Promise<{ name: string; storeName: string }> => {
+  const run = (async (): Promise<UserProfileResult> => {
     const path = `users/${params.uid}`;
     const userRef = doc(db, 'users', params.uid);
 
@@ -139,35 +238,62 @@ export async function ensureUserProfile(params: {
       }
       const snap = await getDoc(userRef);
       if (!snap.exists()) {
+        const completed =
+          Boolean(params.onboardingCompleted) && safePhone.length >= 4;
         await setDoc(userRef, {
           uid: params.uid,
           name: safeName,
           email: safeEmail,
           role: 'merchant',
           storeName: safeStore,
+          phone: safePhone,
+          onboardingCompleted: completed,
           createdAt: serverTimestamp(),
           updatedAt: serverTimestamp(),
         });
-        return { name: safeName, storeName: safeStore };
+        return {
+          name: safeName,
+          storeName: safeStore,
+          phone: safePhone,
+          onboardingCompleted: completed,
+        };
       }
       const data = snap.data();
       const existingName =
         (typeof data?.name === 'string' && data.name) || safeName;
       const existingStore =
         (typeof data?.storeName === 'string' && data.storeName) || safeStore;
+      const existingPhone =
+        typeof data?.phone === 'string' ? data.phone : '';
+      const existingCompleted =
+        data?.onboardingCompleted === true && existingPhone.trim().length >= 4;
 
       if (params.preferCustomStore && existingStore !== safeStore) {
         await updateDoc(userRef, {
           name: safeName,
           storeName: safeStore,
+          ...(safePhone ? { phone: safePhone } : {}),
+          ...(typeof params.onboardingCompleted === 'boolean'
+            ? { onboardingCompleted: params.onboardingCompleted }
+            : {}),
           updatedAt: serverTimestamp(),
         });
-        return { name: safeName, storeName: safeStore };
+        return {
+          name: safeName,
+          storeName: safeStore,
+          phone: safePhone || existingPhone,
+          onboardingCompleted:
+            typeof params.onboardingCompleted === 'boolean'
+              ? params.onboardingCompleted
+              : existingCompleted,
+        };
       }
 
       return {
         name: existingName,
         storeName: existingStore,
+        phone: existingPhone,
+        onboardingCompleted: existingCompleted,
       };
     } catch (error) {
       handleFirestoreError(error, OperationType.WRITE, path);
@@ -180,134 +306,191 @@ export async function ensureUserProfile(params: {
   return run;
 }
 
-export async function seedInitialOrdersToFirestore(
-  uid: string,
-  actorName: string
-): Promise<void> {
-  const seedKey = `wasla_firestore_seeded_${uid}`;
-  if (localStorage.getItem(seedKey) === 'true') {
-    return;
-  }
+export async function completeUserOnboarding(params: {
+  uid: string;
+  name: string;
+  email: string;
+  storeName: string;
+  phone: string;
+  emailVerified?: boolean;
+}): Promise<UserProfileResult> {
+  const safeName = params.name.trim().slice(0, 100) || 'Merchant';
+  const safeEmail = params.email.trim().slice(0, 160) || 'merchant@wasla.sa';
+  const safeStore = params.storeName.trim().slice(0, 120);
+  const safePhone = params.phone.trim().slice(0, 40);
 
-  const existingSeed = inflightSeeds.get(uid);
-  if (existingSeed) {
-    return existingSeed;
-  }
+  saveLocalOnboarding(params.uid, {
+    storeName: safeStore,
+    phone: safePhone,
+    onboardingCompleted: true,
+  });
 
-  const run = (async () => {
+  if (
+    params.emailVerified &&
+    auth.currentUser &&
+    auth.currentUser.uid === params.uid &&
+    auth.currentUser.emailVerified
+  ) {
+    const path = `users/${params.uid}`;
+    const userRef = doc(db, 'users', params.uid);
     try {
-      if (auth.currentUser && auth.currentUser.uid === uid) {
-        await auth.currentUser.getIdToken();
-        if (!auth.currentUser.emailVerified) {
-          return;
-        }
-      }
-
-      // Check Firestore first so signing in on a new browser/device never re-seeds existing orders
-      const existingSnap = await getDocs(
-        query(collection(db, 'orders'), where('ownerId', '==', uid), limit(1))
-      );
-      if (!existingSnap.empty) {
-        localStorage.setItem(seedKey, 'true');
-        return;
-      }
-
-      const uidPrefix = toUidPrefix(uid);
-      const batch = writeBatch(db);
-      // Seed realistic initial orders (including #WSL-4082) in a single atomic batch
-      for (const order of INITIAL_ORDERS) {
-        const orderDocId = `${uidPrefix}-${toFirestoreDocId(order.id)}`;
-        const customerDocId = `cust-${orderDocId}`;
-
-        const customerRef = doc(db, 'customers', customerDocId);
-        batch.set(customerRef, {
-          id: customerDocId,
-          ownerId: uid,
-          name: order.customerName.slice(0, 120),
-          email: (order.customerEmail || '').slice(0, 160),
-          phone: order.customerPhone.slice(0, 40),
-          address: order.shippingAddress.slice(0, 300),
-          city: order.city.slice(0, 80),
+      await auth.currentUser.getIdToken();
+      const snap = await getDoc(userRef);
+      if (!snap.exists()) {
+        await setDoc(userRef, {
+          uid: params.uid,
+          name: safeName,
+          email: safeEmail,
+          role: 'merchant',
+          storeName: safeStore,
+          phone: safePhone,
+          onboardingCompleted: true,
           createdAt: serverTimestamp(),
           updatedAt: serverTimestamp(),
         });
-
-        const orderRef = doc(db, 'orders', orderDocId);
-        batch.set(orderRef, {
-          id: orderDocId,
-          orderNumber: order.id,
-          ownerId: uid,
-          customerId: customerDocId,
-          customerName: order.customerName.slice(0, 120),
-          customerEmail: (order.customerEmail || '').slice(0, 160),
-          customerPhone: order.customerPhone.slice(0, 40),
-          shippingAddress: order.shippingAddress.slice(0, 300),
-          city: order.city.slice(0, 80),
-          date: order.date,
-          isoDate: order.isoDate,
-          items: order.items.slice(0, 20),
-          subtotal: Number(order.subtotal),
-          shipping: Number(order.shipping),
-          total: Number(order.total),
-          paymentMethod: order.paymentMethod.slice(0, 80),
-          paymentStatus: order.paymentStatus,
-          status: order.status,
-          createdAt: serverTimestamp(),
+      } else {
+        await updateDoc(userRef, {
+          name: safeName,
+          storeName: safeStore,
+          phone: safePhone,
+          onboardingCompleted: true,
           updatedAt: serverTimestamp(),
         });
-
-        const chronologicalLogs = [...order.activityLog].reverse();
-        if (chronologicalLogs.length === 0) {
-          const fallbackId = `hist-${orderDocId}-1`;
-          const histRef = doc(db, 'orders', orderDocId, 'history', fallbackId);
-          batch.set(histRef, {
-            id: fallbackId,
-            orderId: orderDocId,
-            ownerId: uid,
-            previousStatus: 'None',
-            newStatus: order.status,
-            title: `Order initialized as ${order.status}`,
-            description: `Order ${order.id} synced to Wasla workspace.`,
-            timestamp: `${order.date} · 09:00 AM`,
-            actor: actorName || 'System',
-            createdAt: serverTimestamp(),
-          });
-        } else {
-          chronologicalLogs.forEach((entry, idx) => {
-            const prevStatus =
-              idx === 0
-                ? 'None'
-                : chronologicalLogs[idx - 1].status || 'Pending';
-            const nextStatus = entry.status || order.status;
-            const histId = `${uidPrefix}-${toFirestoreDocId(entry.id)}`;
-            const histRef = doc(db, 'orders', orderDocId, 'history', histId);
-            batch.set(histRef, {
-              id: histId,
-              orderId: orderDocId,
-              ownerId: uid,
-              previousStatus: prevStatus,
-              newStatus: nextStatus,
-              title: entry.title.slice(0, 140),
-              description: entry.description.slice(0, 300),
-              timestamp: entry.timestamp.slice(0, 64),
-              actor: (entry.actor || actorName || 'System').slice(0, 100),
-              createdAt: serverTimestamp(),
-            });
-          });
-        }
       }
-
-      await batch.commit();
-      localStorage.setItem(seedKey, 'true');
     } catch (error) {
-      handleFirestoreError(error, OperationType.WRITE, 'orders');
-    } finally {
-      inflightSeeds.delete(uid);
+      handleFirestoreError(error, OperationType.WRITE, path);
     }
-  })();
+  }
 
-  inflightSeeds.set(uid, run);
-  return run;
+  return {
+    name: safeName,
+    storeName: safeStore,
+    phone: safePhone,
+    onboardingCompleted: true,
+  };
+}
+
+export async function updateUserProfileSettings(params: {
+  uid: string;
+  name: string;
+  storeName: string;
+  phone: string;
+}): Promise<void> {
+  const safeName = params.name.trim().slice(0, 100) || 'Merchant';
+  const safeStore = params.storeName.trim().slice(0, 120) || 'Wasla Storefront';
+  const safePhone = params.phone.trim().slice(0, 40);
+  const path = `users/${params.uid}`;
+
+  try {
+    if (auth.currentUser && auth.currentUser.uid === params.uid) {
+      await auth.currentUser.getIdToken();
+    }
+    await updateDoc(doc(db, 'users', params.uid), {
+      name: safeName,
+      storeName: safeStore,
+      phone: safePhone,
+      onboardingCompleted: safePhone.length >= 4,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
+export function subscribeToCustomers(
+  uid: string,
+  onCustomers: (customers: CustomerRecord[]) => void
+): () => void {
+  const path = 'customers';
+  const q = query(
+    collection(db, path),
+    where('ownerId', '==', uid),
+    limit(100)
+  );
+
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      const list: CustomerRecord[] = snapshot.docs.map((snap) => {
+        const d = snap.data();
+        const created = d.createdAt;
+        const createdLabel =
+          created instanceof Timestamp
+            ? created.toDate().toLocaleDateString('en-US', {
+                month: 'short',
+                day: '2-digit',
+                year: 'numeric',
+              })
+            : formatOrderDate().date;
+        return {
+          id: snap.id,
+          name: String(d.name || ''),
+          email: String(d.email || ''),
+          phone: String(d.phone || ''),
+          city: String(d.city || 'Riyadh'),
+          shippingAddress: String(d.address || ''),
+          notes: '',
+          createdAt: createdLabel,
+        };
+      });
+
+      const legacySeeded = list.filter((c) => isLegacySeededDemoCustomer(c));
+      const realCustomers = list.filter((c) => !isLegacySeededDemoCustomer(c));
+
+      if (legacySeeded.length > 0 && auth.currentUser?.emailVerified) {
+        legacySeeded.forEach((c) => {
+          deleteDoc(doc(db, 'customers', c.id)).catch(() => {
+            // Ignore cleanup permission/network failures
+          });
+        });
+      }
+
+      onCustomers(realCustomers);
+    },
+    (error) => {
+      handleFirestoreError(error, OperationType.LIST, path);
+    }
+  );
+}
+
+export async function saveCustomerInFirestore(
+  uid: string,
+  customer: CustomerRecord
+): Promise<void> {
+  const safeId = toFirestoreDocId(customer.id || `cust-${Date.now()}`);
+  const path = `customers/${safeId}`;
+  const ref = doc(db, 'customers', safeId);
+
+  try {
+    if (auth.currentUser && auth.currentUser.uid === uid) {
+      await auth.currentUser.getIdToken();
+    }
+    const snap = await getDoc(ref);
+    if (!snap.exists()) {
+      await setDoc(ref, {
+        id: safeId,
+        ownerId: uid,
+        name: customer.name.trim().slice(0, 120),
+        email: customer.email.trim().slice(0, 160),
+        phone: customer.phone.trim().slice(0, 40),
+        address: customer.shippingAddress.trim().slice(0, 300),
+        city: customer.city.trim().slice(0, 80) || 'Riyadh',
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    } else {
+      await updateDoc(ref, {
+        name: customer.name.trim().slice(0, 120),
+        email: customer.email.trim().slice(0, 160),
+        phone: customer.phone.trim().slice(0, 40),
+        address: customer.shippingAddress.trim().slice(0, 300),
+        city: customer.city.trim().slice(0, 80) || 'Riyadh',
+        updatedAt: serverTimestamp(),
+      });
+    }
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
 }
 
 export function subscribeToOrders(
@@ -356,13 +539,32 @@ export function subscribeToOrders(
         };
       });
 
+      const legacySeeded = list.filter((o) => isLegacySeededDemoOrder(o));
+      const realOrders = list.filter((o) => !isLegacySeededDemoOrder(o));
+
+      if (legacySeeded.length > 0 && auth.currentUser?.emailVerified) {
+        legacySeeded.forEach((o) => {
+          if (o.docId) {
+            deleteDoc(doc(db, 'orders', o.docId)).catch(() => {
+              // Ignore cleanup permission/network failures
+            });
+          }
+        });
+      }
+
+      if (realOrders.length === 0) {
+        onEmpty();
+        onOrders([]);
+        return;
+      }
+
       // Sort newest first by isoDate then orderNumber descending
-      list.sort((a, b) => {
+      realOrders.sort((a, b) => {
         if (b.isoDate !== a.isoDate) return b.isoDate.localeCompare(a.isoDate);
         return b.id.localeCompare(a.id);
       });
 
-      onOrders(list);
+      onOrders(realOrders);
     },
     (error) => {
       handleFirestoreError(error, OperationType.LIST, path);

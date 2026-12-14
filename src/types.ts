@@ -36,6 +36,7 @@ export interface CustomerRecord {
 export interface StoreSettings {
   storeName: string;
   ownerName: string;
+  phone?: string;
   defaultCity: string;
   defaultShipping: number;
   lowStockThreshold: number;
@@ -164,6 +165,8 @@ export interface AuthUser {
   email: string;
   role: string;
   storeName: string;
+  phone?: string;
+  needsOnboarding?: boolean;
   avatar?: string;
   isDemo?: boolean;
   emailVerified?: boolean;

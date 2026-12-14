@@ -273,7 +273,7 @@ export function OrdersScreen({
               type="text"
               value={searchQuery}
               onChange={(e) => onSearchChange(e.target.value)}
-              placeholder="Filter by Order ID (e.g. #WSL-4082) or Customer Name..."
+              placeholder={t('orders.searchPlaceholder')}
               className="w-full pl-10 pr-9 py-2.5 text-sm bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1D63ED]/20 focus:border-[#1D63ED] transition-all"
             />
             {searchQuery && (
@@ -417,35 +417,74 @@ export function OrdersScreen({
               </div>
 
               <h3 className="font-display text-lg font-bold text-slate-900">
-                No matching orders found
+                {orders.length === 0
+                  ? isRTL
+                    ? 'لا توجد طلبات في متجرك حتى الآن'
+                    : 'No orders in your store yet'
+                  : isRTL
+                  ? 'لم يتم العثور على طلبات مطابقة'
+                  : 'No matching orders found'}
               </h3>
               <p className="text-sm text-slate-500 mt-1.5 max-w-md leading-relaxed">
-                We couldn&apos;t find any orders matching your current search or filter criteria. Clear your filters or create a new order.
+                {orders.length === 0
+                  ? isRTL
+                    ? 'ابدأ بإضافة أول طلب يدوياً أو استخدم الاستخراج الذكي لتحويل رسائل العملاء إلى طلبات جاهزة.'
+                    : 'Create your first order manually or extract one from a customer message using AI.'
+                  : isRTL
+                  ? 'لم نعثر على طلبات تطابق معايير البحث أو التصفية الحالية. امسح عوامل التصفية أو أنشئ طلباً جديداً.'
+                  : "We couldn't find any orders matching your current search or filter criteria. Clear your filters or create a new order."}
               </p>
 
               <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-                {hasActiveFilters && (
-                  <motion.button
-                    type="button"
-                    whileHover={{ scale: 1.02 }}
-                    whileTap={{ scale: 0.97 }}
-                    onClick={handleResetFilters}
-                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#1D63ED] hover:bg-[#1552CC] text-white text-sm font-semibold shadow-sm shadow-[#1D63ED]/25 transition-colors cursor-pointer"
-                  >
-                    <RotateCcw className="w-4 h-4" />
-                    <span>Reset Filters</span>
-                  </motion.button>
+                {orders.length === 0 ? (
+                  <>
+                    <motion.button
+                      type="button"
+                      whileHover={{ scale: 1.02 }}
+                      whileTap={{ scale: 0.97 }}
+                      onClick={onOpenAIExtractor}
+                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white border border-[#E2E8F0] hover:border-[#1D63ED]/40 hover:text-[#1D63ED] text-slate-800 text-sm font-semibold transition-colors cursor-pointer"
+                    >
+                      <Sparkles className="w-4 h-4 text-[#1D63ED]" />
+                      <span>{t('orders.aiExtract')}</span>
+                    </motion.button>
+                    <motion.button
+                      type="button"
+                      whileHover={{ scale: 1.02 }}
+                      whileTap={{ scale: 0.97 }}
+                      onClick={onCreateOrder}
+                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#1D63ED] hover:bg-[#1552CC] text-white text-sm font-semibold shadow-sm shadow-[#1D63ED]/25 transition-colors cursor-pointer"
+                    >
+                      <Plus className="w-4 h-4" />
+                      <span>{t('orders.createOrder')}</span>
+                    </motion.button>
+                  </>
+                ) : (
+                  <>
+                    {hasActiveFilters && (
+                      <motion.button
+                        type="button"
+                        whileHover={{ scale: 1.02 }}
+                        whileTap={{ scale: 0.97 }}
+                        onClick={handleResetFilters}
+                        className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#1D63ED] hover:bg-[#1552CC] text-white text-sm font-semibold shadow-sm shadow-[#1D63ED]/25 transition-colors cursor-pointer"
+                      >
+                        <RotateCcw className="w-4 h-4" />
+                        <span>{isRTL ? 'إعادة ضبط التصفية' : 'Reset Filters'}</span>
+                      </motion.button>
+                    )}
+                    <motion.button
+                      type="button"
+                      whileHover={{ scale: 1.02 }}
+                      whileTap={{ scale: 0.97 }}
+                      onClick={onCreateOrder}
+                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white border border-[#E2E8F0] hover:bg-slate-50 text-slate-800 text-sm font-semibold transition-colors cursor-pointer"
+                    >
+                      <Plus className="w-4 h-4 text-[#1D63ED]" />
+                      <span>{t('orders.createOrder')}</span>
+                    </motion.button>
+                  </>
                 )}
-                <motion.button
-                  type="button"
-                  whileHover={{ scale: 1.02 }}
-                  whileTap={{ scale: 0.97 }}
-                  onClick={onCreateOrder}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white border border-[#E2E8F0] hover:bg-slate-50 text-slate-800 text-sm font-semibold transition-colors cursor-pointer"
-                >
-                  <Plus className="w-4 h-4 text-[#1D63ED]" />
-                  <span>Create New Order</span>
-                </motion.button>
               </div>
             </motion.div>
           ) : (

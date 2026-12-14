@@ -25,6 +25,7 @@ interface CreateEditOrderModalProps {
   editingOrder: Order | null;
   prefillDraft?: OrderPrefillDraft | null;
   catalogProducts?: LiveProduct[];
+  allowPresetFallback?: boolean;
   existingOrders?: Order[];
   defaultShipping?: number;
   defaultCity?: string;
@@ -89,6 +90,7 @@ export function CreateEditOrderModal({
   editingOrder,
   prefillDraft = null,
   catalogProducts = [],
+  allowPresetFallback = false,
   existingOrders = [],
   defaultShipping = 30,
   defaultCity = 'Riyadh',
@@ -107,8 +109,10 @@ export function CreateEditOrderModal({
         stock: p.stock,
       }));
     }
-    return CATALOG_PRESETS.map((p) => ({ ...p, stock: 99 }));
-  }, [catalogProducts]);
+    return allowPresetFallback
+      ? CATALOG_PRESETS.map((p) => ({ ...p, stock: 99 }))
+      : [];
+  }, [catalogProducts, allowPresetFallback]);
 
   const returningCustomers = useMemo(() => {
     const map = new Map<
@@ -183,12 +187,21 @@ export function CreateEditOrderModal({
       setItems([
         prefillDraft.item
           ? { ...prefillDraft.item, id: `item-${Date.now()}-1` }
-          : {
+          : firstInStock
+          ? {
               id: `item-${Date.now()}-1`,
               title: firstInStock.title,
               sku: firstInStock.sku,
               unitPrice: firstInStock.unitPrice,
               image: firstInStock.image,
+              quantity: 1,
+            }
+          : {
+              id: `item-${Date.now()}-1`,
+              title: '',
+              sku: 'WSL-101',
+              unitPrice: 0,
+              image: PRODUCT_IMAGES.carafe,
               quantity: 1,
             },
       ]);
@@ -205,14 +218,23 @@ export function CreateEditOrderModal({
       setStatus('Pending');
       setShippingCost(defaultShipping);
       setItems([
-        {
-          id: `item-${Date.now()}-1`,
-          title: firstInStock.title,
-          sku: firstInStock.sku,
-          unitPrice: firstInStock.unitPrice,
-          image: firstInStock.image,
-          quantity: 1,
-        },
+        firstInStock
+          ? {
+              id: `item-${Date.now()}-1`,
+              title: firstInStock.title,
+              sku: firstInStock.sku,
+              unitPrice: firstInStock.unitPrice,
+              image: firstInStock.image,
+              quantity: 1,
+            }
+          : {
+              id: `item-${Date.now()}-1`,
+              title: '',
+              sku: 'WSL-101',
+              unitPrice: 0,
+              image: PRODUCT_IMAGES.carafe,
+              quantity: 1,
+            },
       ]);
     }
   }, [isOpen, editingOrder, prefillDraft, availablePresets, defaultShipping, defaultCity]);
@@ -252,6 +274,21 @@ export function CreateEditOrderModal({
         sku: preset.sku,
         unitPrice: preset.unitPrice,
         image: preset.image,
+        quantity: 1,
+      },
+    ]);
+  };
+
+  const handleAddCustomItem = () => {
+    if (items.length >= 20) return;
+    setItems((prev) => [
+      ...prev,
+      {
+        id: `item-${Date.now()}-${prev.length + 1}`,
+        title: '',
+        sku: `WSL-${101 + prev.length}`,
+        unitPrice: 0,
+        image: PRODUCT_IMAGES.carafe,
         quantity: 1,
       },
     ]);
@@ -530,6 +567,14 @@ export function CreateEditOrderModal({
                         </button>
                       );
                     })}
+                    <button
+                      type="button"
+                      onClick={handleAddCustomItem}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white hover:bg-slate-50 text-slate-700 text-[11px] font-semibold border border-[#E2E8F0] transition-colors cursor-pointer"
+                    >
+                      <Plus className="w-3 h-3 text-[#1D63ED]" />
+                      <span>Add Item</span>
+                    </button>
                   </div>
                 </div>
 

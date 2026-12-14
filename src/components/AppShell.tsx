@@ -31,6 +31,8 @@ import { WaslaLogo, OrderStatusBadge, FAST_EASE, formatSAR } from './ui/SharedUI
 
 interface AppShellProps {
   currentUser: AuthUser;
+  isDemo?: boolean;
+  productsCount?: number;
   activeScreen: ScreenRoute;
   activePlatform: SocialPlatform;
   isLiveActive: boolean;
@@ -83,6 +85,8 @@ const PLATFORM_ICONS: Record<SocialPlatform, React.ComponentType<{ className?: s
 
 export function AppShell({
   currentUser,
+  isDemo = false,
+  productsCount = 0,
   activeScreen,
   activePlatform,
   isLiveActive,
@@ -270,7 +274,7 @@ export function AppShell({
                       : 'border-slate-200/80 bg-[#F8FAFC] text-slate-500'
                   }`}
                 >
-                  {ch.baseItemsCount}
+                  {isDemo ? ch.baseItemsCount : productsCount}
                 </span>
               </button>
             );
@@ -530,21 +534,23 @@ export function AppShell({
                         ? 'اضغط على أي طلب لعرض التفاصيل وتحديث الحالة ونسخ رسائل المتابعة، أو استخدم الاستخراج الذكي لتحويل رسائل العملاء إلى طلبات.'
                         : 'Click any order row to inspect items, customer shipping details, or use AI Order Extract to parse customer DMs.'}
                     </p>
-                    <div className="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between">
-                      <span className="text-xs text-slate-400">
-                        {isRTL ? 'طلب مميز' : 'Featured Order'}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setHelpOpen(false);
-                          onOpenOrder('#WSL-4082');
-                        }}
-                        className="text-xs font-semibold text-[#1D63ED] hover:underline cursor-pointer font-mono"
-                      >
-                        #WSL-4082 →
-                      </button>
-                    </div>
+                    {orders.length > 0 && (
+                      <div className="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between">
+                        <span className="text-xs text-slate-400">
+                          {isRTL ? 'أحدث طلب' : 'Latest Order'}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setHelpOpen(false);
+                            onOpenOrder(orders[0].id);
+                          }}
+                          className="text-xs font-semibold text-[#1D63ED] hover:underline cursor-pointer font-mono"
+                        >
+                          {orders[0].id} →
+                        </button>
+                      </div>
+                    )}
                   </motion.div>
                 )}
               </AnimatePresence>
@@ -563,7 +569,9 @@ export function AppShell({
                 className="relative w-9 h-9 rounded-xl border border-[#E2E8F0] bg-white hover:bg-slate-50 text-slate-600 flex items-center justify-center transition-colors cursor-pointer"
               >
                 <Bell className="w-[18px] h-[18px]" />
-                <span className="absolute top-1.5 right-2 w-2 h-2 rounded-full bg-[#1D63ED]" />
+                {orders.length > 0 && (
+                  <span className="absolute top-1.5 right-2 w-2 h-2 rounded-full bg-[#1D63ED]" />
+                )}
               </button>
 
               <AnimatePresence>
@@ -584,27 +592,33 @@ export function AppShell({
                       </span>
                     </div>
                     <div className="divide-y divide-slate-100">
-                      {orders.slice(0, 3).map((order) => (
-                        <button
-                          key={order.id}
-                          type="button"
-                          onClick={() => {
-                            setNotifOpen(false);
-                            onOpenOrder(order.id);
-                          }}
-                          className="w-full px-4 py-3 text-left hover:bg-slate-50 transition-colors cursor-pointer"
-                        >
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="font-mono text-xs font-semibold text-slate-900">
-                              {order.id}
-                            </span>
-                            <OrderStatusBadge status={order.status} />
-                          </div>
-                          <p className="text-xs text-slate-500 mt-1 truncate">
-                            {order.customerName} · {formatSAR(order.total)}
-                          </p>
-                        </button>
-                      ))}
+                      {orders.length === 0 ? (
+                        <div className="px-4 py-6 text-center text-xs text-slate-400">
+                          {isRTL ? 'لا توجد تحديثات للطلبات بعد.' : 'No order updates yet.'}
+                        </div>
+                      ) : (
+                        orders.slice(0, 3).map((order) => (
+                          <button
+                            key={order.id}
+                            type="button"
+                            onClick={() => {
+                              setNotifOpen(false);
+                              onOpenOrder(order.id);
+                            }}
+                            className="w-full px-4 py-3 text-left hover:bg-slate-50 transition-colors cursor-pointer"
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="font-mono text-xs font-semibold text-slate-900">
+                                {order.id}
+                              </span>
+                              <OrderStatusBadge status={order.status} />
+                            </div>
+                            <p className="text-xs text-slate-500 mt-1 truncate">
+                              {order.customerName} · {formatSAR(order.total)}
+                            </p>
+                          </button>
+                        ))
+                      )}
                     </div>
                   </motion.div>
                 )}

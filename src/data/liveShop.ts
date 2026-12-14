@@ -183,6 +183,16 @@ export const DEFAULT_LIVE_SHOP_STATE: LiveShopState = {
   comments: INITIAL_LIVE_COMMENTS,
 };
 
+export const EMPTY_LIVE_SHOP_STATE: LiveShopState = {
+  isLive: false,
+  activePlatform: 'TikTok',
+  pinnedProductId: '',
+  viewerCount: 0,
+  likesCount: 0,
+  products: [],
+  comments: [],
+};
+
 export function loadLiveShopState(): LiveShopState {
   if (typeof window === 'undefined') return DEFAULT_LIVE_SHOP_STATE;
   try {
@@ -225,5 +235,38 @@ export function saveLiveShopState(state: LiveShopState): void {
     window.localStorage.setItem(LIVE_SHOP_STORAGE_KEY, JSON.stringify(state));
   } catch (err) {
     console.warn('Could not persist Wasla Live Shop state:', err);
+  }
+}
+
+export function loadUserLiveShopState(uid: string): LiveShopState {
+  if (typeof window === 'undefined' || !uid) return EMPTY_LIVE_SHOP_STATE;
+  try {
+    const raw = window.localStorage.getItem(`wasla_live_shop_user_${uid}`);
+    if (!raw) {
+      return EMPTY_LIVE_SHOP_STATE;
+    }
+    const parsed = JSON.parse(raw) as Partial<LiveShopState>;
+    const products = Array.isArray(parsed.products) ? parsed.products : [];
+    const comments = Array.isArray(parsed.comments) ? parsed.comments : [];
+    return {
+      isLive: typeof parsed.isLive === 'boolean' ? parsed.isLive : false,
+      activePlatform: parsed.activePlatform || 'TikTok',
+      pinnedProductId: parsed.pinnedProductId || products[0]?.id || '',
+      viewerCount: typeof parsed.viewerCount === 'number' ? parsed.viewerCount : 0,
+      likesCount: typeof parsed.likesCount === 'number' ? parsed.likesCount : 0,
+      products,
+      comments,
+    };
+  } catch {
+    return EMPTY_LIVE_SHOP_STATE;
+  }
+}
+
+export function saveUserLiveShopState(uid: string, state: LiveShopState): void {
+  if (typeof window === 'undefined' || !uid) return;
+  try {
+    window.localStorage.setItem(`wasla_live_shop_user_${uid}`, JSON.stringify(state));
+  } catch (err) {
+    console.warn('Could not persist user Live Shop state:', err);
   }
 }

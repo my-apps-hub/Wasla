@@ -17,7 +17,7 @@ import { signInWithEmailAndPassword, signInWithPopup } from 'firebase/auth';
 import { auth, googleProvider, isFirebaseConfigured } from '../lib/firebase';
 import {
   ensureUserProfile,
-  seedInitialOrdersToFirestore,
+  getLocalOnboarding,
 } from '../lib/orderService';
 import { AuthUser } from '../types';
 import { WaslaLogo, GoogleLogoIcon, FAST_EASE } from './ui/SharedUI';
@@ -103,18 +103,22 @@ export function LoginScreen({
         uid: user.uid,
         name: user.displayName || 'Merchant',
         email: user.email || '',
-        storeName: user.displayName
-          ? `${user.displayName.split(' ')[0]}'s Store`
-          : 'Wasla Storefront',
+        storeName: 'Wasla Storefront',
       });
-      await seedInitialOrdersToFirestore(user.uid, profile.name);
+
+      const localOnb = getLocalOnboarding(user.uid);
+      const isCompleted =
+        (profile.onboardingCompleted && profile.phone.trim().length >= 4) ||
+        Boolean(localOnb?.onboardingCompleted && localOnb.phone.trim().length >= 4);
 
       onLoginSuccess({
         uid: user.uid,
         name: profile.name,
         email: user.email || '',
         role: 'Merchant Owner',
-        storeName: profile.storeName,
+        storeName: localOnb?.storeName || profile.storeName,
+        phone: profile.phone || localOnb?.phone || '',
+        needsOnboarding: !isCompleted,
         avatar: user.photoURL || undefined,
         isDemo: false,
         emailVerified: user.emailVerified,
@@ -154,6 +158,8 @@ export function LoginScreen({
       let profile = {
         name: user.displayName || cleanEmail.split('@')[0],
         storeName: 'Wasla Storefront',
+        phone: '',
+        onboardingCompleted: false,
       };
       if (user.emailVerified) {
         profile = await ensureUserProfile({
@@ -162,15 +168,21 @@ export function LoginScreen({
           email: user.email || cleanEmail,
           storeName: profile.storeName,
         });
-        await seedInitialOrdersToFirestore(user.uid, profile.name);
       }
+
+      const localOnb = getLocalOnboarding(user.uid);
+      const isCompleted =
+        (profile.onboardingCompleted && profile.phone.trim().length >= 4) ||
+        Boolean(localOnb?.onboardingCompleted && localOnb.phone.trim().length >= 4);
 
       onLoginSuccess({
         uid: user.uid,
         name: profile.name,
         email: user.email || cleanEmail,
         role: 'Merchant Owner',
-        storeName: profile.storeName,
+        storeName: localOnb?.storeName || profile.storeName,
+        phone: profile.phone || localOnb?.phone || '',
+        needsOnboarding: !isCompleted,
         avatar: user.photoURL || undefined,
         isDemo: false,
         emailVerified: user.emailVerified,

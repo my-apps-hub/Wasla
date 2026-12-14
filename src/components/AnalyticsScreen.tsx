@@ -284,35 +284,41 @@ export function AnalyticsScreen({ orders }: AnalyticsScreenProps) {
             </h2>
           </div>
           <div className="divide-y divide-slate-100">
-            {metrics.bestSellers.map((prod) => (
-              <div
-                key={prod.sku}
-                className="px-5 py-3.5 flex items-center justify-between gap-3"
-              >
-                <div className="flex items-center gap-3 min-w-0">
-                  <img
-                    src={prod.image}
-                    alt={prod.title}
-                    referrerPolicy="no-referrer"
-                    className="w-10 h-10 rounded-lg object-cover border border-[#E2E8F0] shrink-0"
-                  />
-                  <div className="min-w-0">
-                    <p className="text-sm font-semibold text-slate-900 truncate">
-                      {prod.title}
+            {metrics.bestSellers.length === 0 ? (
+              <div className="px-5 py-10 text-center text-xs text-slate-500">
+                {isRTL ? 'لا توجد مبيعات منتجات مسجلة بعد.' : 'No product sales recorded yet.'}
+              </div>
+            ) : (
+              metrics.bestSellers.map((prod) => (
+                <div
+                  key={prod.sku}
+                  className="px-5 py-3.5 flex items-center justify-between gap-3"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <img
+                      src={prod.image}
+                      alt={prod.title}
+                      referrerPolicy="no-referrer"
+                      className="w-10 h-10 rounded-lg object-cover border border-[#E2E8F0] shrink-0"
+                    />
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold text-slate-900 truncate">
+                        {prod.title}
+                      </p>
+                      <p className="text-xs font-mono text-slate-400">{prod.sku}</p>
+                    </div>
+                  </div>
+                  <div className="text-right shrink-0">
+                    <p className="font-mono text-xs font-bold text-slate-900 tabular-nums">
+                      {formatSAR(prod.revenue)}
                     </p>
-                    <p className="text-xs font-mono text-slate-400">{prod.sku}</p>
+                    <p className="text-[11px] text-slate-500 tabular-nums">
+                      {prod.units} {isRTL ? 'وحدة' : 'units'}
+                    </p>
                   </div>
                 </div>
-                <div className="text-right shrink-0">
-                  <p className="font-mono text-xs font-bold text-slate-900 tabular-nums">
-                    {formatSAR(prod.revenue)}
-                  </p>
-                  <p className="text-[11px] text-slate-500 tabular-nums">
-                    {prod.units} {isRTL ? 'وحدة' : 'units'}
-                  </p>
-                </div>
-              </div>
-            ))}
+              ))
+            )}
           </div>
         </div>
 
@@ -321,30 +327,36 @@ export function AnalyticsScreen({ orders }: AnalyticsScreenProps) {
             {isRTL ? 'المبيعات حسب المدينة' : 'Sales by City'}
           </h2>
           <div className="space-y-3">
-            {metrics.cities.map((c) => {
-              const pct =
-                metrics.totalRevenue > 0
-                  ? Math.round((c.revenue / metrics.totalRevenue) * 100)
-                  : 0;
-              return (
-                <div key={c.city} className="space-y-1">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-semibold text-slate-800">
-                      {c.city} ({c.count})
-                    </span>
-                    <span className="font-mono text-slate-600 tabular-nums">
-                      {formatSAR(c.revenue)} · {pct}%
-                    </span>
+            {metrics.cities.length === 0 ? (
+              <div className="py-8 text-center text-xs text-slate-500">
+                {isRTL ? 'لا توجد بيانات مبيعات حسب المدن بعد.' : 'No city sales data recorded yet.'}
+              </div>
+            ) : (
+              metrics.cities.map((c) => {
+                const pct =
+                  metrics.totalRevenue > 0
+                    ? Math.round((c.revenue / metrics.totalRevenue) * 100)
+                    : 0;
+                return (
+                  <div key={c.city} className="space-y-1">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="font-semibold text-slate-800">
+                        {c.city} ({c.count})
+                      </span>
+                      <span className="font-mono text-slate-600 tabular-nums">
+                        {formatSAR(c.revenue)} · {pct}%
+                      </span>
+                    </div>
+                    <div className="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
+                      <div
+                        className="h-full rounded-full bg-[#1D63ED]"
+                        style={{ width: `${pct}%` }}
+                      />
+                    </div>
                   </div>
-                  <div className="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
-                    <div
-                      className="h-full rounded-full bg-[#1D63ED]"
-                      style={{ width: `${pct}%` }}
-                    />
-                  </div>
-                </div>
-              );
-            })}
+                );
+              })
+            )}
           </div>
         </div>
       </div>

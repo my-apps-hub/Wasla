@@ -1,10 +1,13 @@
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import { AnimatePresence, MotionConfig } from 'motion/react';
 import { onAuthStateChanged, signOut } from 'firebase/auth';
 import { GEORGE_AVATAR } from './data/orders';
 import {
+  EMPTY_LIVE_SHOP_STATE,
   loadLiveShopState,
   saveLiveShopState,
+  loadUserLiveShopState,
+  saveUserLiveShopState,
   PLATFORM_CHANNELS,
 } from './data/liveShop';
 import { auth, isFirebaseConfigured } from './lib/firebase';
@@ -30,10 +33,22 @@ import {
   saveLocalCustomers,
   loadStoreSettings,
   saveStoreSettings,
+  loadUserCustomers,
+  saveUserCustomers,
+  loadUserSettings,
+  saveUserSettings,
 } from './data/storeData';
 import {
   loadLocalOrders,
   saveLocalOrders,
+  loadUserOrders,
+  saveUserOrders,
+  getLocalOnboarding,
+  saveLocalOnboarding,
+  completeUserOnboarding,
+  updateUserProfileSettings,
+  subscribeToCustomers,
+  saveCustomerInFirestore,
   formatDisplayTimestamp,
   formatOrderDate,
   toFirestoreDocId,
@@ -46,6 +61,7 @@ import {
 import { LandingScreen } from './components/LandingScreen';
 import { LoginScreen, DEMO_GEORGE } from './components/LoginScreen';
 import { SignupView } from './components/SignupView';
+import { StoreOnboardingScreen } from './components/StoreOnboardingScreen';
 import { AppShell } from './components/AppShell';
 import { DashboardScreen } from './components/DashboardScreen';
 import { LiveShopScreen } from './components/LiveShopScreen';
@@ -60,7 +76,7 @@ import { AIOrderExtractorModal } from './components/AIOrderExtractorModal';
 import { ConfirmCancelDialog } from './components/ConfirmCancelDialog';
 import { ToastContainer } from './components/ui/SharedUI';
 
-type AppViewMode = 'landing' | 'login' | 'signup' | 'workspace';
+type AppViewMode = 'landing' | 'login' | 'signup' | 'onboarding' | 'workspace';
 
 const DEDUCTED_ORDERS_KEY = 'wasla_deducted_orders_v1';
 
@@ -82,6 +98,26 @@ function saveDeductedOrderIds(ids: string[]): void {
   }
 }
 
+function loadUserDeductedOrderIds(uid: string): string[] {
+  if (!uid) return [];
+  try {
+    const raw = localStorage.getItem(`wasla_deducted_orders_user_${uid}`);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveUserDeductedOrderIds(uid: string, ids: string[]): void {
+  if (!uid) return;
+  try {
+    localStorage.setItem(`wasla_deducted_orders_user_${uid}`, JSON.stringify(ids));
+  } catch {
+    // ignore storage errors
+  }
+}
+
 const SINGLE_DEMO_USER: AuthUser = {
   ...DEMO_GEORGE,
   avatar: GEORGE_AVATAR,
@@ -97,8 +133,8 @@ const STATUS_DESCRIPTIONS: Record<OrderStatus, string> = {
   Cancelled: 'Order cancelled and fulfillment halted by operations lead.',
 };
 
-function computeNextOrderNumber(orders: Order[]): string {
-  let maxNum = 4084;
+function computeNextOrderNumber(orders: Order[], isDemo: boolean): string {
+  let maxNum = isDemo ? 4084 : 1000;
   for (const o of orders) {
     const match = o.id.match(/(\d+)/);
     if (match) {
@@ -114,6 +150,9 @@ function computeNextOrderNumber(orders: Order[]): string {
 export default function App() {
   const [viewMode, setViewMode] = useState<AppViewMode>('landing');
   const [currentUser, setCurrentUser] = useState<AuthUser>(SINGLE_DEMO_USER);
+  const [pendingOnboardingUser, setPendingOnboardingUser] = useState<AuthUser | null>(
+    null
+  );
   const [activeScreen, setActiveScreen] = useState<ScreenRoute>('dashboard');
   const [orders, setOrders] = useState<Order[]>(() => loadLocalOrders());
   const [ordersLoading, setOrdersLoading] = useState(false);
@@ -134,6 +173,11 @@ export default function App() {
   const [prefillDraft, setPrefillDraft] = useState<OrderPrefillDraft | null>(null);
   const [cancelTargetOrder, setCancelTargetOrder] = useState<Order | null>(null);
 
+  const viewModeRef = useRef<AppViewMode>(viewMode);
+  useEffect(() => {
+    viewModeRef.current = viewMode;
+  }, [viewMode]);
+
   const isFirebaseMode = Boolean(
     isFirebaseConfigured &&
       !currentUser.isDemo &&
@@ -141,82 +185,145 @@ export default function App() {
       currentUser.emailVerified
   );
 
-  // Sync Firebase Auth state if a real merchant session is active
+  const restoreDemoState = useCallback(() => {
+    setOrders(loadLocalOrders());
+    setLiveState(loadLiveShopState());
+    setCustomers(loadLocalCustomers());
+    setSettings(loadStoreSettings());
+    setDeductedOrderIds(loadDeductedOrderIds());
+    setSelectedOrderId('#WSL-4082');
+  }, []);
+
+  const initializeRealUserWorkspace = useCallback((user: AuthUser) => {
+    const uid = user.uid || '';
+    setOrders(user.emailVerified ? [] : loadUserOrders(uid));
+    setCustomers(user.emailVerified ? [] : loadUserCustomers(uid));
+    setLiveState(uid ? loadUserLiveShopState(uid) : EMPTY_LIVE_SHOP_STATE);
+    setSettings(
+      loadUserSettings(uid, {
+        storeName: user.storeName,
+        ownerName: user.name,
+        phone: user.phone,
+      })
+    );
+    setDeductedOrderIds(loadUserDeductedOrderIds(uid));
+    setSelectedOrderId('');
+  }, []);
+
+  // Sync Firebase Auth state when already inside a real merchant session/onboarding
   useEffect(() => {
     if (!isFirebaseConfigured) return;
     const unsub = onAuthStateChanged(auth, async (fbUser) => {
-      if (fbUser) {
-        try {
-          await fbUser.getIdToken();
-          if (!fbUser.emailVerified) {
-            setCurrentUser({
+      const mode = viewModeRef.current;
+      if (mode !== 'workspace' && mode !== 'onboarding') return;
+      if (!fbUser) return;
+
+      try {
+        await fbUser.getIdToken();
+        const localOnb = getLocalOnboarding(fbUser.uid);
+
+        if (!fbUser.emailVerified) {
+          const isCompleted = Boolean(
+            localOnb?.onboardingCompleted && localOnb.phone.trim().length >= 4
+          );
+          setCurrentUser((prev) => {
+            if (prev.isDemo) return prev;
+            const resolvedStore =
+              localOnb?.storeName || prev.storeName || 'Wasla Storefront';
+            const resolvedPhone = localOnb?.phone || prev.phone || '';
+            return {
+              ...prev,
               uid: fbUser.uid,
-              name: fbUser.displayName || fbUser.email?.split('@')[0] || 'Merchant',
-              email: fbUser.email || '',
-              role: 'Merchant Owner',
-              storeName: 'Wasla Storefront',
-              avatar: fbUser.photoURL || undefined,
+              name: fbUser.displayName || prev.name || fbUser.email?.split('@')[0] || 'Merchant',
+              email: fbUser.email || prev.email || '',
+              storeName: resolvedStore,
+              phone: resolvedPhone,
+              needsOnboarding: !isCompleted,
+              avatar: fbUser.photoURL || prev.avatar,
               isDemo: false,
               emailVerified: false,
-            });
-            return;
-          }
-          const profile = await ensureUserProfile({
-            uid: fbUser.uid,
-            name: fbUser.displayName || fbUser.email?.split('@')[0] || 'Merchant',
-            email: fbUser.email || '',
-            storeName: 'Wasla Storefront',
+            };
           });
-          setCurrentUser({
-            uid: fbUser.uid,
-            name: profile.name,
-            email: fbUser.email || '',
-            role: 'Merchant Owner',
-            storeName: profile.storeName,
-            avatar: fbUser.photoURL || undefined,
-            isDemo: false,
-            emailVerified: fbUser.emailVerified,
-          });
-        } catch {
-          // Keep current user metadata cleanly if profile check fails offline
+          return;
         }
+
+        const profile = await ensureUserProfile({
+          uid: fbUser.uid,
+          name: fbUser.displayName || fbUser.email?.split('@')[0] || 'Merchant',
+          email: fbUser.email || '',
+          storeName: 'Wasla Storefront',
+        });
+
+        const isCompleted =
+          (profile.onboardingCompleted && profile.phone.trim().length >= 4) ||
+          Boolean(localOnb?.onboardingCompleted && localOnb.phone.trim().length >= 4);
+
+        const nextUser: AuthUser = {
+          uid: fbUser.uid,
+          name: profile.name,
+          email: fbUser.email || '',
+          role: 'Merchant Owner',
+          storeName: localOnb?.storeName || profile.storeName,
+          phone: profile.phone || localOnb?.phone || '',
+          needsOnboarding: !isCompleted,
+          avatar: fbUser.photoURL || undefined,
+          isDemo: false,
+          emailVerified: fbUser.emailVerified,
+        };
+
+        setCurrentUser((prev) => (prev.isDemo ? prev : nextUser));
+        if (nextUser.needsOnboarding && mode === 'workspace') {
+          setPendingOnboardingUser(nextUser);
+          setViewMode('onboarding');
+        }
+      } catch {
+        // Keep current user metadata cleanly if profile check fails offline
       }
     });
     return () => unsub();
   }, []);
 
-  // Subscribe to Firestore orders when authenticated as a real merchant
+  // Subscribe to Firestore orders & customers when authenticated as a verified real merchant
   useEffect(() => {
     if (!isFirebaseMode || !currentUser.uid) {
       return;
     }
 
     setOrdersLoading(true);
-    const unsubscribe = subscribeToOrders(
+    const unsubOrders = subscribeToOrders(
       currentUser.uid,
       (cloudOrders) => {
         setOrdersLoading(false);
-        if (cloudOrders.length > 0) {
-          setOrders(cloudOrders);
-        }
+        setOrders(cloudOrders);
       },
       () => {
         setOrdersLoading(false);
       }
     );
 
-    return () => unsubscribe();
+    const unsubCustomers = subscribeToCustomers(currentUser.uid, (cloudCustomers) => {
+      setCustomers(cloudCustomers);
+    });
+
+    return () => {
+      unsubOrders();
+      unsubCustomers();
+    };
   }, [isFirebaseMode, currentUser.uid]);
 
   const updateLiveState = useCallback(
     (updater: (prev: LiveShopState) => LiveShopState) => {
       setLiveState((prev) => {
         const next = updater(prev);
-        saveLiveShopState(next);
+        if (currentUser.isDemo || !currentUser.uid) {
+          saveLiveShopState(next);
+        } else {
+          saveUserLiveShopState(currentUser.uid, next);
+        }
         return next;
       });
     },
-    []
+    [currentUser.isDemo, currentUser.uid]
   );
 
   const dismissToast = useCallback((id: string) => {
@@ -302,37 +409,49 @@ export default function App() {
           direction === 'deduct'
             ? Array.from(new Set([...prev, orderId]))
             : prev.filter((id) => id !== orderId);
-        saveDeductedOrderIds(next);
+        if (currentUser.isDemo || !currentUser.uid) {
+          saveDeductedOrderIds(next);
+        } else {
+          saveUserDeductedOrderIds(currentUser.uid, next);
+        }
         return next;
       });
     },
-    [updateLiveState]
+    [currentUser.isDemo, currentUser.uid, updateLiveState]
   );
 
-  const syncCustomerFromOrder = useCallback((payload: OrderFormPayload) => {
-    const cleanPhone = payload.customerPhone.replace(/\s+/g, '');
-    setCustomers((prev) => {
-      const exists = prev.some(
-        (c) =>
-          (cleanPhone && c.phone.replace(/\s+/g, '') === cleanPhone) ||
-          c.name.toLowerCase() === payload.customerName.trim().toLowerCase()
-      );
-      if (exists) return prev;
-      const created: CustomerRecord = {
-        id: `cust-${Date.now()}`,
-        name: payload.customerName.trim(),
-        email: payload.customerEmail.trim(),
-        phone: payload.customerPhone.trim(),
-        city: payload.city.trim() || 'Riyadh',
-        shippingAddress: payload.shippingAddress.trim(),
-        notes: '',
-        createdAt: formatOrderDate().date,
-      };
-      const next = [created, ...prev];
-      saveLocalCustomers(next);
-      return next;
-    });
-  }, []);
+  const syncCustomerFromOrder = useCallback(
+    (payload: OrderFormPayload) => {
+      if (isFirebaseMode) return;
+      const cleanPhone = payload.customerPhone.replace(/\s+/g, '');
+      setCustomers((prev) => {
+        const exists = prev.some(
+          (c) =>
+            (cleanPhone && c.phone.replace(/\s+/g, '') === cleanPhone) ||
+            c.name.toLowerCase() === payload.customerName.trim().toLowerCase()
+        );
+        if (exists) return prev;
+        const created: CustomerRecord = {
+          id: `cust-${Date.now()}`,
+          name: payload.customerName.trim(),
+          email: payload.customerEmail.trim(),
+          phone: payload.customerPhone.trim(),
+          city: payload.city.trim() || 'Riyadh',
+          shippingAddress: payload.shippingAddress.trim(),
+          notes: '',
+          createdAt: formatOrderDate().date,
+        };
+        const next = [created, ...prev];
+        if (currentUser.isDemo || !currentUser.uid) {
+          saveLocalCustomers(next);
+        } else {
+          saveUserCustomers(currentUser.uid, next);
+        }
+        return next;
+      });
+    },
+    [currentUser.isDemo, currentUser.uid, isFirebaseMode]
+  );
 
   const syncLiveCatalogAfterOrder = useCallback(
     (
@@ -376,12 +495,16 @@ export default function App() {
       if (shouldDeductStock) {
         setDeductedOrderIds((prev) => {
           const next = Array.from(new Set([...prev, createdOrderNum]));
-          saveDeductedOrderIds(next);
+          if (currentUser.isDemo || !currentUser.uid) {
+            saveDeductedOrderIds(next);
+          } else {
+            saveUserDeductedOrderIds(currentUser.uid, next);
+          }
           return next;
         });
       }
     },
-    [updateLiveState]
+    [currentUser.isDemo, currentUser.uid, updateLiveState]
   );
 
   const handleSubmitOrderModal = useCallback(
@@ -426,7 +549,10 @@ export default function App() {
                 }
               : o
           );
-          if (!isFirebaseMode) saveLocalOrders(next);
+          if (!isFirebaseMode) {
+            if (currentUser.isDemo || !currentUser.uid) saveLocalOrders(next);
+            else saveUserOrders(currentUser.uid, next);
+          }
           return next;
         });
 
@@ -436,7 +562,7 @@ export default function App() {
           variant: 'success',
         });
       } else {
-        const nextOrderNum = computeNextOrderNumber(orders);
+        const nextOrderNum = computeNextOrderNumber(orders, Boolean(currentUser.isDemo));
         let newOrder: Order;
 
         if (isFirebaseMode && currentUser.uid) {
@@ -487,7 +613,10 @@ export default function App() {
 
         setOrders((prev) => {
           const next = [newOrder, ...prev.filter((o) => o.id !== newOrder.id)];
-          if (!isFirebaseMode) saveLocalOrders(next);
+          if (!isFirebaseMode) {
+            if (currentUser.isDemo || !currentUser.uid) saveLocalOrders(next);
+            else saveUserOrders(currentUser.uid, next);
+          }
           return next;
         });
         setSelectedOrderId(newOrder.id);
@@ -508,6 +637,7 @@ export default function App() {
       }
     },
     [
+      currentUser.isDemo,
       currentUser.name,
       currentUser.uid,
       editingOrder,
@@ -588,7 +718,10 @@ export default function App() {
             activityLog: [newLog, ...order.activityLog],
           };
         });
-        if (!isFirebaseMode) saveLocalOrders(next);
+        if (!isFirebaseMode) {
+          if (currentUser.isDemo || !currentUser.uid) saveLocalOrders(next);
+          else saveUserOrders(currentUser.uid, next);
+        }
         return next;
       });
 
@@ -600,6 +733,7 @@ export default function App() {
     },
     [
       adjustInventoryForItems,
+      currentUser.isDemo,
       currentUser.name,
       currentUser.uid,
       deductedOrderIds,
@@ -610,12 +744,18 @@ export default function App() {
   );
 
   const handleSaveCustomer = useCallback(
-    (customer: CustomerRecord, isNew: boolean) => {
+    async (customer: CustomerRecord, isNew: boolean) => {
+      if (isFirebaseMode && currentUser.uid) {
+        await saveCustomerInFirestore(currentUser.uid, customer);
+      }
       setCustomers((prev) => {
         const next = isNew
           ? [customer, ...prev]
           : prev.map((c) => (c.id === customer.id ? customer : c));
-        saveLocalCustomers(next);
+        if (!isFirebaseMode) {
+          if (currentUser.isDemo || !currentUser.uid) saveLocalCustomers(next);
+          else saveUserCustomers(currentUser.uid, next);
+        }
         return next;
       });
       pushToast({
@@ -624,7 +764,7 @@ export default function App() {
         variant: 'success',
       });
     },
-    [pushToast]
+    [currentUser.isDemo, currentUser.uid, isFirebaseMode, pushToast]
   );
 
   const handleUpdateProduct = useCallback(
@@ -643,16 +783,39 @@ export default function App() {
   );
 
   const handleSaveSettings = useCallback(
-    (next: StoreSettings) => {
+    async (next: StoreSettings) => {
       setSettings(next);
-      saveStoreSettings(next);
+      if (currentUser.isDemo || !currentUser.uid) {
+        saveStoreSettings(next);
+      } else {
+        saveUserSettings(currentUser.uid, next);
+        saveLocalOnboarding(currentUser.uid, {
+          storeName: next.storeName,
+          phone: next.phone || '',
+          onboardingCompleted: Boolean((next.phone || '').trim().length >= 4),
+        });
+        if (isFirebaseMode) {
+          await updateUserProfileSettings({
+            uid: currentUser.uid,
+            name: next.ownerName,
+            storeName: next.storeName,
+            phone: next.phone || '',
+          });
+        }
+        setCurrentUser((prev) => ({
+          ...prev,
+          name: next.ownerName,
+          storeName: next.storeName,
+          phone: next.phone || prev.phone,
+        }));
+      }
       pushToast({
         title: 'Store settings saved',
         description: `${next.storeName} · Default shipping SAR ${next.defaultShipping}`,
         variant: 'success',
       });
     },
-    [pushToast]
+    [currentUser.isDemo, currentUser.uid, isFirebaseMode, pushToast]
   );
 
   const handleConfirmCancelOrder = useCallback(
@@ -674,7 +837,8 @@ export default function App() {
 
   const handleEnterWorkspace = (targetScreen: ScreenRoute, orderId?: string) => {
     setCurrentUser(SINGLE_DEMO_USER);
-    setOrders(loadLocalOrders());
+    setPendingOnboardingUser(null);
+    restoreDemoState();
     if (orderId) {
       setSelectedOrderId(orderId);
     }
@@ -686,22 +850,103 @@ export default function App() {
   const handleAuthSuccess = (user: AuthUser) => {
     setCurrentUser(user);
     if (user.isDemo) {
-      setOrders(loadLocalOrders());
+      setPendingOnboardingUser(null);
+      restoreDemoState();
+      setActiveScreen('dashboard');
+      setViewMode('workspace');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      pushToast({
+        title: `Welcome, ${user.name}`,
+        description: 'Signed in with the George demo workspace.',
+        variant: 'success',
+      });
+      return;
     }
+
+    initializeRealUserWorkspace(user);
+
+    if (user.needsOnboarding) {
+      setPendingOnboardingUser(user);
+      setViewMode('onboarding');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+
+    setPendingOnboardingUser(null);
     setActiveScreen('dashboard');
     setViewMode('workspace');
     window.scrollTo({ top: 0, behavior: 'smooth' });
     pushToast({
       title: `Welcome, ${user.name}`,
-      description: user.isDemo
-        ? 'Signed in with the George demo workspace.'
-        : `Signed in to ${user.storeName}.`,
+      description: `Signed in to ${user.storeName}.`,
+      variant: 'success',
+    });
+  };
+
+  const handleCompleteOnboarding = async ({
+    storeName,
+    phone,
+  }: {
+    storeName: string;
+    phone: string;
+  }) => {
+    const baseUser = pendingOnboardingUser || currentUser;
+    const uid = baseUser.uid || '';
+
+    const completed = uid
+      ? await completeUserOnboarding({
+          uid,
+          name: baseUser.name,
+          email: baseUser.email,
+          storeName,
+          phone,
+          emailVerified: baseUser.emailVerified,
+        })
+      : {
+          name: baseUser.name,
+          storeName,
+          phone,
+          onboardingCompleted: true,
+        };
+
+    const updatedUser: AuthUser = {
+      ...baseUser,
+      storeName: completed.storeName,
+      phone: completed.phone,
+      needsOnboarding: false,
+    };
+
+    const nextSettings: StoreSettings = {
+      ...loadUserSettings(uid, {
+        storeName: completed.storeName,
+        ownerName: updatedUser.name,
+        phone: completed.phone,
+      }),
+      storeName: completed.storeName,
+      ownerName: updatedUser.name,
+      phone: completed.phone,
+    };
+    if (uid) {
+      saveUserSettings(uid, nextSettings);
+    }
+
+    setCurrentUser(updatedUser);
+    setPendingOnboardingUser(null);
+    setSettings(nextSettings);
+    setActiveScreen('dashboard');
+    setViewMode('workspace');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+
+    pushToast({
+      title: `Welcome to ${completed.storeName}`,
+      description: 'Your clean store workspace is ready — starting fresh from zero.',
       variant: 'success',
     });
   };
 
   const handleLogout = async () => {
     setSearchQuery('');
+    setPendingOnboardingUser(null);
     if (!currentUser.isDemo && isFirebaseConfigured) {
       try {
         await signOut(auth);
@@ -710,7 +955,7 @@ export default function App() {
       }
     }
     setCurrentUser(SINGLE_DEMO_USER);
-    setOrders(loadLocalOrders());
+    restoreDemoState();
     setViewMode('login');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -727,12 +972,12 @@ export default function App() {
       updateLiveState((prev) => ({
         ...prev,
         activePlatform: platform,
-        viewerCount: channel.baseViewers,
+        viewerCount: currentUser.isDemo ? channel.baseViewers : prev.viewerCount,
       }));
       setActiveScreen('live-shop');
       window.scrollTo({ top: 0, behavior: 'smooth' });
     },
-    [updateLiveState]
+    [currentUser.isDemo, updateLiveState]
   );
 
   const handleToggleLive = useCallback(() => {
@@ -799,7 +1044,7 @@ export default function App() {
 
   const selectedOrder =
     orders.find((o) => o.id === selectedOrderId) ||
-    orders.find((o) => o.id === '#WSL-4082') ||
+    (currentUser.isDemo ? orders.find((o) => o.id === '#WSL-4082') : undefined) ||
     orders[0];
 
   return (
@@ -834,10 +1079,21 @@ export default function App() {
           />
         )}
 
+        {viewMode === 'onboarding' && (
+          <StoreOnboardingScreen
+            key="onboarding-screen"
+            user={pendingOnboardingUser || currentUser}
+            onComplete={handleCompleteOnboarding}
+            onLogout={handleLogout}
+          />
+        )}
+
         {viewMode === 'workspace' && (
           <AppShell
             key="app-shell"
             currentUser={currentUser}
+            isDemo={Boolean(currentUser.isDemo)}
+            productsCount={liveState.products.length}
             activeScreen={activeScreen}
             activePlatform={liveState.activePlatform}
             isLiveActive={liveState.isLive}
@@ -874,6 +1130,7 @@ export default function App() {
                   key="screen-live-shop"
                   liveState={liveState}
                   orders={orders}
+                  isDemo={Boolean(currentUser.isDemo)}
                   onToggleLive={handleToggleLive}
                   onSelectPlatform={handleSelectPlatform}
                   onPinProduct={handlePinProduct}
@@ -893,6 +1150,7 @@ export default function App() {
                 <OrdersScreen
                   key="screen-orders"
                   orders={orders}
+                  isLoading={ordersLoading}
                   searchQuery={searchQuery}
                   onSearchChange={setSearchQuery}
                   onOpenOrder={handleOpenOrder}
@@ -963,6 +1221,7 @@ export default function App() {
         editingOrder={editingOrder}
         prefillDraft={prefillDraft}
         catalogProducts={liveState.products}
+        allowPresetFallback={Boolean(currentUser.isDemo)}
         existingOrders={orders}
         defaultShipping={settings.defaultShipping}
         defaultCity={settings.defaultCity}

@@ -687,7 +687,9 @@ export function DashboardScreen({
               {recentOrders.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="py-10 text-center text-sm text-slate-500">
-                    No orders found yet. Click &ldquo;Create New Order&rdquo; to add your first order.
+                    {isRTL
+                      ? 'لا توجد طلبات حتى الآن. اضغط على "إنشاء طلب جديد" لإضافة أول طلب.'
+                      : 'No orders found yet. Click “Create New Order” to add your first order.'}
                   </td>
                 </tr>
               ) : (

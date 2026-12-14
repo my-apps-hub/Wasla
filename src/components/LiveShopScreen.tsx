@@ -34,6 +34,7 @@ import { AnimatedCounter, FAST_EASE, formatSAR } from './ui/SharedUI';
 interface LiveShopScreenProps {
   liveState: LiveShopState;
   orders: Order[];
+  isDemo?: boolean;
   onToggleLive: () => void;
   onSelectPlatform: (platform: SocialPlatform) => void;
   onPinProduct: (productId: string) => void;
@@ -57,6 +58,7 @@ const THUMB_CHOICES = [
 export function LiveShopScreen({
   liveState,
   orders,
+  isDemo = false,
   onToggleLive,
   onSelectPlatform,
   onPinProduct,
@@ -166,10 +168,18 @@ export function LiveShopScreen({
       pendingOrdersCount,
       avgOrderValue,
       totalViewers: liveState.isLive
-        ? liveState.viewerCount * 9 + 2000
+        ? liveState.viewerCount > 0
+          ? liveState.viewerCount * 9 + 2000
+          : 0
         : liveState.viewerCount * 4,
     };
   }, [productRows, orders, liveState.isLive, liveState.viewerCount]);
+
+  const hasLiveOrSalesActivity =
+    isDemo ||
+    liveState.isLive ||
+    liveMetrics.totalUnitSales > 0 ||
+    orders.length > 0;
 
   const activeChannel =
     PLATFORM_CHANNELS.find((c) => c.id === liveState.activePlatform) ||
@@ -188,14 +198,14 @@ export function LiveShopScreen({
       return {
         title: 'Audience Breakdown',
         primaryLabel: 'Mobile Shoppers',
-        primaryDelta: '+14% last 15 min',
-        primaryDeltaPositive: true,
+        primaryDelta: totalNow > 0 ? '+14% last 15 min' : 'No active viewers',
+        primaryDeltaPositive: totalNow > 0,
         primaryVal: primary,
         secondaryLabel: 'Desktop & Web',
-        secondaryDelta: '-4% last 15 min',
-        secondaryDeltaPositive: false,
+        secondaryDelta: totalNow > 0 ? '-4% last 15 min' : 'Stream offline',
+        secondaryDeltaPositive: totalNow === 0,
         secondaryVal: secondary,
-        ratio: totalNow > 0 ? 0.68 : 0.08,
+        ratio: totalNow > 0 ? 0.68 : 0,
       };
     }
     const primary = Math.round(totalNow * 0.74);
@@ -203,19 +213,28 @@ export function LiveShopScreen({
     return {
       title: 'Channel Traffic',
       primaryLabel: `${liveState.activePlatform} Live Feed`,
-      primaryDelta: '+22% active reach',
+      primaryDelta: totalNow > 0 ? '+22% active reach' : 'No active viewers',
       primaryDeltaPositive: true,
       primaryVal: primary,
       secondaryLabel: 'Direct Store Link',
-      secondaryDelta: '+8% conversions',
+      secondaryDelta: totalNow > 0 ? '+8% conversions' : 'Stream offline',
       secondaryDeltaPositive: true,
       secondaryVal: secondary,
-      ratio: totalNow > 0 ? 0.74 : 0.08,
+      ratio: totalNow > 0 ? 0.74 : 0,
     };
   }, [gaugeMode, liveState.isLive, liveState.viewerCount, liveState.activePlatform]);
 
   // Engagement multi-series chart data
   const trendSeries = useMemo(() => {
+    if (!hasLiveOrSalesActivity) {
+      return [
+        { time: '10:30', views: 0, comments: 0, shares: 0 },
+        { time: '11:00', views: 0, comments: 0, shares: 0 },
+        { time: '11:30', views: 0, comments: 0, shares: 0 },
+        { time: '12:00', views: 0, comments: 0, shares: 0 },
+        { time: '12:30', views: 0, comments: 0, shares: 0 },
+      ];
+    }
     if (trendMode === 'hourly') {
       return [
         { time: '10:30', views: 18, comments: 11, shares: 7 },
@@ -232,7 +251,7 @@ export function LiveShopScreen({
       { time: '12:00', views: 82, comments: 59, shares: 44 },
       { time: '12:30', views: 72, comments: 53, shares: 39 },
     ];
-  }, [trendMode]);
+  }, [hasLiveOrSalesActivity, trendMode]);
 
   const handleSubmitNewProduct = (e: React.FormEvent) => {
     e.preventDefault();
@@ -294,7 +313,7 @@ export function LiveShopScreen({
       address: 'Al-Olaya District, Riyadh',
       platform: liveState.activePlatform,
       message: trimmed,
-      productId: pinnedProduct?.id || liveState.products[0].id,
+      productId: pinnedProduct?.id || liveState.products[0]?.id || '',
       timestamp: 'Just now',
     };
     onAddComment(newComment);
@@ -507,7 +526,7 @@ export function LiveShopScreen({
                 <div className="flex items-center justify-between">
                   <span className="text-slate-500">Viewers Checkout</span>
                   <span className="font-mono font-semibold text-slate-900 tabular-nums">
-                    5.4%
+                    {hasLiveOrSalesActivity ? '5.4%' : '0%'}
                   </span>
                 </div>
                 <div className="flex items-center justify-between">
@@ -525,7 +544,7 @@ export function LiveShopScreen({
                 <div className="flex items-center justify-between">
                   <span className="text-slate-500">Avg. Viewing Duration</span>
                   <span className="font-mono font-semibold text-slate-900 tabular-nums">
-                    25 minutes
+                    {hasLiveOrSalesActivity ? '25 minutes' : '0 min'}
                   </span>
                 </div>
               </>
@@ -826,15 +845,19 @@ export function LiveShopScreen({
                 }}
                 className="pointer-events-none absolute -translate-x-1/2 -translate-y-full px-2.5 py-1 rounded-lg bg-slate-900 text-white text-[11px] font-mono font-semibold shadow-md whitespace-nowrap tabular-nums"
               >
-                {activeTrendPoint.val}k
+                {activeTrendPoint.val > 0 ? `${activeTrendPoint.val}k` : '0'}
               </div>
             )}
           </div>
 
           <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
             <span>{trendMode === 'hourly' ? '30-min intervals' : 'Peak live lift'}</span>
-            <span className="font-mono font-semibold text-emerald-700">
-              +18.4% engagement
+            <span
+              className={`font-mono font-semibold ${
+                hasLiveOrSalesActivity ? 'text-emerald-700' : 'text-slate-400'
+              }`}
+            >
+              {hasLiveOrSalesActivity ? '+18.4% engagement' : '0.0% engagement'}
             </span>
           </div>
         </div>
@@ -984,14 +1007,29 @@ export function LiveShopScreen({
                   <tr>
                     <td colSpan={7} className="py-12 text-center text-slate-500">
                       <Package className="w-7 h-7 text-slate-300 mx-auto mb-2" />
-                      <p>No live products match "{productQuery}".</p>
-                      <button
-                        type="button"
-                        onClick={() => setProductQuery('')}
-                        className="mt-2 text-xs font-semibold text-[#1D63ED] hover:underline cursor-pointer"
-                      >
-                        Reset search
-                      </button>
+                      {productRows.length === 0 ? (
+                        <>
+                          <p>No products in your store yet.</p>
+                          <button
+                            type="button"
+                            onClick={() => setAddProductOpen(true)}
+                            className="mt-2 text-xs font-semibold text-[#1D63ED] hover:underline cursor-pointer"
+                          >
+                            + Add your first product
+                          </button>
+                        </>
+                      ) : (
+                        <>
+                          <p>No live products match &quot;{productQuery}&quot;.</p>
+                          <button
+                            type="button"
+                            onClick={() => setProductQuery('')}
+                            className="mt-2 text-xs font-semibold text-[#1D63ED] hover:underline cursor-pointer"
+                          >
+                            Reset search
+                          </button>
+                        </>
+                      )}
                     </td>
                   </tr>
                 ) : (

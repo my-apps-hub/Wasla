@@ -295,9 +295,29 @@ export function ProductsScreen({
             <tbody className="divide-y divide-slate-100 text-sm">
               {filteredProducts.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-12 text-center text-slate-500">
-                    <Package className="w-7 h-7 text-slate-300 mx-auto mb-2" />
-                    <p>{isRTL ? 'لا توجد منتجات مطابقة.' : 'No matching products.'}</p>
+                  <td colSpan={7} className="py-12 px-6 text-center text-slate-500">
+                    <Package className="w-8 h-8 text-slate-300 mx-auto mb-2.5" />
+                    <p className="font-semibold text-slate-800">
+                      {enrichedProducts.length === 0
+                        ? isRTL
+                          ? 'لا توجد منتجات في متجرك حتى الآن'
+                          : 'No products in your store yet'
+                        : isRTL
+                        ? 'لا توجد منتجات مطابقة.'
+                        : 'No matching products.'}
+                    </p>
+                    {enrichedProducts.length === 0 && (
+                      <div className="mt-4">
+                        <button
+                          type="button"
+                          onClick={openAddModal}
+                          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#1D63ED] hover:bg-[#1552CC] text-white text-xs font-semibold shadow-sm shadow-[#1D63ED]/20 cursor-pointer"
+                        >
+                          <Plus className="w-3.5 h-3.5" />
+                          <span>{t('products.addProduct')}</span>
+                        </button>
+                      </div>
+                    )}
                   </td>
                 </tr>
               ) : (

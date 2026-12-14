@@ -21,7 +21,7 @@ import {
 import { auth, googleProvider, isFirebaseConfigured } from '../lib/firebase';
 import {
   ensureUserProfile,
-  seedInitialOrdersToFirestore,
+  getLocalOnboarding,
 } from '../lib/orderService';
 import { AuthUser } from '../types';
 import { WaslaLogo, GoogleLogoIcon, FAST_EASE } from './ui/SharedUI';
@@ -125,6 +125,8 @@ export function SignupView({
       let profile = {
         name: fullName.trim(),
         storeName: storeName.trim(),
+        phone: '',
+        onboardingCompleted: false,
       };
 
       if (cred.user.emailVerified) {
@@ -133,9 +135,10 @@ export function SignupView({
           name: profile.name,
           email: cred.user.email || email.trim().toLowerCase(),
           storeName: profile.storeName,
+          phone: '',
+          onboardingCompleted: false,
           preferCustomStore: true,
         });
-        await seedInitialOrdersToFirestore(cred.user.uid, profile.name);
       } else {
         await sendEmailVerification(cred.user).catch(() => {
           // Ignore verification email throttling
@@ -148,6 +151,8 @@ export function SignupView({
         email: cred.user.email || email.trim().toLowerCase(),
         role: 'Merchant Owner',
         storeName: profile.storeName,
+        phone: profile.phone,
+        needsOnboarding: true,
         isDemo: false,
         emailVerified: cred.user.emailVerified,
       });
@@ -170,25 +175,29 @@ export function SignupView({
       const result = await signInWithPopup(auth, googleProvider);
       const user = result.user;
       const customStore = storeName.trim();
-      const derivedStore =
-        customStore ||
-        (user.displayName ? `${user.displayName.split(' ')[0]}'s Store` : 'Wasla Merchant Store');
       const profile = await ensureUserProfile({
         uid: user.uid,
         name: user.displayName || 'Merchant',
         email: user.email || '',
-        storeName: derivedStore,
+        storeName: customStore || 'Wasla Storefront',
         preferCustomStore: Boolean(customStore),
       });
 
-      await seedInitialOrdersToFirestore(user.uid, profile.name);
+      const localOnb = getLocalOnboarding(user.uid);
+      const isCompleted =
+        (profile.onboardingCompleted && profile.phone.trim().length >= 4) ||
+        Boolean(localOnb?.onboardingCompleted && localOnb.phone.trim().length >= 4);
 
       onAuthSuccess({
         uid: user.uid,
         name: profile.name,
         email: user.email || '',
         role: 'Merchant Owner',
-        storeName: profile.storeName,
+        storeName:
+          localOnb?.storeName ||
+          (customStore ? customStore : profile.storeName),
+        phone: profile.phone || localOnb?.phone || '',
+        needsOnboarding: !isCompleted,
         avatar: user.photoURL || undefined,
         isDemo: false,
         emailVerified: user.emailVerified,
