@@ -29,7 +29,7 @@ import {
 } from '../types';
 import { LIVESTREAM_HOST_IMAGE, PLATFORM_CHANNELS } from '../data/liveShop';
 import { PRODUCT_IMAGES } from '../data/orders';
-import { AnimatedCounter, FAST_EASE, formatSAR } from './ui/SharedUI';
+import { AnimatedCounter, FAST_EASE, formatEGP } from './ui/SharedUI';
 
 interface LiveShopScreenProps {
   liveState: LiveShopState;
@@ -264,7 +264,7 @@ export function LiveShopScreen({
       return;
     }
     if (!Number.isFinite(priceNum) || priceNum <= 0) {
-      setProductFormError('Enter a valid unit price in SAR.');
+      setProductFormError('Enter a valid unit price in EGP.');
       return;
     }
     if (!Number.isFinite(stockNum) || stockNum < 0) {
@@ -307,10 +307,10 @@ export function LiveShopScreen({
 
     const newComment: LiveComment = {
       id: `cmt-${Date.now()}`,
-      author: 'Maha Al-Qahtani',
-      city: 'Riyadh',
-      phone: '+966 55 410 9281',
-      address: 'Al-Olaya District, Riyadh',
+      author: 'Mariam Tarek',
+      city: 'Cairo',
+      phone: '+20 10 4109 2810',
+      address: 'Zamalek, Cairo',
       platform: liveState.activePlatform,
       message: trimmed,
       productId: pinnedProduct?.id || liveState.products[0]?.id || '',
@@ -495,7 +495,7 @@ export function LiveShopScreen({
               Live &amp; Catalog Revenue
             </p>
             <p className="font-display text-3xl font-bold text-slate-900 mt-1 tabular-nums">
-              <AnimatedCounter value={liveMetrics.totalRevenue} prefix="SAR " />
+              <AnimatedCounter value={liveMetrics.totalRevenue} prefix="EGP " />
             </p>
 
             <div className="mt-5 grid grid-cols-2 divide-x divide-slate-200/80">
@@ -532,7 +532,7 @@ export function LiveShopScreen({
                 <div className="flex items-center justify-between">
                   <span className="text-slate-500">Gross Profit Margin</span>
                   <span className="font-mono font-semibold text-slate-900 tabular-nums">
-                    {formatSAR(liveMetrics.grossMargin)}
+                    {formatEGP(liveMetrics.grossMargin)}
                   </span>
                 </div>
                 <div className="flex items-center justify-between">
@@ -565,7 +565,7 @@ export function LiveShopScreen({
                 <div className="flex items-center justify-between">
                   <span className="text-slate-500">Average Order Value</span>
                   <span className="font-mono font-semibold text-slate-900 tabular-nums">
-                    {formatSAR(liveMetrics.avgOrderValue)}
+                    {formatEGP(liveMetrics.avgOrderValue)}
                   </span>
                 </div>
                 <div className="flex items-center justify-between">
@@ -941,8 +941,8 @@ export function LiveShopScreen({
                     required
                     value={newPrice}
                     onChange={(e) => setNewPrice(e.target.value)}
-                    placeholder="SAR"
-                    aria-label="Price in SAR"
+                    placeholder="EGP"
+                    aria-label="Price in EGP"
                     className="sm:col-span-2 px-3 py-2 text-xs font-mono bg-white border border-[#E2E8F0] rounded-lg focus:outline-none focus:border-[#1D63ED]"
                   />
                   <input
@@ -1073,7 +1073,7 @@ export function LiveShopScreen({
                                 )}
                               </div>
                               <p className="text-[11px] font-mono text-slate-400">
-                                {prod.sku} · {formatSAR(prod.unitPrice)}
+                                {prod.sku} · {formatEGP(prod.unitPrice)}
                               </p>
                             </div>
                           </div>
@@ -1121,7 +1121,7 @@ export function LiveShopScreen({
                         </td>
 
                         <td className="py-3.5 px-4 text-right font-mono font-semibold text-slate-900 tabular-nums whitespace-nowrap">
-                          {formatSAR(prod.totalRevenue)}
+                          {formatEGP(prod.totalRevenue)}
                         </td>
 
                         <td className="py-3.5 px-4 text-right">
@@ -1246,7 +1246,7 @@ export function LiveShopScreen({
                               onClick={() => handleCreateFromComment(cmt)}
                               className="px-2 py-0.5 rounded-md bg-[#1D63ED] hover:bg-[#1552CC] text-white text-[10px] font-semibold cursor-pointer shrink-0 whitespace-nowrap"
                             >
-                              + Order{prod ? ` (${formatSAR(prod.unitPrice)})` : ''}
+                              + Order{prod ? ` (${formatEGP(prod.unitPrice)})` : ''}
                             </button>
                           )}
                         </div>
@@ -1331,7 +1331,7 @@ export function LiveShopScreen({
                         {pinnedProduct.title}
                       </p>
                       <p className="text-xs font-mono font-bold text-[#1D63ED] tabular-nums">
-                        {formatSAR(pinnedProduct.unitPrice)}
+                        {formatEGP(pinnedProduct.unitPrice)}
                       </p>
                     </div>
                   </div>

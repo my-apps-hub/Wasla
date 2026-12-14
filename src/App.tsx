@@ -468,7 +468,7 @@ export default function App() {
           name: payload.customerName.trim(),
           email: payload.customerEmail.trim(),
           phone: payload.customerPhone.trim(),
-          city: payload.city.trim() || 'Riyadh',
+          city: payload.city.trim() || 'Cairo',
           shippingAddress: payload.shippingAddress.trim(),
           notes: '',
           createdAt: formatOrderDate().date,
@@ -556,7 +556,7 @@ export default function App() {
         const editLog: ActivityLogEntry = {
           id: `act-${Date.now()}`,
           title: 'Order details updated',
-          description: `Customer info or line items updated (${payload.items.length} item(s), SAR ${payload.total.toLocaleString('en-US')}).`,
+          description: `Customer info or line items updated (${payload.items.length} item(s), EGP ${payload.total.toLocaleString('en-US')}).`,
           timestamp: displayTs,
           actor: actorName,
         };
@@ -628,7 +628,7 @@ export default function App() {
               {
                 id: `act-${Date.now()}`,
                 title: `Order created (${initialStatus})`,
-                description: `${payload.items.length} item(s) totaling SAR ${payload.total.toLocaleString('en-US')}.`,
+                description: `${payload.items.length} item(s) totaling EGP ${payload.total.toLocaleString('en-US')}.`,
                 timestamp: displayTs,
                 actor: actorName,
                 status: initialStatus,
@@ -663,7 +663,7 @@ export default function App() {
 
         pushToast({
           title: `Order ${nextOrderNum} created`,
-          description: `${payload.customerName} · SAR ${payload.total.toLocaleString('en-US')}`,
+          description: `${payload.customerName} · EGP ${payload.total.toLocaleString('en-US')}`,
           variant: 'success',
         });
       }
@@ -807,7 +807,7 @@ export default function App() {
       }));
       pushToast({
         title: `${updated.title} updated`,
-        description: `Stock: ${updated.stock} · SAR ${updated.unitPrice}`,
+        description: `Stock: ${updated.stock} · EGP ${updated.unitPrice}`,
         variant: 'success',
       });
     },
@@ -843,7 +843,7 @@ export default function App() {
       }
       pushToast({
         title: 'Store settings saved',
-        description: `${next.storeName} · Default shipping SAR ${next.defaultShipping}`,
+        description: `${next.storeName} · Default shipping EGP ${next.defaultShipping}`,
         variant: 'success',
       });
     },
@@ -1100,7 +1100,7 @@ export default function App() {
       }));
       pushToast({
         title: `${product.title} added`,
-        description: `SKU ${product.sku} · SAR ${product.unitPrice} pinned to Live Shop.`,
+        description: `SKU ${product.sku} · EGP ${product.unitPrice} pinned to Live Shop.`,
         variant: 'success',
       });
     },

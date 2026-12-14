@@ -64,7 +64,7 @@ type LoginChallengeState =
 
 export const DEMO_GEORGE: AuthUser = {
   name: 'George',
-  email: 'george@wasla.sa',
+  email: 'george@wasla.eg',
   role: 'Operations Lead',
   storeName: 'Wasla Flagship',
   avatar: GEORGE_AVATAR,
@@ -574,7 +574,7 @@ export function LoginScreen({
                     required
                     value={loginEmail}
                     onChange={(e) => setLoginEmail(e.target.value)}
-                    placeholder="merchant@yourstore.sa"
+                    placeholder="merchant@yourstore.eg"
                     className="w-full px-3.5 py-2.5 text-sm bg-white border border-[#E2E8F0] rounded-xl text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1D63ED]/20 focus:border-[#1D63ED] transition-all"
                   />
                 </motion.div>
@@ -736,7 +736,7 @@ export function LoginScreen({
             Order & Fulfillment Command Center
           </p>
           <h2 className="font-display text-3xl sm:text-4xl font-bold text-white tracking-tight leading-[1.15] text-balance">
-            Every order, live shop drop, and SAR settlement in one view.
+            Every order, live shop drop, and EGP settlement in one view.
           </h2>
         </div>
 
@@ -807,7 +807,7 @@ export function LoginScreen({
 
               <div className="mt-2 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
                 <span>Cloud Firestore &amp; Demo Ready</span>
-                <span className="font-mono font-medium text-slate-700">SAR</span>
+                <span className="font-mono font-medium text-slate-700">EGP</span>
               </div>
             </motion.div>
 
@@ -838,7 +838,7 @@ export function LoginScreen({
                   </span>
                 </div>
                 <p className="text-xs text-slate-500 mt-0.5 tabular-nums">
-                  Noura Al-Mansour · SAR 420
+                  Nourhan Adel · EGP 440
                 </p>
               </div>
             </motion.div>
@@ -861,8 +861,8 @@ export function LoginScreen({
         </div>
 
         <div className="relative z-10 flex flex-wrap items-center justify-between gap-4 text-xs text-blue-100/80 border-t border-white/15 pt-5">
-          <span>Riyadh · Jeddah · Dammam · Al-Khobar</span>
-          <span className="font-mono">Currency: SAR</span>
+          <span>Cairo · Alexandria · Giza · Mansoura</span>
+          <span className="font-mono">Currency: EGP</span>
         </div>
       </div>
     </motion.div>

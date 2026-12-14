@@ -18,7 +18,7 @@ import {
   PaymentStatus,
 } from '../types';
 import { PRODUCT_IMAGES } from '../data/orders';
-import { FAST_EASE, formatSAR } from './ui/SharedUI';
+import { FAST_EASE, formatEGP } from './ui/SharedUI';
 
 interface CreateEditOrderModalProps {
   isOpen: boolean;
@@ -66,20 +66,21 @@ const CATALOG_PRESETS: Omit<OrderItem, 'id' | 'quantity'>[] = [
   },
 ];
 
-const KSA_CITIES = [
-  'Riyadh',
-  'Jeddah',
-  'Dammam',
-  'Al-Khobar',
-  'Makkah',
-  'Madinah',
-  'Buraidah',
-  'Abha',
+const EGYPT_CITIES = [
+  'Cairo',
+  'Giza',
+  'Alexandria',
+  'Mansoura',
+  'Tanta',
+  'Asyut',
+  'Port Said',
+  'Suez',
 ];
 
 const PAYMENT_METHODS = [
+  'Vodafone Cash',
+  'InstaPay',
   'Apple Pay',
-  'Mada •••• 4821',
   'Visa •••• 9034',
   'Mastercard •••• 5401',
   'Cash on Delivery',
@@ -92,8 +93,8 @@ export function CreateEditOrderModal({
   catalogProducts = [],
   allowPresetFallback = false,
   existingOrders = [],
-  defaultShipping = 30,
-  defaultCity = 'Riyadh',
+  defaultShipping = 50,
+  defaultCity = 'Cairo',
   onClose,
   onSubmit,
 }: CreateEditOrderModalProps) {
@@ -132,7 +133,7 @@ export function CreateEditOrderModal({
           name: o.customerName,
           email: o.customerEmail || '',
           phone: o.customerPhone,
-          city: o.city || 'Riyadh',
+          city: o.city || 'Cairo',
           shippingAddress: o.shippingAddress,
         });
       }
@@ -144,13 +145,13 @@ export function CreateEditOrderModal({
 
   const [customerName, setCustomerName] = useState('');
   const [customerEmail, setCustomerEmail] = useState('');
-  const [customerPhone, setCustomerPhone] = useState('+966 5');
-  const [city, setCity] = useState('Riyadh');
+  const [customerPhone, setCustomerPhone] = useState('+20 10');
+  const [city, setCity] = useState('Cairo');
   const [shippingAddress, setShippingAddress] = useState('');
-  const [paymentMethod, setPaymentMethod] = useState('Apple Pay');
+  const [paymentMethod, setPaymentMethod] = useState('InstaPay');
   const [paymentStatus, setPaymentStatus] = useState<PaymentStatus>('Paid');
   const [status, setStatus] = useState<OrderStatus>('Pending');
-  const [shippingCost, setShippingCost] = useState<number>(30);
+  const [shippingCost, setShippingCost] = useState<number>(50);
   const [items, setItems] = useState<OrderItem[]>([]);
   const [errorMsg, setErrorMsg] = useState('');
   const [isSaving, setIsSaving] = useState(false);
@@ -177,10 +178,10 @@ export function CreateEditOrderModal({
         availablePresets.find((p) => p.stock > 0) || availablePresets[0];
       setCustomerName(prefillDraft.customerName || '');
       setCustomerEmail(prefillDraft.customerEmail || '');
-      setCustomerPhone(prefillDraft.customerPhone || '+966 55 ');
-      setCity(prefillDraft.city || defaultCity || 'Riyadh');
+      setCustomerPhone(prefillDraft.customerPhone || '+20 10 ');
+      setCity(prefillDraft.city || defaultCity || 'Cairo');
       setShippingAddress(prefillDraft.shippingAddress || '');
-      setPaymentMethod('Apple Pay');
+      setPaymentMethod('InstaPay');
       setPaymentStatus('Paid');
       setStatus('Confirmed');
       setShippingCost(defaultShipping);
@@ -210,10 +211,10 @@ export function CreateEditOrderModal({
         availablePresets.find((p) => p.stock > 0) || availablePresets[0];
       setCustomerName('');
       setCustomerEmail('');
-      setCustomerPhone('+966 55 ');
-      setCity(defaultCity || 'Riyadh');
+      setCustomerPhone('+20 10 ');
+      setCity(defaultCity || 'Cairo');
       setShippingAddress('');
-      setPaymentMethod('Apple Pay');
+      setPaymentMethod('InstaPay');
       setPaymentStatus('Paid');
       setStatus('Pending');
       setShippingCost(defaultShipping);
@@ -329,7 +330,7 @@ export function CreateEditOrderModal({
       return;
     }
     if (items.length === 0 || items.some((i) => !i.title.trim() || i.quantity < 1 || i.unitPrice < 0)) {
-      setErrorMsg('Every ordered product must have a title, quantity >= 1, and valid SAR price.');
+      setErrorMsg('Every ordered product must have a title, quantity >= 1, and valid EGP price.');
       return;
     }
 
@@ -365,7 +366,7 @@ export function CreateEditOrderModal({
         customerName: customerName.trim(),
         customerEmail: customerEmail.trim(),
         customerPhone: customerPhone.trim(),
-        city: city.trim() || 'Riyadh',
+        city: city.trim() || 'Cairo',
         shippingAddress: shippingAddress.trim(),
         paymentMethod,
         paymentStatus,
@@ -423,7 +424,7 @@ export function CreateEditOrderModal({
                   <p className="text-xs text-slate-500">
                     {isEditing
                       ? 'Update customer destination, line items, or payment details'
-                      : 'Add a new SAR store order to your live fulfillment queue'}
+                      : 'Add a new EGP store order to your live fulfillment queue'}
                   </p>
                 </div>
               </div>
@@ -478,7 +479,7 @@ export function CreateEditOrderModal({
                       maxLength={120}
                       value={customerName}
                       onChange={(e) => setCustomerName(e.target.value)}
-                      placeholder="e.g. Noura Al-Mansour"
+                      placeholder="e.g. Nourhan Adel"
                       className="w-full px-3.5 py-2 text-sm bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1D63ED]/20 focus:border-[#1D63ED]"
                     />
                   </div>
@@ -492,7 +493,7 @@ export function CreateEditOrderModal({
                       maxLength={40}
                       value={customerPhone}
                       onChange={(e) => setCustomerPhone(e.target.value)}
-                      placeholder="+966 55 842 9104"
+                      placeholder="+20 10 8429 1042"
                       className="w-full px-3.5 py-2 text-sm font-mono bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1D63ED]/20 focus:border-[#1D63ED]"
                     />
                   </div>
@@ -505,7 +506,7 @@ export function CreateEditOrderModal({
                       maxLength={160}
                       value={customerEmail}
                       onChange={(e) => setCustomerEmail(e.target.value)}
-                      placeholder="customer@example.sa"
+                      placeholder="customer@example.eg"
                       className="w-full px-3.5 py-2 text-sm bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1D63ED]/20 focus:border-[#1D63ED]"
                     />
                   </div>
@@ -518,7 +519,7 @@ export function CreateEditOrderModal({
                       onChange={(e) => setCity(e.target.value)}
                       className="w-full px-3.5 py-2 text-sm bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1D63ED]/20 focus:border-[#1D63ED] cursor-pointer"
                     >
-                      {KSA_CITIES.map((c) => (
+                      {EGYPT_CITIES.map((c) => (
                         <option key={c} value={c}>
                           {c}
                         </option>
@@ -537,7 +538,7 @@ export function CreateEditOrderModal({
                     maxLength={300}
                     value={shippingAddress}
                     onChange={(e) => setShippingAddress(e.target.value)}
-                    placeholder="Villa 14, Al-Olaya District, King Fahd Road, Riyadh"
+                    placeholder="Villa 14, Road 9, Maadi, Cairo"
                     className="w-full px-3.5 py-2 text-sm bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1D63ED]/20 focus:border-[#1D63ED]"
                   />
                 </div>
@@ -623,7 +624,7 @@ export function CreateEditOrderModal({
                       <div className="sm:col-span-3">
                         <div className="relative">
                           <span className="text-[11px] font-mono text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2">
-                            SAR
+                            EGP
                           </span>
                           <input
                             type="number"
@@ -635,14 +636,14 @@ export function CreateEditOrderModal({
                                 unitPrice: Math.max(0, Number(e.target.value) || 0),
                               })
                             }
-                            aria-label="Unit price in SAR"
+                            aria-label="Unit price in EGP"
                             className="w-full pl-10 pr-2 py-1.5 text-xs font-mono bg-white border border-[#E2E8F0] rounded-lg focus:outline-none focus:border-[#1D63ED] tabular-nums"
                           />
                         </div>
                       </div>
                       <div className="sm:col-span-2 flex items-center justify-between sm:justify-end gap-2">
                         <span className="font-mono text-xs font-semibold text-slate-800 tabular-nums">
-                          {formatSAR(item.quantity * item.unitPrice)}
+                          {formatEGP(item.quantity * item.unitPrice)}
                         </span>
                         {items.length > 1 && (
                           <button
@@ -698,7 +699,7 @@ export function CreateEditOrderModal({
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      Shipping (SAR)
+                      Shipping (EGP)
                     </label>
                     <input
                       type="number"
@@ -746,13 +747,13 @@ export function CreateEditOrderModal({
                 <span className="text-slate-500">
                   Subtotal:{' '}
                   <span className="font-mono font-semibold text-slate-800 tabular-nums">
-                    {formatSAR(subtotal)}
+                    {formatEGP(subtotal)}
                   </span>
                 </span>
                 <span className="text-slate-500">
                   Total:{' '}
                   <span className="font-mono text-sm font-bold text-[#1D63ED] tabular-nums">
-                    {formatSAR(total)}
+                    {formatEGP(total)}
                   </span>
                 </span>
               </div>

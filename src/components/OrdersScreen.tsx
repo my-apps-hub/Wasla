@@ -23,7 +23,7 @@ import {
   FAST_EASE,
   OrderStatusBadge,
   PaymentStatusText,
-  formatSAR,
+  formatEGP,
 } from './ui/SharedUI';
 
 interface OrdersScreenProps {
@@ -185,7 +185,7 @@ export function OrdersScreen({
   };
 
   const handleExportCsv = () => {
-    const headers = ['Order ID', 'Customer', 'City', 'Date', 'Total (SAR)', 'Payment Status', 'Order Status'];
+    const headers = ['Order ID', 'Customer', 'City', 'Date', 'Total (EGP)', 'Payment Status', 'Order Status'];
     const rows = filteredAndSortedOrders.map((o) => [
       o.id,
       `"${o.customerName.replace(/"/g, '""')}"`,
@@ -601,7 +601,7 @@ export function OrdersScreen({
                               )}
                             </td>
                             <td className="py-4 px-4 text-right font-mono text-xs font-semibold text-slate-900 tabular-nums whitespace-nowrap">
-                              {formatSAR(order.total)}
+                              {formatEGP(order.total)}
                             </td>
                             <td className="py-4 px-4 hidden lg:table-cell">
                               <PaymentStatusText status={order.paymentStatus} />

@@ -102,7 +102,7 @@ export function saveLocalOrders(orders: Order[]): void {
 
 function isLegacySeededDemoOrder(order: Pick<Order, 'id' | 'customerEmail' | 'customerName'>): boolean {
   const email = (order.customerEmail || '').trim().toLowerCase();
-  if (!email.endsWith('@example.sa')) return false;
+  if (!email.endsWith('@example.sa') && !email.endsWith('@example.eg')) return false;
   return INITIAL_ORDERS.some(
     (seed) =>
       seed.id === order.id &&
@@ -115,7 +115,7 @@ function isLegacySeededDemoCustomer(
   cust: Pick<CustomerRecord, 'name' | 'email' | 'phone'>
 ): boolean {
   const email = (cust.email || '').trim().toLowerCase();
-  if (!email.endsWith('@example.sa')) return false;
+  if (!email.endsWith('@example.sa') && !email.endsWith('@example.eg')) return false;
   return INITIAL_ORDERS.some(
     (seed) =>
       seed.customerEmail.toLowerCase() === email &&
@@ -194,7 +194,7 @@ export async function ensureUserProfile(params: {
   preferCustomStore?: boolean;
 }): Promise<UserProfileResult> {
   const safeName = params.name.trim().slice(0, 100) || 'Merchant';
-  const safeEmail = params.email.trim().slice(0, 160) || 'merchant@wasla.sa';
+  const safeEmail = params.email.trim().slice(0, 160) || 'merchant@wasla.eg';
   const safeStore = params.storeName.trim().slice(0, 120) || 'Wasla Storefront';
   const safePhone = (params.phone || '').trim().slice(0, 40);
 
@@ -321,7 +321,7 @@ export async function completeUserOnboarding(params: {
   emailVerified?: boolean;
 }): Promise<UserProfileResult> {
   const safeName = params.name.trim().slice(0, 100) || 'Merchant';
-  const safeEmail = params.email.trim().slice(0, 160) || 'merchant@wasla.sa';
+  const safeEmail = params.email.trim().slice(0, 160) || 'merchant@wasla.eg';
   const safeStore = params.storeName.trim().slice(0, 120);
   const safePhone = params.phone.trim().slice(0, 40);
 
@@ -452,7 +452,7 @@ export function subscribeToCustomers(
           name: String(d.name || ''),
           email: String(d.email || ''),
           phone: String(d.phone || ''),
-          city: String(d.city || 'Riyadh'),
+          city: String(d.city || 'Cairo'),
           shippingAddress: String(d.address || ''),
           notes: '',
           createdAt: createdLabel,
@@ -499,7 +499,7 @@ export async function saveCustomerInFirestore(
         email: customer.email.trim().slice(0, 160),
         phone: customer.phone.trim().slice(0, 40),
         address: customer.shippingAddress.trim().slice(0, 300),
-        city: customer.city.trim().slice(0, 80) || 'Riyadh',
+        city: customer.city.trim().slice(0, 80) || 'Cairo',
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       });
@@ -509,7 +509,7 @@ export async function saveCustomerInFirestore(
         email: customer.email.trim().slice(0, 160),
         phone: customer.phone.trim().slice(0, 40),
         address: customer.shippingAddress.trim().slice(0, 300),
-        city: customer.city.trim().slice(0, 80) || 'Riyadh',
+        city: customer.city.trim().slice(0, 80) || 'Cairo',
         updatedAt: serverTimestamp(),
       });
     }
@@ -704,7 +704,7 @@ export async function createOrderInFirestore(
       previousStatus: 'None',
       newStatus: initialStatus,
       title: `Order created (${initialStatus})`,
-      description: `${cleanItems.length} item(s) totaling SAR ${payload.total.toLocaleString('en-US')}.`,
+      description: `${cleanItems.length} item(s) totaling EGP ${payload.total.toLocaleString('en-US')}.`,
       timestamp: displayTs,
       actor: actorName.slice(0, 100),
       createdAt: serverTimestamp(),
@@ -735,7 +735,7 @@ export async function createOrderInFirestore(
         {
           id: historyDocId,
           title: `Order created (${initialStatus})`,
-          description: `${cleanItems.length} item(s) totaling SAR ${payload.total.toLocaleString('en-US')}.`,
+          description: `${cleanItems.length} item(s) totaling EGP ${payload.total.toLocaleString('en-US')}.`,
           timestamp: displayTs,
           actor: actorName,
           status: initialStatus,

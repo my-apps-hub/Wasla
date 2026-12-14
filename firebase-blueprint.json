@@ -106,7 +106,7 @@
     },
     "Order": {
       "title": "Order",
-      "description": "E-commerce order denominated in SAR.",
+      "description": "E-commerce order denominated in EGP.",
       "type": "object",
       "properties": {
         "id": {
@@ -304,7 +304,7 @@
     },
     "/orders/{orderId}": {
       "schema": { "$ref": "#/entities/Order" },
-      "description": "Merchant orders in SAR scoped by ownerId."
+      "description": "Merchant orders in EGP scoped by ownerId."
     },
     "/orders/{orderId}/history/{historyId}": {
       "schema": { "$ref": "#/entities/OrderHistoryEntry" },

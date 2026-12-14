@@ -7,11 +7,11 @@ const SETTINGS_STORAGE_KEY = 'wasla_settings_v1';
 export const DEFAULT_STORE_SETTINGS: StoreSettings = {
   storeName: 'Wasla Flagship',
   ownerName: 'George',
-  phone: '+966 55 000 4082',
-  defaultCity: 'Riyadh',
-  defaultShipping: 30,
+  phone: '+20 10 0000 4082',
+  defaultCity: 'Cairo',
+  defaultShipping: 50,
   lowStockThreshold: 6,
-  currency: 'SAR',
+  currency: 'EGP',
 };
 
 function buildInitialCustomersFromOrders(orders: Order[]): CustomerRecord[] {
@@ -89,7 +89,7 @@ export function loadStoreSettings(): StoreSettings {
         typeof parsed.lowStockThreshold === 'number'
           ? parsed.lowStockThreshold
           : DEFAULT_STORE_SETTINGS.lowStockThreshold,
-      currency: 'SAR',
+      currency: 'EGP',
     };
   } catch {
     return DEFAULT_STORE_SETTINGS;
@@ -143,10 +143,10 @@ export function loadUserSettings(
     storeName: fallback?.storeName || '',
     ownerName: fallback?.ownerName || 'Merchant',
     phone: fallback?.phone || '',
-    defaultCity: 'Riyadh',
-    defaultShipping: 30,
+    defaultCity: 'Cairo',
+    defaultShipping: 50,
     lowStockThreshold: 6,
-    currency: 'SAR',
+    currency: 'EGP',
   };
   if (typeof window === 'undefined' || !uid) return base;
   try {
@@ -164,7 +164,7 @@ export function loadUserSettings(
         typeof parsed.lowStockThreshold === 'number'
           ? parsed.lowStockThreshold
           : base.lowStockThreshold,
-      currency: 'SAR',
+      currency: 'EGP',
     };
   } catch {
     return base;
@@ -182,6 +182,6 @@ export function saveUserSettings(uid: string, settings: StoreSettings): void {
 
 export function buildWhatsAppHref(phone: string, text: string): string {
   const digits = phone.replace(/[^\d]/g, '');
-  const cleanPhone = digits.startsWith('05') ? `966${digits.slice(1)}` : digits;
+  const cleanPhone = digits.startsWith('01') ? `20${digits.slice(1)}` : digits;
   return `https://wa.me/${cleanPhone}?text=${encodeURIComponent(text)}`;
 }

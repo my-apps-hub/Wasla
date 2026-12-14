@@ -32,7 +32,7 @@ import {
   FAST_EASE,
   OrderStatusBadge,
   PaymentStatusText,
-  formatSAR,
+  formatEGP,
 } from './ui/SharedUI';
 
 interface OrderDetailsScreenProps {
@@ -189,7 +189,7 @@ export function OrderDetailsScreen({
 
   const activeCommMessage = (() => {
     const firstName = order.customerName.split(' ')[0] || order.customerName;
-    const amount = formatSAR(order.total);
+    const amount = formatEGP(order.total);
     const itemSummary = order.items
       .map((i) => `${i.quantity}x ${i.title}${i.variant ? ` (${i.variant})` : ''}`)
       .join(', ');
@@ -258,11 +258,11 @@ export function OrderDetailsScreen({
       `Items:`,
       ...order.items.map(
         (i) =>
-          `- ${i.quantity}x ${i.title}${i.variant ? ` [${i.variant}]` : ''} (${formatSAR(
+          `- ${i.quantity}x ${i.title}${i.variant ? ` [${i.variant}]` : ''} (${formatEGP(
             i.unitPrice * i.quantity
           )})`
       ),
-      `Total: ${formatSAR(order.total)} (${order.paymentMethod} · ${order.paymentStatus})`,
+      `Total: ${formatEGP(order.total)} (${order.paymentMethod} · ${order.paymentStatus})`,
     ];
     try {
       await navigator.clipboard.writeText(lines.join('\n'));
@@ -549,7 +549,7 @@ export function OrderDetailsScreen({
                           )}
                           <span aria-hidden="true">·</span>
                           <span className="tabular-nums">
-                            {formatSAR(item.unitPrice)} × {item.quantity}
+                            {formatEGP(item.unitPrice)} × {item.quantity}
                           </span>
                         </div>
                       </div>
@@ -557,7 +557,7 @@ export function OrderDetailsScreen({
 
                     <div className="text-right shrink-0">
                       <p className="font-mono text-sm font-semibold text-slate-900 tabular-nums">
-                        {formatSAR(lineTotal)}
+                        {formatEGP(lineTotal)}
                       </p>
                       <p className="text-[11px] text-slate-400 mt-0.5 tabular-nums">
                         Qty {item.quantity}
@@ -658,7 +658,7 @@ export function OrderDetailsScreen({
                   {order.paymentMethod}
                 </p>
                 <p className="text-[11px] text-slate-400">
-                  15% VAT included in line items
+                  14% VAT included in line items
                 </p>
               </div>
             </div>
@@ -667,19 +667,19 @@ export function OrderDetailsScreen({
               <div className="flex items-center justify-between text-slate-600">
                 <span>Subtotal</span>
                 <span className="font-mono text-slate-900 tabular-nums">
-                  {formatSAR(order.subtotal)}
+                  {formatEGP(order.subtotal)}
                 </span>
               </div>
               <div className="flex items-center justify-between text-slate-600">
                 <span>Shipping</span>
                 <span className="font-mono text-slate-900 tabular-nums">
-                  {order.shipping === 0 ? 'Free' : formatSAR(order.shipping)}
+                  {order.shipping === 0 ? 'Free' : formatEGP(order.shipping)}
                 </span>
               </div>
               <div className="pt-3 mt-3 border-t border-[#E2E8F0] flex items-center justify-between">
                 <span className="font-display font-bold text-slate-900">Total</span>
                 <span className="font-mono text-lg font-bold text-slate-900 tabular-nums">
-                  {formatSAR(order.total)}
+                  {formatEGP(order.total)}
                 </span>
               </div>
             </div>
@@ -708,7 +708,7 @@ export function OrderDetailsScreen({
                   <p className="font-semibold text-slate-900 truncate">
                     {order.customerName}
                   </p>
-                  <p className="text-xs text-slate-400">{order.city}, KSA</p>
+                  <p className="text-xs text-slate-400">{order.city}, Egypt</p>
                 </div>
               </div>
 

@@ -27,7 +27,7 @@ import {
   FAST_EASE,
   OrderStatusBadge,
   WaslaLogo,
-  formatSAR,
+  formatEGP,
 } from './ui/SharedUI';
 
 interface LandingScreenProps {
@@ -50,26 +50,26 @@ const PREVIEW_ORDERS: {
 }[] = [
   {
     id: '#WSL-1042',
-    customer: 'Noura Al-Qahtani',
-    city: 'Riyadh',
+    customer: 'Nourhan Adel',
+    city: 'Cairo',
     itemsCount: 2,
-    total: 420,
+    total: 440,
     status: 'Confirmed',
   },
   {
     id: '#WSL-1041',
-    customer: 'Faisal Al-Harbi',
-    city: 'Jeddah',
+    customer: 'Omar El-Sharif',
+    city: 'Alexandria',
     itemsCount: 1,
-    total: 285,
+    total: 310,
     status: 'Processing',
   },
   {
     id: '#WSL-1040',
-    customer: 'Lama Al-Otaibi',
-    city: 'Dammam',
+    customer: 'Salma Hassan',
+    city: 'Giza',
     itemsCount: 3,
-    total: 610,
+    total: 675,
     status: 'Delivered',
   },
 ];
@@ -125,7 +125,7 @@ export function LandingScreen({
         {
           num: '02.',
           title: 'صعوبة تنظيم بيانات العملاء وعناوين التوصيل',
-          desc: 'أرقام الجوال والعناوين تضيع وسط الرسائل وتضطر للبحث عنها عند كل طلب جديد.',
+          desc: 'أرقام الموبايل والعناوين تضيع وسط الرسائل وتضطر للبحث عنها عند كل طلب جديد.',
         },
         {
           num: '03.',
@@ -576,7 +576,7 @@ export function LandingScreen({
                         {[
                           {
                             label: isRTL ? 'إجمالي المبيعات' : 'Total Sales',
-                            val: 'SAR 14,820',
+                            val: 'EGP 14,820',
                           },
                           {
                             label: isRTL ? 'إجمالي الطلبات' : 'Total Orders',
@@ -610,7 +610,7 @@ export function LandingScreen({
                             {isRTL ? 'أحدث الطلبات' : 'Recent Orders'}
                           </span>
                           <span className="text-[11px] font-mono text-slate-500">
-                            SAR
+                            EGP
                           </span>
                         </div>
                         <div className="divide-y divide-slate-100">
@@ -635,7 +635,7 @@ export function LandingScreen({
                               </div>
                               <div className="flex items-center gap-3 shrink-0">
                                 <span className="font-mono font-semibold text-slate-900 tabular-nums hidden sm:inline">
-                                  {formatSAR(row.total)}
+                                  {formatEGP(row.total)}
                                 </span>
                                 <OrderStatusBadge status={row.status} />
                               </div>
@@ -658,10 +658,10 @@ export function LandingScreen({
                       <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-100">
                         <div>
                           <p className="font-mono text-sm font-bold text-slate-900">
-                            #WSL-1042 · Noura Al-Qahtani
+                            #WSL-1042 · Nourhan Adel
                           </p>
                           <p className="text-xs text-slate-500 mt-0.5">
-                            +966 55 812 4903 · Riyadh, Al-Malqa District
+                            +20 10 8429 1042 · Maadi, Cairo
                           </p>
                         </div>
                         <OrderStatusBadge status={previewStatus} />
@@ -737,7 +737,7 @@ export function LandingScreen({
                           {isRTL ? 'رسالة العميل المنسوخة' : 'Pasted Customer Message'}
                         </p>
                         <p className="text-xs text-slate-700 leading-relaxed">
-                          &ldquo;السلام عليكم، أبغى أطلب 2 حبة قهوة مختصة، الاسم سارة العتيبي، جوال 0558124903، التوصيل إلى الرياض حي الملقا&rdquo;
+                          &ldquo;السلام عليكم، عايز أطلب 2 قطعة قهوة مختصة، الاسم سارة محمود، موبايل 01094821130، التوصيل القاهرة مدينة نصر&rdquo;
                         </p>
                       </div>
 
@@ -747,15 +747,15 @@ export function LandingScreen({
                             {isRTL ? 'اسم العميل' : 'Customer Name'}
                           </p>
                           <p className="font-semibold text-slate-900 mt-0.5">
-                            سارة العتيبي
+                            سارة محمود
                           </p>
                         </div>
                         <div className="p-2.5 rounded-lg border border-[#E2E8F0]">
                           <p className="text-[11px] text-slate-400">
-                            {isRTL ? 'رقم الجوال' : 'Phone Number'}
+                            {isRTL ? 'رقم الموبايل' : 'Phone Number'}
                           </p>
                           <p className="font-mono font-semibold text-slate-900 mt-0.5 tabular-nums">
-                            0558124903
+                            01094821130
                           </p>
                         </div>
                         <div className="p-2.5 rounded-lg border border-[#E2E8F0]">
@@ -771,7 +771,7 @@ export function LandingScreen({
                             {isRTL ? 'العنوان' : 'Delivery Address'}
                           </p>
                           <p className="font-semibold text-slate-900 mt-0.5">
-                            الرياض، حي الملقا
+                            القاهرة، مدينة نصر
                           </p>
                         </div>
                       </div>
@@ -797,7 +797,7 @@ export function LandingScreen({
                       : 'Actual Wasla workspace interface · EN & AR supported'}
                   </span>
                   <span className="font-mono text-[#1D63ED] font-semibold">
-                    SAR
+                    EGP
                   </span>
                 </div>
               </div>
@@ -843,7 +843,7 @@ export function LandingScreen({
                       <p className="font-semibold text-slate-800">WhatsApp</p>
                       <p className="text-slate-500 mt-0.5">
                         {isRTL
-                          ? '«أرسلت رقم الجوال أمس، هل تم شحن الطلب؟»'
+                          ? '«أرسلت رقم الموبايل أمس، هل تم شحن الطلب؟»'
                           : '“I sent my address yesterday—did my order ship?”'}
                       </p>
                     </div>
@@ -1072,7 +1072,7 @@ export function LandingScreen({
                 </h3>
                 <p className="text-sm text-slate-600 leading-relaxed">
                   {isRTL
-                    ? 'انسخ رسالة العميل من واتساب أو إنستغرام والصقها في وصلة. يستخرج الذكاء الاصطناعي الاسم ورقم الجوال والمنتج والكمية والمقاس وعنوان التوصيل وينبهك لأي حقل ناقص—ولا يتم حفظ الطلب إلا بعد مراجعتك وتأكيدك.'
+                    ? 'انسخ رسالة العميل من واتساب أو إنستغرام والصقها في وصلة. يستخرج الذكاء الاصطناعي الاسم ورقم الموبايل والمنتج والكمية والمقاس وعنوان التوصيل وينبهك لأي حقل ناقص—ولا يتم حفظ الطلب إلا بعد مراجعتك وتأكيدك.'
                     : 'Copy a customer’s Arabic or English message and paste it into Wasla. AI extracts customer name, phone number, product, quantity, variant, and delivery address into an editable form, flags missing fields, and creates the order only after you confirm.'}
                 </p>
               </div>

@@ -13,7 +13,7 @@ import {
 import { LiveProduct, OrderPrefillDraft } from '../types';
 import { PRODUCT_IMAGES } from '../data/orders';
 import { useLanguage } from '../i18n/LanguageContext';
-import { FAST_EASE, formatSAR } from './ui/SharedUI';
+import { FAST_EASE, formatEGP } from './ui/SharedUI';
 
 interface AIOrderExtractorModalProps {
   isOpen: boolean;
@@ -37,23 +37,23 @@ interface ExtractedOrderFields {
 const SAMPLE_MESSAGES = [
   {
     label: 'WhatsApp (AR)',
-    text: 'السلام عليكم، أبغى أطلب 2 حبة Matte Ceramic Pour-Over Set لون أسود مطفي. الاسم: سارة العتيبي، جوال 0558124903، التوصيل إلى الرياض حي الملقا شارع أنس بن مالك فيلا 22.',
+    text: 'السلام عليكم، عايز أطلب 2 قطعة Matte Ceramic Pour-Over Set لون أسود مطفي. الاسم: سارة محمود، موبايل 01094821130، التوصيل القاهرة - مدينة نصر شارع عباس العقاد عمارة 22.',
   },
   {
     label: 'Instagram DM (EN)',
-    text: 'Hi! Can I order 1 Studio Wireless ANC Earbuds (Midnight Black)? Name: Khalid Al-Harbi, phone +966 50 934 1120, Jeddah - Al-Rawdah District, Prince Saud Al-Faisal St.',
+    text: 'Hi! Can I order 1 Studio Wireless ANC Earbuds (Midnight Black)? Name: Karim El-Masry, phone +20 10 9341 1208, Alexandria - Smouha, Victor Emmanuel St.',
   },
 ];
 
-const KSA_CITIES = [
-  'Riyadh',
-  'Jeddah',
-  'Dammam',
-  'Al-Khobar',
-  'Makkah',
-  'Madinah',
-  'Buraidah',
-  'Abha',
+const EGYPT_CITIES = [
+  'Cairo',
+  'Giza',
+  'Alexandria',
+  'Mansoura',
+  'Tanta',
+  'Asyut',
+  'Port Said',
+  'Suez',
 ];
 
 export function AIOrderExtractorModal({
@@ -77,7 +77,7 @@ export function AIOrderExtractorModal({
   const [selectedSku, setSelectedSku] = useState('');
   const [quantity, setQuantity] = useState(1);
   const [variant, setVariant] = useState('');
-  const [city, setCity] = useState(defaultCity || 'Riyadh');
+  const [city, setCity] = useState(defaultCity || 'Cairo');
   const [deliveryAddress, setDeliveryAddress] = useState('');
   const [unitPrice, setUnitPrice] = useState(200);
   const [missingFields, setMissingFields] = useState<string[]>([]);
@@ -95,7 +95,7 @@ export function AIOrderExtractorModal({
     setSelectedSku('');
     setQuantity(1);
     setVariant('');
-    setCity(defaultCity || 'Riyadh');
+    setCity(defaultCity || 'Cairo');
     setDeliveryAddress('');
     setUnitPrice(catalogProducts[0]?.unitPrice || 200);
     setMissingFields([]);
@@ -188,12 +188,12 @@ export function AIOrderExtractorModal({
       setVariant(extVariant);
       setDeliveryAddress(extAddress);
       if (extCity) {
-        const matchedCity = KSA_CITIES.find(
+        const matchedCity = EGYPT_CITIES.find(
           (c) => c.toLowerCase() === extCity.toLowerCase()
         );
         setCity(matchedCity || extCity);
       } else {
-        setCity(defaultCity || 'Riyadh');
+        setCity(defaultCity || 'Cairo');
       }
 
       const detectedMissing = new Set<string>(
@@ -240,7 +240,7 @@ export function AIOrderExtractorModal({
     }
     if (!phoneNumber.trim()) {
       setReviewError(
-        isRTL ? 'الرجاء إدخال رقم جوال العميل.' : 'Please verify and enter the phone number.'
+        isRTL ? 'الرجاء إدخال رقم موبايل العميل.' : 'Please verify and enter the phone number.'
       );
       return;
     }
@@ -270,7 +270,7 @@ export function AIOrderExtractorModal({
     onConfirmDraft({
       customerName: customerName.trim(),
       customerPhone: phoneNumber.trim(),
-      city: city.trim() || defaultCity || 'Riyadh',
+      city: city.trim() || defaultCity || 'Cairo',
       shippingAddress: deliveryAddress.trim(),
       item: {
         id: `item-${Date.now()}`,
@@ -367,7 +367,7 @@ export function AIOrderExtractorModal({
                   onChange={(e) => setRawMessage(e.target.value)}
                   placeholder={
                     isRTL
-                      ? 'الصق رسالة العميل هنا (الاسم، رقم الجوال، المنتج، الكمية، العنوان)...'
+                      ? 'الصق رسالة العميل هنا (الاسم، رقم الموبايل، المنتج، الكمية، العنوان)...'
                       : 'Paste customer message here (e.g. name, phone, product, quantity, address)...'
                   }
                   className="w-full p-3.5 text-sm bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1D63ED]/20 focus:border-[#1D63ED]"
@@ -469,14 +469,14 @@ export function AIOrderExtractorModal({
 
                     <div>
                       <label className="block text-xs font-semibold text-slate-700 mb-1">
-                        {isRTL ? 'رقم الجوال *' : 'Phone Number *'}
+                        {isRTL ? 'رقم الموبايل *' : 'Phone Number *'}
                       </label>
                       <input
                         type="text"
                         dir="ltr"
                         value={phoneNumber}
                         onChange={(e) => setPhoneNumber(e.target.value)}
-                        placeholder="+966 5X XXX XXXX"
+                        placeholder="+20 1X XXXX XXXX"
                         className={`w-full px-3 py-2 text-sm font-mono rounded-xl border focus:outline-none focus:border-[#1D63ED] ${
                           !phoneNumber.trim()
                             ? 'bg-amber-50/50 border-amber-300'
@@ -499,7 +499,7 @@ export function AIOrderExtractorModal({
                         </option>
                         {catalogProducts.map((p) => (
                           <option key={p.id} value={p.sku} disabled={p.stock <= 0}>
-                            {p.title} · {formatSAR(p.unitPrice)} ({p.stock <= 0 ? 'Out of stock' : `${p.stock} left`})
+                            {p.title} · {formatEGP(p.unitPrice)} ({p.stock <= 0 ? 'Out of stock' : `${p.stock} left`})
                           </option>
                         ))}
                       </select>
@@ -536,7 +536,7 @@ export function AIOrderExtractorModal({
                       </div>
                       <div>
                         <label className="block text-xs font-semibold text-slate-700 mb-1">
-                          {isRTL ? 'السعر (SAR)' : 'Unit Price (SAR)'}
+                          {isRTL ? 'السعر (ج.م)' : 'Unit Price (EGP)'}
                         </label>
                         <input
                           type="number"

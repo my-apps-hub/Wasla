@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { AlertTriangle, Loader2, X } from 'lucide-react';
 import { Order } from '../types';
-import { FAST_EASE, formatSAR } from './ui/SharedUI';
+import { FAST_EASE, formatEGP } from './ui/SharedUI';
 
 interface ConfirmCancelDialogProps {
   order: Order | null;
@@ -67,7 +67,7 @@ export function ConfirmCancelDialog({
                 Cancel Order {order.id}?
               </h3>
               <p className="text-sm text-slate-500 mt-1.5 leading-relaxed">
-                This will mark <span className="font-semibold text-slate-800">{order.customerName}</span>&apos;s order ({formatSAR(order.total)}) as <span className="font-semibold text-rose-600">Cancelled</span>, halt fulfillment, and issue a refund status if already paid. This action cannot be undone.
+                This will mark <span className="font-semibold text-slate-800">{order.customerName}</span>&apos;s order ({formatEGP(order.total)}) as <span className="font-semibold text-rose-600">Cancelled</span>, halt fulfillment, and issue a refund status if already paid. This action cannot be undone.
               </p>
             </div>
 

@@ -12,7 +12,7 @@ import {
 import { LiveProduct, Order, OrderPrefillDraft } from '../types';
 import { PRODUCT_IMAGES } from '../data/orders';
 import { useLanguage } from '../i18n/LanguageContext';
-import { FAST_EASE, formatSAR } from './ui/SharedUI';
+import { FAST_EASE, formatEGP } from './ui/SharedUI';
 
 interface ProductsScreenProps {
   products: LiveProduct[];
@@ -140,7 +140,7 @@ export function ProductsScreen({
       return;
     }
     if (!Number.isFinite(priceNum) || priceNum <= 0) {
-      setFormError(isRTL ? 'أدخل سعراً صحيحاً بالريال.' : 'Enter a valid SAR price.');
+      setFormError(isRTL ? 'أدخل سعراً صحيحاً بالجنيه.' : 'Enter a valid EGP price.');
       return;
     }
     if (!Number.isFinite(stockNum) || stockNum < 0) {
@@ -348,7 +348,7 @@ export function ProductsScreen({
                         {prod.sku}
                       </td>
                       <td className="py-3.5 px-4 text-right font-mono text-xs font-semibold text-slate-900 tabular-nums whitespace-nowrap">
-                        {formatSAR(prod.unitPrice)}
+                        {formatEGP(prod.unitPrice)}
                       </td>
                       <td className="py-3.5 px-4 text-right">
                         <div className="inline-flex items-center gap-1.5">
@@ -385,7 +385,7 @@ export function ProductsScreen({
                         </div>
                       </td>
                       <td className="py-3.5 px-4 text-right hidden md:table-cell font-mono text-xs text-slate-600 tabular-nums">
-                        {prod.unitsSold} ({formatSAR(prod.orderRevenue)})
+                        {prod.unitsSold} ({formatEGP(prod.orderRevenue)})
                       </td>
                       <td className="py-3.5 px-4">
                         {isOut ? (
@@ -509,7 +509,7 @@ export function ProductsScreen({
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      {isRTL ? 'السعر (ريال) *' : 'Price (SAR) *'}
+                      {isRTL ? 'السعر (ج.م) *' : 'Price (EGP) *'}
                     </label>
                     <input
                       type="number"

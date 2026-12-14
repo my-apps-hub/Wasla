@@ -17,7 +17,7 @@ import {
 import { CustomerRecord, Order, OrderPrefillDraft } from '../types';
 import { buildWhatsAppHref } from '../data/storeData';
 import { useLanguage } from '../i18n/LanguageContext';
-import { FAST_EASE, OrderStatusBadge, formatSAR } from './ui/SharedUI';
+import { FAST_EASE, OrderStatusBadge, formatEGP } from './ui/SharedUI';
 
 interface CustomersScreenProps {
   customers: CustomerRecord[];
@@ -27,15 +27,15 @@ interface CustomersScreenProps {
   onCreateOrderForCustomer: (draft: OrderPrefillDraft) => void;
 }
 
-const KSA_CITIES = [
-  'Riyadh',
-  'Jeddah',
-  'Dammam',
-  'Al-Khobar',
-  'Makkah',
-  'Madinah',
-  'Buraidah',
-  'Abha',
+const EGYPT_CITIES = [
+  'Cairo',
+  'Giza',
+  'Alexandria',
+  'Mansoura',
+  'Tanta',
+  'Asyut',
+  'Port Said',
+  'Suez',
 ];
 
 export function CustomersScreen({
@@ -53,9 +53,9 @@ export function CustomersScreen({
   const [editingCustomer, setEditingCustomer] = useState<CustomerRecord | null>(null);
 
   const [formName, setFormName] = useState('');
-  const [formPhone, setFormPhone] = useState('+966 5');
+  const [formPhone, setFormPhone] = useState('+20 10');
   const [formEmail, setFormEmail] = useState('');
-  const [formCity, setFormCity] = useState('Riyadh');
+  const [formCity, setFormCity] = useState('Cairo');
   const [formAddress, setFormAddress] = useState('');
   const [formNotes, setFormNotes] = useState('');
   const [formError, setFormError] = useState('');
@@ -112,9 +112,9 @@ export function CustomersScreen({
   const openAddModal = () => {
     setEditingCustomer(null);
     setFormName('');
-    setFormPhone('+966 55 ');
+    setFormPhone('+20 10 ');
     setFormEmail('');
-    setFormCity('Riyadh');
+    setFormCity('Cairo');
     setFormAddress('');
     setFormNotes('');
     setFormError('');
@@ -238,7 +238,7 @@ export function CustomersScreen({
               {isRTL ? 'إجمالي إنفاق العملاء' : 'Tracked Customer Value'}
             </p>
             <p className="font-display text-2xl font-bold text-slate-900 mt-1 tabular-nums">
-              {formatSAR(
+              {formatEGP(
                 enrichedCustomers.reduce((s, c) => s + c.totalSpent, 0)
               )}
             </p>
@@ -261,7 +261,7 @@ export function CustomersScreen({
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder={
                   isRTL
-                    ? 'ابحث بالاسم، رقم الجوال، أو المدينة...'
+                    ? 'ابحث بالاسم، رقم الموبايل، أو المدينة...'
                     : 'Search by name, phone, or city...'
                 }
                 className="w-full pl-10 pr-4 py-2 text-sm bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1D63ED]/20 focus:border-[#1D63ED]"
@@ -332,7 +332,7 @@ export function CustomersScreen({
 
                     <div className="text-right shrink-0">
                       <p className="font-mono text-xs font-semibold text-slate-900 tabular-nums">
-                        {formatSAR(cust.totalSpent)}
+                        {formatEGP(cust.totalSpent)}
                       </p>
                       <p className="text-[11px] text-slate-400 tabular-nums mt-0.5">
                         {cust.orderCount} {isRTL ? 'طلبات' : cust.orderCount === 1 ? 'order' : 'orders'}
@@ -458,7 +458,7 @@ export function CustomersScreen({
                         </div>
                         <div className="flex items-center gap-1.5 shrink-0">
                           <span className="font-mono text-xs font-semibold text-slate-900 tabular-nums">
-                            {formatSAR(ord.total)}
+                            {formatEGP(ord.total)}
                           </span>
                           <ArrowUpRight className="w-3.5 h-3.5 text-slate-400" />
                         </div>
@@ -531,7 +531,7 @@ export function CustomersScreen({
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      {isRTL ? 'رقم الجوال *' : 'Phone Number *'}
+                      {isRTL ? 'رقم الموبايل *' : 'Phone Number *'}
                     </label>
                     <input
                       type="text"
@@ -562,7 +562,7 @@ export function CustomersScreen({
                       onChange={(e) => setFormCity(e.target.value)}
                       className="w-full px-3 py-2 text-sm bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl focus:bg-white focus:outline-none focus:border-[#1D63ED]"
                     >
-                      {KSA_CITIES.map((c) => (
+                      {EGYPT_CITIES.map((c) => (
                         <option key={c} value={c}>
                           {c}
                         </option>

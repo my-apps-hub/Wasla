@@ -403,10 +403,10 @@ async function startServer() {
 
       const response = await ai.models.generateContent({
         model: 'gemini-4-hydrogen',
-        contents: `Extract structured order details from this customer message (which may be in Arabic, English, or mixed Arabizi/Saudi dialect). ${catalogContext}\n\nCustomer message:\n"""\n${rawMessage}\n"""`,
+        contents: `Extract structured order details from this customer message (which may be in Arabic, English, or mixed Franco-Arabic/Egyptian dialect). ${catalogContext}\n\nCustomer message:\n"""\n${rawMessage}\n"""`,
         config: {
           systemInstruction:
-            'You are an accurate order extraction assistant for Wasla, a Saudi e-commerce order workspace. Extract ONLY facts explicitly stated in the customer message. Never invent or guess a missing name, phone number, address, or city—return an empty string "" for any missing text field, and 1 only if quantity is omitted while a product is mentioned (or 0 if no product is mentioned). Match productName to the closest store catalog item if clearly referenced, otherwise return the exact item phrase from the message. List any missing fields that the seller must verify in missingFields.',
+            'You are an accurate order extraction assistant for Wasla, an Egyptian e-commerce order workspace. Extract ONLY facts explicitly stated in the customer message. Never invent or guess a missing name, phone number, address, or city—return an empty string "" for any missing text field, and 1 only if quantity is omitted while a product is mentioned (or 0 if no product is mentioned). Match productName to the closest store catalog item if clearly referenced, otherwise return the exact item phrase from the message. List any missing fields that the seller must verify in missingFields.',
           responseMimeType: 'application/json',
           responseSchema: {
             type: Type.OBJECT,

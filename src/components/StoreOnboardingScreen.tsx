@@ -229,7 +229,7 @@ export function StoreOnboardingScreen({
                   maxLength={120}
                   value={storeName}
                   onChange={(e) => setStoreName(e.target.value)}
-                  placeholder={isRTL ? 'مثال: متجر نجد للقهوة' : 'e.g. Najd Roastery & Home'}
+                  placeholder={isRTL ? 'مثال: متجر النيل للقهوة' : 'e.g. Nile Roastery & Home'}
                   className={`w-full ${
                     isRTL ? 'pr-10 pl-3.5' : 'pl-10 pr-3.5'
                   } py-2.5 text-sm bg-white border border-[#E2E8F0] rounded-xl text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1D63ED]/20 focus:border-[#1D63ED] transition-all`}
@@ -254,7 +254,7 @@ export function StoreOnboardingScreen({
                   maxLength={40}
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
-                  placeholder="+966 55 000 0000"
+                  placeholder="+20 10 0000 0000"
                   className="w-full pl-10 pr-3.5 py-2.5 text-sm font-mono bg-white border border-[#E2E8F0] rounded-xl text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1D63ED]/20 focus:border-[#1D63ED] transition-all"
                 />
               </div>
@@ -419,7 +419,7 @@ export function StoreOnboardingScreen({
                   {storeName.trim() || (isRTL ? 'اسم متجرك' : 'Your Store Name')}
                 </p>
                 <p className="font-mono text-xs text-slate-500 mt-0.5" dir="ltr">
-                  {phone.trim() || '+966 5X XXX XXXX'}
+                  {phone.trim() || '+20 1X XXXX XXXX'}
                 </p>
               </div>
               <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
@@ -437,7 +437,7 @@ export function StoreOnboardingScreen({
               </div>
               <div>
                 <p className="text-slate-400">{isRTL ? 'المبيعات' : 'Sales'}</p>
-                <p className="font-mono font-semibold text-[#1D63ED] mt-0.5">SAR 0</p>
+                <p className="font-mono font-semibold text-[#1D63ED] mt-0.5">EGP 0</p>
               </div>
             </div>
           </div>
@@ -445,7 +445,7 @@ export function StoreOnboardingScreen({
 
         <div className="relative z-10 flex flex-wrap items-center justify-between gap-4 text-xs text-blue-100/80 border-t border-white/15 pt-5">
           <span>Wasla — Your Business, All Connected</span>
-          <span className="font-mono">Currency: SAR</span>
+          <span className="font-mono">Currency: EGP</span>
         </div>
       </div>
     </motion.div>

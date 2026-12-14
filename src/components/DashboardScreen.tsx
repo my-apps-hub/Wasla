@@ -16,7 +16,7 @@ import {
   AnimatedCounter,
   FAST_EASE,
   OrderStatusBadge,
-  formatSAR,
+  formatEGP,
 } from './ui/SharedUI';
 
 interface DashboardScreenProps {
@@ -55,7 +55,7 @@ export function DashboardScreen({
     const deliveredCount = orders.filter((o) => o.status === 'Delivered').length;
     const cancelledCount = orders.filter((o) => o.status === 'Cancelled').length;
 
-    const totalSalesSAR = orders
+    const totalSalesEGP = orders
       .filter((o) => o.status !== 'Cancelled')
       .reduce((sum, o) => sum + Number(o.total || 0), 0);
 
@@ -64,7 +64,7 @@ export function DashboardScreen({
 
     return {
       totalOrders: orders.length,
-      totalSalesSAR,
+      totalSalesEGP,
       pendingCount,
       confirmedCount,
       deliveredCount,
@@ -274,7 +274,7 @@ export function DashboardScreen({
             </p>
           </motion.div>
 
-          {/* 2. Total Sales (SAR) */}
+          {/* 2. Total Sales (EGP) */}
           <motion.div
             variants={{
               hidden: { opacity: 0, y: 16 },
@@ -294,7 +294,7 @@ export function DashboardScreen({
             </div>
             <div className="mt-4 flex items-baseline justify-between gap-2">
               <p className="font-display text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
-                <AnimatedCounter value={kpi.totalSalesSAR} prefix="SAR " />
+                <AnimatedCounter value={kpi.totalSalesEGP} prefix="EGP " />
               </p>
             </div>
             <p className="mt-2 text-xs text-slate-400">
@@ -381,7 +381,7 @@ export function DashboardScreen({
               </p>
               <div className="flex items-baseline gap-3 mt-1">
                 <h2 className="font-display text-2xl sm:text-3xl font-bold text-slate-900 tabular-nums">
-                  <AnimatedCounter value={analyticsData.periodSales} prefix="SAR " duration={550} />
+                  <AnimatedCounter value={analyticsData.periodSales} prefix="EGP " duration={550} />
                 </h2>
                 <span className="text-xs font-semibold text-[#1D63ED] bg-blue-50 border border-blue-200/80 px-2 py-0.5 rounded-md tabular-nums">
                   {analyticsData.orderCount}{' '}
@@ -540,7 +540,7 @@ export function DashboardScreen({
               >
                 <span className="text-slate-300 mr-1.5">{activePoint.label}:</span>
                 <span className="font-mono font-semibold tabular-nums">
-                  {formatSAR(activePoint.value)}
+                  {formatEGP(activePoint.value)}
                 </span>
               </motion.div>
             )}
@@ -717,7 +717,7 @@ export function DashboardScreen({
                         {order.date}
                       </td>
                       <td className="py-3.5 px-4 text-right font-mono text-xs font-semibold text-slate-900 tabular-nums whitespace-nowrap">
-                        {formatSAR(order.total)}
+                        {formatEGP(order.total)}
                       </td>
                       <td className="py-3.5 px-5 sm:px-6 text-right">
                         <OrderStatusBadge status={order.status} />

@@ -40,7 +40,7 @@ export interface StoreSettings {
   defaultCity: string;
   defaultShipping: number;
   lowStockThreshold: number;
-  currency: 'SAR';
+  currency: 'EGP';
 }
 
 export interface LiveProduct {

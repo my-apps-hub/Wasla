@@ -496,7 +496,7 @@ export function SignupView({
                   Create your Wasla store
                 </h1>
                 <p className="mt-2 text-sm text-slate-500 leading-relaxed">
-                  Register your store in seconds to start managing orders, live social drops, and SAR fulfillment.
+                  Register your store in seconds to start managing orders, live social drops, and EGP fulfillment.
                 </p>
               </motion.div>
 
@@ -543,7 +543,7 @@ export function SignupView({
                       required
                       value={storeName}
                       onChange={(e) => setStoreName(e.target.value)}
-                      placeholder="e.g. Najd Roastery & Home"
+                      placeholder="e.g. Nile Roastery & Home"
                       className="w-full pl-10 pr-3.5 py-2.5 text-sm bg-white border border-[#E2E8F0] rounded-xl text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1D63ED]/20 focus:border-[#1D63ED] transition-all"
                     />
                   </div>
@@ -562,7 +562,7 @@ export function SignupView({
                     required
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
-                    placeholder="e.g. Fahad Al-Saud"
+                    placeholder="e.g. Karim El-Masry"
                     className="w-full px-3.5 py-2.5 text-sm bg-white border border-[#E2E8F0] rounded-xl text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1D63ED]/20 focus:border-[#1D63ED] transition-all"
                   />
                 </div>
@@ -580,7 +580,7 @@ export function SignupView({
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="founder@yourstore.sa"
+                    placeholder="founder@yourstore.eg"
                     className="w-full px-3.5 py-2.5 text-sm bg-white border border-[#E2E8F0] rounded-xl text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1D63ED]/20 focus:border-[#1D63ED] transition-all"
                   />
                 </div>
@@ -699,7 +699,7 @@ export function SignupView({
             Launch your store command center in under a minute.
           </h2>
           <p className="mt-4 text-sm text-blue-100/80 leading-relaxed max-w-md">
-            Your new workspace automatically provisions live SAR analytics, social live shop order capture, and a full order timeline.
+            Your new workspace automatically provisions live EGP analytics, social live shop order capture, and a full order timeline.
           </p>
         </div>
 
@@ -719,7 +719,7 @@ export function SignupView({
             <div className="grid grid-cols-3 gap-2 pt-3 border-t border-slate-100 text-xs">
               <div>
                 <p className="text-slate-400">Currency</p>
-                <p className="font-mono font-semibold text-slate-900 mt-0.5">SAR</p>
+                <p className="font-mono font-semibold text-slate-900 mt-0.5">EGP</p>
               </div>
               <div>
                 <p className="text-slate-400">Live Shop</p>
@@ -734,8 +734,8 @@ export function SignupView({
         </div>
 
         <div className="relative z-10 flex flex-wrap items-center justify-between gap-4 text-xs text-blue-100/80 border-t border-white/15 pt-5">
-          <span>Riyadh · Jeddah · Dammam · Al-Khobar</span>
-          <span className="font-mono">Currency: SAR</span>
+          <span>Cairo · Alexandria · Giza · Mansoura</span>
+          <span className="font-mono">Currency: EGP</span>
         </div>
       </div>
     </motion.div>

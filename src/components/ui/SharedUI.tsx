@@ -15,8 +15,8 @@ import { useLanguage } from '../../i18n/LanguageContext';
 
 export const FAST_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
-export function formatSAR(amount: number): string {
-  return `SAR ${amount.toLocaleString('en-US')}`;
+export function formatEGP(amount: number): string {
+  return `EGP ${amount.toLocaleString('en-US')}`;
 }
 
 export function WaslaLogo({

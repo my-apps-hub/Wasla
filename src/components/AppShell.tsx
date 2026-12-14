@@ -27,7 +27,7 @@ import {
 import { AuthUser, Order, ScreenRoute, SocialPlatform } from '../types';
 import { PLATFORM_CHANNELS } from '../data/liveShop';
 import { useLanguage } from '../i18n/LanguageContext';
-import { WaslaLogo, OrderStatusBadge, FAST_EASE, formatSAR } from './ui/SharedUI';
+import { WaslaLogo, OrderStatusBadge, FAST_EASE, formatEGP } from './ui/SharedUI';
 
 interface AppShellProps {
   currentUser: AuthUser;
@@ -438,7 +438,7 @@ export function AppShell({
                                 </span>
                               </div>
                               <p className="text-[11px] text-slate-400 tabular-nums">
-                                {formatSAR(order.total)} · {order.date}
+                                {formatEGP(order.total)} · {order.date}
                               </p>
                             </div>
                             <OrderStatusBadge status={order.status} />
@@ -614,7 +614,7 @@ export function AppShell({
                               <OrderStatusBadge status={order.status} />
                             </div>
                             <p className="text-xs text-slate-500 mt-1 truncate">
-                              {order.customerName} · {formatSAR(order.total)}
+                              {order.customerName} · {formatEGP(order.total)}
                             </p>
                           </button>
                         ))

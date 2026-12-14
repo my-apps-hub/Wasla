@@ -3,7 +3,7 @@ import { motion } from 'motion/react';
 import { Banknote, ShoppingBag, XCircle, TrendingUp } from 'lucide-react';
 import { Order } from '../types';
 import { useLanguage } from '../i18n/LanguageContext';
-import { AnimatedCounter, FAST_EASE, formatSAR } from './ui/SharedUI';
+import { AnimatedCounter, FAST_EASE, formatEGP } from './ui/SharedUI';
 
 interface AnalyticsScreenProps {
   orders: Order[];
@@ -187,7 +187,7 @@ export function AnalyticsScreen({ orders }: AnalyticsScreenProps) {
             <Banknote className="w-4 h-4 text-blue-100" />
           </div>
           <p className="font-display text-2xl sm:text-3xl font-bold mt-3 tabular-nums">
-            <AnimatedCounter value={metrics.totalRevenue} prefix="SAR " />
+            <AnimatedCounter value={metrics.totalRevenue} prefix="EGP " />
           </p>
         </div>
 
@@ -211,7 +211,7 @@ export function AnalyticsScreen({ orders }: AnalyticsScreenProps) {
             <TrendingUp className="w-4 h-4 text-emerald-600" />
           </div>
           <p className="font-display text-2xl sm:text-3xl font-bold text-slate-900 mt-3 tabular-nums">
-            <AnimatedCounter value={metrics.avgOrderValue} prefix="SAR " />
+            <AnimatedCounter value={metrics.avgOrderValue} prefix="EGP " />
           </p>
         </div>
 
@@ -310,7 +310,7 @@ export function AnalyticsScreen({ orders }: AnalyticsScreenProps) {
                   </div>
                   <div className="text-right shrink-0">
                     <p className="font-mono text-xs font-bold text-slate-900 tabular-nums">
-                      {formatSAR(prod.revenue)}
+                      {formatEGP(prod.revenue)}
                     </p>
                     <p className="text-[11px] text-slate-500 tabular-nums">
                       {prod.units} {isRTL ? 'وحدة' : 'units'}
@@ -344,7 +344,7 @@ export function AnalyticsScreen({ orders }: AnalyticsScreenProps) {
                         {c.city} ({c.count})
                       </span>
                       <span className="font-mono text-slate-600 tabular-nums">
-                        {formatSAR(c.revenue)} · {pct}%
+                        {formatEGP(c.revenue)} · {pct}%
                       </span>
                     </div>
                     <div className="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
