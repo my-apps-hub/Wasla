@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   Clock,
+  BadgeCheck,
   PackageCheck,
   Truck,
   CheckCircle2,
@@ -10,6 +11,7 @@ import {
   X,
 } from 'lucide-react';
 import { OrderStatus, PaymentStatus, ToastMessage } from '../../types';
+import { useLanguage } from '../../i18n/LanguageContext';
 
 export const FAST_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
@@ -75,6 +77,12 @@ const STATUS_STYLES: Record<
     border: 'border-amber-200/80',
     icon: Clock,
   },
+  Confirmed: {
+    bg: 'bg-sky-50',
+    text: 'text-sky-700',
+    border: 'border-sky-200/80',
+    icon: BadgeCheck,
+  },
   Processing: {
     bg: 'bg-blue-50',
     text: 'text-[#1D63ED]',
@@ -108,6 +116,7 @@ export function OrderStatusBadge({
   status: OrderStatus;
   pulse?: boolean;
 }) {
+  const { statusLabel } = useLanguage();
   const cfg = STATUS_STYLES[status];
   const Icon = cfg.icon;
 
@@ -120,12 +129,13 @@ export function OrderStatusBadge({
       className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium border whitespace-nowrap shrink-0 ${cfg.bg} ${cfg.text} ${cfg.border}`}
     >
       <Icon className="w-3.5 h-3.5 shrink-0" />
-      <span>{status}</span>
+      <span>{statusLabel(status)}</span>
     </motion.span>
   );
 }
 
 export function PaymentStatusText({ status }: { status: PaymentStatus }) {
+  const { paymentLabel } = useLanguage();
   const colorMap: Record<PaymentStatus, string> = {
     Paid: 'text-emerald-700',
     Pending: 'text-amber-700',
@@ -134,7 +144,7 @@ export function PaymentStatusText({ status }: { status: PaymentStatus }) {
 
   return (
     <span className={`text-xs font-medium whitespace-nowrap ${colorMap[status]}`}>
-      {status}
+      {paymentLabel(status)}
     </span>
   );
 }

@@ -180,7 +180,7 @@
         },
         "status": {
           "type": "string",
-          "enum": ["Pending", "Processing", "Shipped", "Delivered", "Cancelled"]
+          "enum": ["Pending", "Confirmed", "Processing", "Shipped", "Delivered", "Cancelled"]
         },
         "createdAt": {
           "type": "string",
@@ -238,11 +238,11 @@
         },
         "previousStatus": {
           "type": "string",
-          "enum": ["None", "Pending", "Processing", "Shipped", "Delivered", "Cancelled"]
+          "enum": ["None", "Pending", "Confirmed", "Processing", "Shipped", "Delivered", "Cancelled"]
         },
         "newStatus": {
           "type": "string",
-          "enum": ["Pending", "Processing", "Shipped", "Delivered", "Cancelled"]
+          "enum": ["Pending", "Confirmed", "Processing", "Shipped", "Delivered", "Cancelled"]
         },
         "title": {
           "type": "string",

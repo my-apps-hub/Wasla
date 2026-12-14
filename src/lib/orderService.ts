@@ -2,6 +2,7 @@ import {
   collection,
   doc,
   getDoc,
+  getDocs,
   onSnapshot,
   query,
   where,
@@ -12,7 +13,7 @@ import {
   writeBatch,
   Timestamp,
 } from 'firebase/firestore';
-import { db, handleFirestoreError, OperationType } from './firebase';
+import { auth, db, handleFirestoreError, OperationType } from './firebase';
 import {
   ActivityLogEntry,
   Order,
@@ -23,6 +24,17 @@ import {
 import { INITIAL_ORDERS } from '../data/orders';
 
 const LOCAL_ORDERS_KEY = 'wasla_orders_v1';
+
+const inflightUserProfiles = new Map<
+  string,
+  Promise<{ name: string; storeName: string }>
+>();
+const inflightSeeds = new Map<string, Promise<void>>();
+
+function toUidPrefix(uid: string): string {
+  const cleaned = uid.replace(/[^a-zA-Z0-9_\-]/g, '').slice(0, 10);
+  return cleaned || 'merchant';
+}
 
 export function toFirestoreDocId(orderId: string): string {
   return orderId.replace(/^#/, '').replace(/[^a-zA-Z0-9_\-]/g, '-');
@@ -92,35 +104,80 @@ export async function ensureUserProfile(params: {
   name: string;
   email: string;
   storeName: string;
+  preferCustomStore?: boolean;
 }): Promise<{ name: string; storeName: string }> {
-  const path = `users/${params.uid}`;
-  const userRef = doc(db, 'users', params.uid);
   const safeName = params.name.trim().slice(0, 100) || 'Merchant';
   const safeEmail = params.email.trim().slice(0, 160) || 'merchant@wasla.sa';
   const safeStore = params.storeName.trim().slice(0, 120) || 'Wasla Storefront';
 
-  try {
-    const snap = await getDoc(userRef);
-    if (!snap.exists()) {
-      await setDoc(userRef, {
-        uid: params.uid,
-        name: safeName,
-        email: safeEmail,
-        role: 'merchant',
-        storeName: safeStore,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
-      return { name: safeName, storeName: safeStore };
+  const existingPromise = inflightUserProfiles.get(params.uid);
+  if (existingPromise) {
+    const result = await existingPromise;
+    if (params.preferCustomStore && result.storeName !== safeStore) {
+      const path = `users/${params.uid}`;
+      try {
+        await updateDoc(doc(db, 'users', params.uid), {
+          name: safeName,
+          storeName: safeStore,
+          updatedAt: serverTimestamp(),
+        });
+        return { name: safeName, storeName: safeStore };
+      } catch (error) {
+        handleFirestoreError(error, OperationType.UPDATE, path);
+      }
     }
-    const data = snap.data();
-    return {
-      name: (typeof data?.name === 'string' && data.name) || safeName,
-      storeName: (typeof data?.storeName === 'string' && data.storeName) || safeStore,
-    };
-  } catch (error) {
-    handleFirestoreError(error, OperationType.WRITE, path);
+    return result;
   }
+
+  const run = (async (): Promise<{ name: string; storeName: string }> => {
+    const path = `users/${params.uid}`;
+    const userRef = doc(db, 'users', params.uid);
+
+    try {
+      if (auth.currentUser && auth.currentUser.uid === params.uid) {
+        await auth.currentUser.getIdToken();
+      }
+      const snap = await getDoc(userRef);
+      if (!snap.exists()) {
+        await setDoc(userRef, {
+          uid: params.uid,
+          name: safeName,
+          email: safeEmail,
+          role: 'merchant',
+          storeName: safeStore,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+        return { name: safeName, storeName: safeStore };
+      }
+      const data = snap.data();
+      const existingName =
+        (typeof data?.name === 'string' && data.name) || safeName;
+      const existingStore =
+        (typeof data?.storeName === 'string' && data.storeName) || safeStore;
+
+      if (params.preferCustomStore && existingStore !== safeStore) {
+        await updateDoc(userRef, {
+          name: safeName,
+          storeName: safeStore,
+          updatedAt: serverTimestamp(),
+        });
+        return { name: safeName, storeName: safeStore };
+      }
+
+      return {
+        name: existingName,
+        storeName: existingStore,
+      };
+    } catch (error) {
+      handleFirestoreError(error, OperationType.WRITE, path);
+    } finally {
+      inflightUserProfiles.delete(params.uid);
+    }
+  })();
+
+  inflightUserProfiles.set(params.uid, run);
+  return run;
 }
 
 export async function seedInitialOrdersToFirestore(
@@ -132,96 +189,125 @@ export async function seedInitialOrdersToFirestore(
     return;
   }
 
-  try {
-    const batch = writeBatch(db);
-    // Seed realistic initial orders (including #WSL-4082) in a single atomic batch
-    for (const order of INITIAL_ORDERS) {
-      const orderDocId = toFirestoreDocId(order.id);
-      const customerDocId = `cust-${orderDocId}`;
+  const existingSeed = inflightSeeds.get(uid);
+  if (existingSeed) {
+    return existingSeed;
+  }
 
-      const customerRef = doc(db, 'customers', customerDocId);
-      batch.set(customerRef, {
-        id: customerDocId,
-        ownerId: uid,
-        name: order.customerName.slice(0, 120),
-        email: (order.customerEmail || '').slice(0, 160),
-        phone: order.customerPhone.slice(0, 40),
-        address: order.shippingAddress.slice(0, 300),
-        city: order.city.slice(0, 80),
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
+  const run = (async () => {
+    try {
+      if (auth.currentUser && auth.currentUser.uid === uid) {
+        await auth.currentUser.getIdToken();
+        if (!auth.currentUser.emailVerified) {
+          return;
+        }
+      }
 
-      const orderRef = doc(db, 'orders', orderDocId);
-      batch.set(orderRef, {
-        id: orderDocId,
-        orderNumber: order.id,
-        ownerId: uid,
-        customerId: customerDocId,
-        customerName: order.customerName.slice(0, 120),
-        customerEmail: (order.customerEmail || '').slice(0, 160),
-        customerPhone: order.customerPhone.slice(0, 40),
-        shippingAddress: order.shippingAddress.slice(0, 300),
-        city: order.city.slice(0, 80),
-        date: order.date,
-        isoDate: order.isoDate,
-        items: order.items.slice(0, 20),
-        subtotal: Number(order.subtotal),
-        shipping: Number(order.shipping),
-        total: Number(order.total),
-        paymentMethod: order.paymentMethod.slice(0, 80),
-        paymentStatus: order.paymentStatus,
-        status: order.status,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
+      // Check Firestore first so signing in on a new browser/device never re-seeds existing orders
+      const existingSnap = await getDocs(
+        query(collection(db, 'orders'), where('ownerId', '==', uid), limit(1))
+      );
+      if (!existingSnap.empty) {
+        localStorage.setItem(seedKey, 'true');
+        return;
+      }
 
-      const chronologicalLogs = [...order.activityLog].reverse();
-      if (chronologicalLogs.length === 0) {
-        const fallbackId = `hist-${orderDocId}-1`;
-        const histRef = doc(db, 'orders', orderDocId, 'history', fallbackId);
-        batch.set(histRef, {
-          id: fallbackId,
-          orderId: orderDocId,
+      const uidPrefix = toUidPrefix(uid);
+      const batch = writeBatch(db);
+      // Seed realistic initial orders (including #WSL-4082) in a single atomic batch
+      for (const order of INITIAL_ORDERS) {
+        const orderDocId = `${uidPrefix}-${toFirestoreDocId(order.id)}`;
+        const customerDocId = `cust-${orderDocId}`;
+
+        const customerRef = doc(db, 'customers', customerDocId);
+        batch.set(customerRef, {
+          id: customerDocId,
           ownerId: uid,
-          previousStatus: 'None',
-          newStatus: order.status,
-          title: `Order initialized as ${order.status}`,
-          description: `Order ${order.id} synced to Wasla workspace.`,
-          timestamp: `${order.date} · 09:00 AM`,
-          actor: actorName || 'System',
+          name: order.customerName.slice(0, 120),
+          email: (order.customerEmail || '').slice(0, 160),
+          phone: order.customerPhone.slice(0, 40),
+          address: order.shippingAddress.slice(0, 300),
+          city: order.city.slice(0, 80),
           createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
         });
-      } else {
-        chronologicalLogs.forEach((entry, idx) => {
-          const prevStatus =
-            idx === 0
-              ? 'None'
-              : chronologicalLogs[idx - 1].status || 'Pending';
-          const nextStatus = entry.status || order.status;
-          const histId = toFirestoreDocId(entry.id);
-          const histRef = doc(db, 'orders', orderDocId, 'history', histId);
+
+        const orderRef = doc(db, 'orders', orderDocId);
+        batch.set(orderRef, {
+          id: orderDocId,
+          orderNumber: order.id,
+          ownerId: uid,
+          customerId: customerDocId,
+          customerName: order.customerName.slice(0, 120),
+          customerEmail: (order.customerEmail || '').slice(0, 160),
+          customerPhone: order.customerPhone.slice(0, 40),
+          shippingAddress: order.shippingAddress.slice(0, 300),
+          city: order.city.slice(0, 80),
+          date: order.date,
+          isoDate: order.isoDate,
+          items: order.items.slice(0, 20),
+          subtotal: Number(order.subtotal),
+          shipping: Number(order.shipping),
+          total: Number(order.total),
+          paymentMethod: order.paymentMethod.slice(0, 80),
+          paymentStatus: order.paymentStatus,
+          status: order.status,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+
+        const chronologicalLogs = [...order.activityLog].reverse();
+        if (chronologicalLogs.length === 0) {
+          const fallbackId = `hist-${orderDocId}-1`;
+          const histRef = doc(db, 'orders', orderDocId, 'history', fallbackId);
           batch.set(histRef, {
-            id: histId,
+            id: fallbackId,
             orderId: orderDocId,
             ownerId: uid,
-            previousStatus: prevStatus,
-            newStatus: nextStatus,
-            title: entry.title.slice(0, 140),
-            description: entry.description.slice(0, 300),
-            timestamp: entry.timestamp.slice(0, 64),
-            actor: (entry.actor || actorName || 'System').slice(0, 100),
+            previousStatus: 'None',
+            newStatus: order.status,
+            title: `Order initialized as ${order.status}`,
+            description: `Order ${order.id} synced to Wasla workspace.`,
+            timestamp: `${order.date} · 09:00 AM`,
+            actor: actorName || 'System',
             createdAt: serverTimestamp(),
           });
-        });
+        } else {
+          chronologicalLogs.forEach((entry, idx) => {
+            const prevStatus =
+              idx === 0
+                ? 'None'
+                : chronologicalLogs[idx - 1].status || 'Pending';
+            const nextStatus = entry.status || order.status;
+            const histId = `${uidPrefix}-${toFirestoreDocId(entry.id)}`;
+            const histRef = doc(db, 'orders', orderDocId, 'history', histId);
+            batch.set(histRef, {
+              id: histId,
+              orderId: orderDocId,
+              ownerId: uid,
+              previousStatus: prevStatus,
+              newStatus: nextStatus,
+              title: entry.title.slice(0, 140),
+              description: entry.description.slice(0, 300),
+              timestamp: entry.timestamp.slice(0, 64),
+              actor: (entry.actor || actorName || 'System').slice(0, 100),
+              createdAt: serverTimestamp(),
+            });
+          });
+        }
       }
-    }
 
-    await batch.commit();
-    localStorage.setItem(seedKey, 'true');
-  } catch (error) {
-    handleFirestoreError(error, OperationType.WRITE, 'orders');
-  }
+      await batch.commit();
+      localStorage.setItem(seedKey, 'true');
+    } catch (error) {
+      handleFirestoreError(error, OperationType.WRITE, 'orders');
+    } finally {
+      inflightSeeds.delete(uid);
+    }
+  })();
+
+  inflightSeeds.set(uid, run);
+  return run;
 }
 
 export function subscribeToOrders(
@@ -333,9 +419,11 @@ export async function createOrderInFirestore(
   actorName: string,
   nextOrderNum: string
 ): Promise<Order> {
-  const orderDocId = toFirestoreDocId(nextOrderNum);
-  const customerDocId = `cust-${orderDocId}-${Date.now()}`;
-  const historyDocId = `hist-${orderDocId}-${Date.now()}`;
+  const uidPrefix = toUidPrefix(uid);
+  const uniqueSuffix = Date.now().toString(36);
+  const orderDocId = `${uidPrefix}-${toFirestoreDocId(nextOrderNum)}-${uniqueSuffix}`;
+  const customerDocId = `cust-${orderDocId}`;
+  const historyDocId = `hist-${orderDocId}`;
   const { date, isoDate } = formatOrderDate();
   const displayTs = formatDisplayTimestamp();
   const initialStatus: OrderStatus = payload.status || 'Pending';

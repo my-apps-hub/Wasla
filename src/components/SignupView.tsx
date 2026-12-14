@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import {
   createUserWithEmailAndPassword,
+  sendEmailVerification,
   signInWithPopup,
   updateProfile,
 } from 'firebase/auth';
@@ -121,14 +122,25 @@ export function SignupView({
       );
       await updateProfile(cred.user, { displayName: fullName.trim() });
 
-      const profile = await ensureUserProfile({
-        uid: cred.user.uid,
+      let profile = {
         name: fullName.trim(),
-        email: cred.user.email || email.trim().toLowerCase(),
         storeName: storeName.trim(),
-      });
+      };
 
-      await seedInitialOrdersToFirestore(cred.user.uid, profile.name);
+      if (cred.user.emailVerified) {
+        profile = await ensureUserProfile({
+          uid: cred.user.uid,
+          name: profile.name,
+          email: cred.user.email || email.trim().toLowerCase(),
+          storeName: profile.storeName,
+          preferCustomStore: true,
+        });
+        await seedInitialOrdersToFirestore(cred.user.uid, profile.name);
+      } else {
+        await sendEmailVerification(cred.user).catch(() => {
+          // Ignore verification email throttling
+        });
+      }
 
       onAuthSuccess({
         uid: cred.user.uid,
@@ -157,14 +169,16 @@ export function SignupView({
     try {
       const result = await signInWithPopup(auth, googleProvider);
       const user = result.user;
+      const customStore = storeName.trim();
       const derivedStore =
-        storeName.trim() ||
+        customStore ||
         (user.displayName ? `${user.displayName.split(' ')[0]}'s Store` : 'Wasla Merchant Store');
       const profile = await ensureUserProfile({
         uid: user.uid,
         name: user.displayName || 'Merchant',
         email: user.email || '',
         storeName: derivedStore,
+        preferCustomStore: Boolean(customStore),
       });
 
       await seedInitialOrdersToFirestore(user.uid, profile.name);

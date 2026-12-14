@@ -26,6 +26,8 @@ interface CreateEditOrderModalProps {
   prefillDraft?: OrderPrefillDraft | null;
   catalogProducts?: LiveProduct[];
   existingOrders?: Order[];
+  defaultShipping?: number;
+  defaultCity?: string;
   onClose: () => void;
   onSubmit: (payload: OrderFormPayload) => Promise<void> | void;
 }
@@ -88,6 +90,8 @@ export function CreateEditOrderModal({
   prefillDraft = null,
   catalogProducts = [],
   existingOrders = [],
+  defaultShipping = 30,
+  defaultCity = 'Riyadh',
   onClose,
   onSubmit,
 }: CreateEditOrderModalProps) {
@@ -100,9 +104,10 @@ export function CreateEditOrderModal({
         sku: p.sku,
         unitPrice: p.unitPrice,
         image: p.image,
+        stock: p.stock,
       }));
     }
-    return CATALOG_PRESETS;
+    return CATALOG_PRESETS.map((p) => ({ ...p, stock: 99 }));
   }, [catalogProducts]);
 
   const returningCustomers = useMemo(() => {
@@ -164,43 +169,53 @@ export function CreateEditOrderModal({
       setShippingCost(editingOrder.shipping);
       setItems(editingOrder.items.map((i) => ({ ...i })));
     } else if (prefillDraft) {
+      const firstInStock =
+        availablePresets.find((p) => p.stock > 0) || availablePresets[0];
       setCustomerName(prefillDraft.customerName || '');
-      setCustomerEmail('');
+      setCustomerEmail(prefillDraft.customerEmail || '');
       setCustomerPhone(prefillDraft.customerPhone || '+966 55 ');
-      setCity(prefillDraft.city || 'Riyadh');
+      setCity(prefillDraft.city || defaultCity || 'Riyadh');
       setShippingAddress(prefillDraft.shippingAddress || '');
       setPaymentMethod('Apple Pay');
       setPaymentStatus('Paid');
-      setStatus('Pending');
-      setShippingCost(30);
+      setStatus('Confirmed');
+      setShippingCost(defaultShipping);
       setItems([
         prefillDraft.item
           ? { ...prefillDraft.item, id: `item-${Date.now()}-1` }
           : {
               id: `item-${Date.now()}-1`,
-              ...availablePresets[0],
+              title: firstInStock.title,
+              sku: firstInStock.sku,
+              unitPrice: firstInStock.unitPrice,
+              image: firstInStock.image,
               quantity: 1,
             },
       ]);
     } else {
+      const firstInStock =
+        availablePresets.find((p) => p.stock > 0) || availablePresets[0];
       setCustomerName('');
       setCustomerEmail('');
       setCustomerPhone('+966 55 ');
-      setCity('Riyadh');
+      setCity(defaultCity || 'Riyadh');
       setShippingAddress('');
       setPaymentMethod('Apple Pay');
       setPaymentStatus('Paid');
       setStatus('Pending');
-      setShippingCost(30);
+      setShippingCost(defaultShipping);
       setItems([
         {
           id: `item-${Date.now()}-1`,
-          ...availablePresets[0],
+          title: firstInStock.title,
+          sku: firstInStock.sku,
+          unitPrice: firstInStock.unitPrice,
+          image: firstInStock.image,
           quantity: 1,
         },
       ]);
     }
-  }, [isOpen, editingOrder, prefillDraft, availablePresets]);
+  }, [isOpen, editingOrder, prefillDraft, availablePresets, defaultShipping, defaultCity]);
 
   const handleSelectExistingCustomer = (idxStr: string) => {
     setSelectedExistingKey(idxStr);
@@ -228,12 +243,15 @@ export function CreateEditOrderModal({
   const handleAddPresetItem = (presetIdx: number) => {
     if (items.length >= 20) return;
     const preset = availablePresets[presetIdx];
-    if (!preset) return;
+    if (!preset || preset.stock <= 0) return;
     setItems((prev) => [
       ...prev,
       {
         id: `item-${Date.now()}-${prev.length + 1}`,
-        ...preset,
+        title: preset.title,
+        sku: preset.sku,
+        unitPrice: preset.unitPrice,
+        image: preset.image,
         quantity: 1,
       },
     ]);
@@ -276,6 +294,32 @@ export function CreateEditOrderModal({
     if (items.length === 0 || items.some((i) => !i.title.trim() || i.quantity < 1 || i.unitPrice < 0)) {
       setErrorMsg('Every ordered product must have a title, quantity >= 1, and valid SAR price.');
       return;
+    }
+
+    // Prevent accidental sales of unavailable (out-of-stock) catalog products
+    if (!isEditing && catalogProducts.length > 0) {
+      const qtyBySku = new Map<string, number>();
+      for (const item of items) {
+        const key = item.sku.trim().toLowerCase();
+        qtyBySku.set(key, (qtyBySku.get(key) || 0) + item.quantity);
+      }
+      for (const [skuKey, reqQty] of qtyBySku.entries()) {
+        const matched = catalogProducts.find((p) => p.sku.toLowerCase() === skuKey);
+        if (matched) {
+          if (matched.stock <= 0) {
+            setErrorMsg(
+              `"${matched.title}" (${matched.sku}) is out of stock (0 available). Restock in Products & Inventory before ordering.`
+            );
+            return;
+          }
+          if (reqQty > matched.stock) {
+            setErrorMsg(
+              `Requested ${reqQty} of "${matched.title}", but only ${matched.stock} available in inventory.`
+            );
+            return;
+          }
+        }
+      }
     }
 
     setIsSaving(true);
@@ -469,17 +513,23 @@ export function CreateEditOrderModal({
                     Ordered Products ({items.length})
                   </h3>
                   <div className="flex flex-wrap items-center gap-1.5">
-                    {availablePresets.slice(0, 3).map((preset, idx) => (
-                      <button
-                        key={preset.sku}
-                        type="button"
-                        onClick={() => handleAddPresetItem(idx)}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-50/80 hover:bg-blue-50 text-[#1D63ED] text-[11px] font-semibold border border-blue-200/70 transition-colors cursor-pointer"
-                      >
-                        <Plus className="w-3 h-3" />
-                        <span className="truncate max-w-[120px]">{preset.title.split(' ').slice(0, 2).join(' ')}</span>
-                      </button>
-                    ))}
+                    {availablePresets.slice(0, 3).map((preset, idx) => {
+                      const out = preset.stock <= 0;
+                      return (
+                        <button
+                          key={preset.sku}
+                          type="button"
+                          disabled={out}
+                          onClick={() => handleAddPresetItem(idx)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-50/80 hover:bg-blue-50 text-[#1D63ED] text-[11px] font-semibold border border-blue-200/70 transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+                        >
+                          <Plus className="w-3 h-3" />
+                          <span className="truncate max-w-[120px]">
+                            {preset.title.split(' ').slice(0, 2).join(' ')} ({out ? '0' : preset.stock})
+                          </span>
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
 
@@ -489,7 +539,7 @@ export function CreateEditOrderModal({
                       key={item.id}
                       className="p-3 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center"
                     >
-                      <div className="sm:col-span-5">
+                      <div className="sm:col-span-5 space-y-1.5">
                         <input
                           type="text"
                           required
@@ -499,6 +549,15 @@ export function CreateEditOrderModal({
                           }
                           placeholder="Product name"
                           className="w-full px-2.5 py-1.5 text-xs font-medium bg-white border border-[#E2E8F0] rounded-lg focus:outline-none focus:border-[#1D63ED]"
+                        />
+                        <input
+                          type="text"
+                          value={item.variant || ''}
+                          onChange={(e) =>
+                            handleUpdateItem(idx, { variant: e.target.value })
+                          }
+                          placeholder="Variant / Size (optional)"
+                          className="w-full px-2.5 py-1 text-[11px] bg-white border border-[#E2E8F0] rounded-lg text-slate-600 focus:outline-none focus:border-[#1D63ED]"
                         />
                       </div>
                       <div className="sm:col-span-2">
@@ -620,6 +679,7 @@ export function CreateEditOrderModal({
                       className="w-full sm:w-48 px-3 py-2 text-xs font-medium bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl cursor-pointer"
                     >
                       <option value="Pending">Pending</option>
+                      <option value="Confirmed">Confirmed</option>
                       <option value="Processing">Processing</option>
                       <option value="Shipped">Shipped</option>
                     </select>

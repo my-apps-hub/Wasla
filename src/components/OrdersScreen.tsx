@@ -15,8 +15,10 @@ import {
   ArrowUpDown,
   ArrowUp,
   ArrowDown,
+  Sparkles,
 } from 'lucide-react';
 import { Order, OrderStatus } from '../types';
+import { useLanguage } from '../i18n/LanguageContext';
 import {
   FAST_EASE,
   OrderStatusBadge,
@@ -31,6 +33,7 @@ interface OrdersScreenProps {
   onSearchChange: (q: string) => void;
   onOpenOrder: (orderId: string) => void;
   onCreateOrder: () => void;
+  onOpenAIExtractor: () => void;
   onEditOrder: (order: Order) => void;
   onUpdateStatus: (orderId: string, newStatus: OrderStatus) => Promise<void> | void;
   onRequestCancelOrder: (order: Order) => void;
@@ -44,6 +47,7 @@ type SortDir = 'asc' | 'desc';
 const STATUS_TABS: StatusFilter[] = [
   'All',
   'Pending',
+  'Confirmed',
   'Processing',
   'Shipped',
   'Delivered',
@@ -59,10 +63,12 @@ export function OrdersScreen({
   onSearchChange,
   onOpenOrder,
   onCreateOrder,
+  onOpenAIExtractor,
   onEditOrder,
   onUpdateStatus,
   onRequestCancelOrder,
 }: OrdersScreenProps) {
+  const { t, statusLabel, isRTL } = useLanguage();
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('All');
   const [dateFilter, setDateFilter] = useState<DateFilter>('all');
   const [sortField, setSortField] = useState<SortField>('isoDate');
@@ -73,6 +79,7 @@ export function OrdersScreen({
     const map: Record<StatusFilter, number> = {
       All: orders.length,
       Pending: 0,
+      Confirmed: 0,
       Processing: 0,
       Shipped: 0,
       Delivered: 0,
@@ -212,14 +219,25 @@ export function OrdersScreen({
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="font-display text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
-            Orders Management
+            {t('orders.title')}
           </h1>
           <p className="text-sm text-slate-500 mt-1">
-            Create, edit, sort, filter, and manage fulfillment across {orders.length} store orders.
+            {t('orders.subtitle')} ({orders.length})
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <motion.button
+            type="button"
+            whileHover={{ scale: 1.02 }}
+            whileTap={{ scale: 0.97 }}
+            onClick={onOpenAIExtractor}
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-[#E2E8F0] hover:border-[#1D63ED]/40 hover:text-[#1D63ED] text-slate-700 text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap"
+          >
+            <Sparkles className="w-4 h-4 text-[#1D63ED]" />
+            <span>{t('orders.aiExtract')}</span>
+          </motion.button>
+
           <motion.button
             type="button"
             whileHover={{ scale: 1.02 }}
@@ -229,7 +247,7 @@ export function OrdersScreen({
             className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-[#E2E8F0] hover:bg-slate-50 text-slate-700 text-sm font-medium transition-colors cursor-pointer whitespace-nowrap disabled:opacity-50"
           >
             <Download className="w-4 h-4 text-slate-500" />
-            <span>Export CSV</span>
+            <span>{t('orders.exportCsv')}</span>
           </motion.button>
 
           <motion.button
@@ -241,7 +259,7 @@ export function OrdersScreen({
             className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#1D63ED] hover:bg-[#1552CC] text-white text-sm font-semibold shadow-sm shadow-[#1D63ED]/25 transition-colors cursor-pointer whitespace-nowrap"
           >
             <Plus className="w-4 h-4" />
-            <span>Create Order</span>
+            <span>{t('orders.createOrder')}</span>
           </motion.button>
         </div>
       </div>
@@ -308,6 +326,8 @@ export function OrdersScreen({
         <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
           {STATUS_TABS.map((tab) => {
             const isActive = statusFilter === tab;
+            const tabLabel =
+              tab === 'All' ? (isRTL ? 'الكل' : 'All') : statusLabel(tab);
             return (
               <button
                 key={tab}
@@ -324,7 +344,7 @@ export function OrdersScreen({
                     className="absolute inset-0 bg-[#1D63ED] rounded-xl shadow-xs"
                   />
                 )}
-                <span className="relative z-10">{tab}</span>
+                <span className="relative z-10">{tabLabel}</span>
                 <span
                   className={`relative z-10 font-mono text-[11px] tabular-nums ${
                     isActive ? 'text-blue-100' : 'text-slate-400'
@@ -572,11 +592,12 @@ export function OrdersScreen({
                                     }}
                                     className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
                                   >
-                                    <option value="Pending">Pending</option>
-                                    <option value="Processing">Processing</option>
-                                    <option value="Shipped">Shipped</option>
-                                    <option value="Delivered">Delivered</option>
-                                    <option value="Cancelled">Cancelled</option>
+                                    <option value="Pending">{statusLabel('Pending')}</option>
+                                    <option value="Confirmed">{statusLabel('Confirmed')}</option>
+                                    <option value="Processing">{statusLabel('Processing')}</option>
+                                    <option value="Shipped">{statusLabel('Shipped')}</option>
+                                    <option value="Delivered">{statusLabel('Delivered')}</option>
+                                    <option value="Cancelled">{statusLabel('Cancelled')}</option>
                                   </select>
                                 </div>
                               )}

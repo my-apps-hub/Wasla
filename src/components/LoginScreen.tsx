@@ -151,13 +151,19 @@ export function LoginScreen({
     try {
       const cred = await signInWithEmailAndPassword(auth, cleanEmail, loginPassword);
       const user = cred.user;
-      const profile = await ensureUserProfile({
-        uid: user.uid,
+      let profile = {
         name: user.displayName || cleanEmail.split('@')[0],
-        email: user.email || cleanEmail,
         storeName: 'Wasla Storefront',
-      });
-      await seedInitialOrdersToFirestore(user.uid, profile.name);
+      };
+      if (user.emailVerified) {
+        profile = await ensureUserProfile({
+          uid: user.uid,
+          name: profile.name,
+          email: user.email || cleanEmail,
+          storeName: profile.storeName,
+        });
+        await seedInitialOrdersToFirestore(user.uid, profile.name);
+      }
 
       onLoginSuccess({
         uid: user.uid,

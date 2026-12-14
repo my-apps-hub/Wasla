@@ -1,0 +1,110 @@
+import { CustomerRecord, Order, StoreSettings } from '../types';
+import { INITIAL_ORDERS } from './orders';
+
+const CUSTOMERS_STORAGE_KEY = 'wasla_customers_v1';
+const SETTINGS_STORAGE_KEY = 'wasla_settings_v1';
+
+export const DEFAULT_STORE_SETTINGS: StoreSettings = {
+  storeName: 'Wasla Flagship',
+  ownerName: 'George',
+  defaultCity: 'Riyadh',
+  defaultShipping: 30,
+  lowStockThreshold: 6,
+  currency: 'SAR',
+};
+
+function buildInitialCustomersFromOrders(orders: Order[]): CustomerRecord[] {
+  const seen = new Map<string, CustomerRecord>();
+  for (const order of orders) {
+    const key = order.customerPhone.replace(/\s+/g, '') || order.customerName.toLowerCase();
+    if (!seen.has(key)) {
+      seen.set(key, {
+        id: `cust-${seen.size + 101}`,
+        name: order.customerName,
+        email: order.customerEmail || '',
+        phone: order.customerPhone,
+        city: order.city,
+        shippingAddress: order.shippingAddress,
+        notes: '',
+        createdAt: order.date,
+      });
+    }
+  }
+  return Array.from(seen.values());
+}
+
+export function loadLocalCustomers(): CustomerRecord[] {
+  if (typeof window === 'undefined') {
+    return buildInitialCustomersFromOrders(INITIAL_ORDERS);
+  }
+  try {
+    const raw = window.localStorage.getItem(CUSTOMERS_STORAGE_KEY);
+    if (!raw) {
+      const seeded = buildInitialCustomersFromOrders(INITIAL_ORDERS);
+      window.localStorage.setItem(CUSTOMERS_STORAGE_KEY, JSON.stringify(seeded));
+      return seeded;
+    }
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed) && parsed.length > 0) {
+      return parsed as CustomerRecord[];
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return buildInitialCustomersFromOrders(INITIAL_ORDERS);
+}
+
+export function saveLocalCustomers(customers: CustomerRecord[]): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(CUSTOMERS_STORAGE_KEY, JSON.stringify(customers));
+  } catch {
+    // ignore quota errors
+  }
+}
+
+export function loadStoreSettings(): StoreSettings {
+  if (typeof window === 'undefined') return DEFAULT_STORE_SETTINGS;
+  try {
+    const raw = window.localStorage.getItem(SETTINGS_STORAGE_KEY);
+    if (!raw) {
+      window.localStorage.setItem(
+        SETTINGS_STORAGE_KEY,
+        JSON.stringify(DEFAULT_STORE_SETTINGS)
+      );
+      return DEFAULT_STORE_SETTINGS;
+    }
+    const parsed = JSON.parse(raw) as Partial<StoreSettings>;
+    return {
+      storeName: parsed.storeName || DEFAULT_STORE_SETTINGS.storeName,
+      ownerName: parsed.ownerName || DEFAULT_STORE_SETTINGS.ownerName,
+      defaultCity: parsed.defaultCity || DEFAULT_STORE_SETTINGS.defaultCity,
+      defaultShipping:
+        typeof parsed.defaultShipping === 'number'
+          ? parsed.defaultShipping
+          : DEFAULT_STORE_SETTINGS.defaultShipping,
+      lowStockThreshold:
+        typeof parsed.lowStockThreshold === 'number'
+          ? parsed.lowStockThreshold
+          : DEFAULT_STORE_SETTINGS.lowStockThreshold,
+      currency: 'SAR',
+    };
+  } catch {
+    return DEFAULT_STORE_SETTINGS;
+  }
+}
+
+export function saveStoreSettings(settings: StoreSettings): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(settings));
+  } catch {
+    // ignore quota errors
+  }
+}
+
+export function buildWhatsAppHref(phone: string, text: string): string {
+  const digits = phone.replace(/[^\d]/g, '');
+  const cleanPhone = digits.startsWith('05') ? `966${digits.slice(1)}` : digits;
+  return `https://wa.me/${cleanPhone}?text=${encodeURIComponent(text)}`;
+}

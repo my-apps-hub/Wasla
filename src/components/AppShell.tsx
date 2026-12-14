@@ -21,9 +21,12 @@ import {
   MessageCircle,
   PlaySquare,
   Share2,
+  Sparkles,
+  Languages,
 } from 'lucide-react';
 import { AuthUser, Order, ScreenRoute, SocialPlatform } from '../types';
 import { PLATFORM_CHANNELS } from '../data/liveShop';
+import { useLanguage } from '../i18n/LanguageContext';
 import { WaslaLogo, OrderStatusBadge, FAST_EASE, formatSAR } from './ui/SharedUI';
 
 interface AppShellProps {
@@ -37,26 +40,38 @@ interface AppShellProps {
   globalSearch: string;
   onGlobalSearchChange: (val: string) => void;
   onOpenOrder: (orderId: string) => void;
-  onDemoAction: (label: string) => void;
+  onOpenAIExtractor: () => void;
   onBackToLanding: () => void;
   onLogout: () => void;
   children: React.ReactNode;
 }
 
-type NavKey = 'dashboard' | 'live-shop' | 'orders' | 'customers' | 'products' | 'analytics';
+type NavKey =
+  | 'dashboard'
+  | 'live-shop'
+  | 'orders'
+  | 'customers'
+  | 'products'
+  | 'analytics'
+  | 'settings';
 
 const NAV_ITEMS: {
-  key: NavKey;
-  label: string;
+  key: Exclude<NavKey, 'settings'>;
+  labelKey:
+    | 'nav.dashboard'
+    | 'nav.liveShop'
+    | 'nav.orders'
+    | 'nav.customers'
+    | 'nav.products'
+    | 'nav.analytics';
   icon: React.ComponentType<{ className?: string }>;
-  inMvp: boolean;
 }[] = [
-  { key: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, inMvp: true },
-  { key: 'live-shop', label: 'Live Shop', icon: Radio, inMvp: true },
-  { key: 'orders', label: 'Orders', icon: ShoppingBag, inMvp: true },
-  { key: 'customers', label: 'Customers', icon: Users, inMvp: false },
-  { key: 'products', label: 'Products', icon: Package, inMvp: false },
-  { key: 'analytics', label: 'Analytics', icon: BarChart3, inMvp: false },
+  { key: 'dashboard', labelKey: 'nav.dashboard', icon: LayoutDashboard },
+  { key: 'live-shop', labelKey: 'nav.liveShop', icon: Radio },
+  { key: 'orders', labelKey: 'nav.orders', icon: ShoppingBag },
+  { key: 'customers', labelKey: 'nav.customers', icon: Users },
+  { key: 'products', labelKey: 'nav.products', icon: Package },
+  { key: 'analytics', labelKey: 'nav.analytics', icon: BarChart3 },
 ];
 
 const PLATFORM_ICONS: Record<SocialPlatform, React.ComponentType<{ className?: string }>> = {
@@ -77,11 +92,12 @@ export function AppShell({
   globalSearch,
   onGlobalSearchChange,
   onOpenOrder,
-  onDemoAction,
+  onOpenAIExtractor,
   onBackToLanding,
   onLogout,
   children,
 }: AppShellProps) {
+  const { lang, isRTL, toggleLang, t } = useLanguage();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
@@ -129,10 +145,6 @@ export function AppShell({
 
   const handleNavClick = (item: (typeof NAV_ITEMS)[number]) => {
     setMobileMenuOpen(false);
-    if (!item.inMvp) {
-      onDemoAction(item.label);
-      return;
-    }
     onNavigate(item.key as ScreenRoute);
   };
 
@@ -144,7 +156,7 @@ export function AppShell({
   };
 
   const renderSidebarContent = () => (
-    <div className="flex flex-col h-full bg-white border-r border-[#E2E8F0]">
+    <div className="flex flex-col h-full bg-white border-e border-[#E2E8F0]">
       {/* Brand Header */}
       <div className="h-16 px-6 flex items-center justify-between border-b border-[#E2E8F0]">
         <button
@@ -171,11 +183,11 @@ export function AppShell({
       <nav className="flex-1 px-3.5 py-5 space-y-5 overflow-y-auto" aria-label="Sidebar">
         <div className="space-y-1">
           <p className="px-3.5 pb-1.5 text-[11px] font-semibold tracking-wider uppercase text-slate-400">
-            Workspace
+            {t('nav.workspace')}
           </p>
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
-            const isActive = item.inMvp && currentNavKey === item.key;
+            const isActive = currentNavKey === item.key;
 
             return (
               <button
@@ -185,9 +197,7 @@ export function AppShell({
                 className={`relative w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors cursor-pointer whitespace-nowrap ${
                   isActive
                     ? 'text-white'
-                    : item.inMvp
-                    ? 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
-                    : 'text-slate-400 hover:text-slate-600 hover:bg-slate-50/70'
+                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
                 }`}
               >
                 {isActive && (
@@ -200,14 +210,10 @@ export function AppShell({
                 <span className="relative z-10 flex items-center gap-3">
                   <Icon
                     className={`w-[18px] h-[18px] shrink-0 ${
-                      isActive
-                        ? 'text-white'
-                        : item.inMvp
-                        ? 'text-slate-500'
-                        : 'text-slate-400'
+                      isActive ? 'text-white' : 'text-slate-500'
                     }`}
                   />
-                  <span>{item.label}</span>
+                  <span>{t(item.labelKey)}</span>
                 </span>
                 {item.key === 'live-shop' && isLiveActive && (
                   <span
@@ -220,11 +226,6 @@ export function AppShell({
                     Live
                   </span>
                 )}
-                {!item.inMvp && (
-                  <span className="relative z-10 text-[11px] font-medium text-slate-400">
-                    Demo
-                  </span>
-                )}
               </button>
             );
           })}
@@ -233,7 +234,7 @@ export function AppShell({
         {/* Social Commerce Platforms (switches channel & opens Live Shop) */}
         <div className="space-y-1 pt-2 border-t border-slate-100">
           <p className="px-3.5 pb-1.5 text-[11px] font-semibold tracking-wider uppercase text-slate-400">
-            Platforms
+            {t('nav.platforms')}
           </p>
           {PLATFORM_CHANNELS.map((ch) => {
             const Icon = PLATFORM_ICONS[ch.id];
@@ -288,22 +289,27 @@ export function AppShell({
           className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:text-[#1D63ED] hover:bg-blue-50/70 transition-colors cursor-pointer whitespace-nowrap"
         >
           <Globe className="w-[18px] h-[18px] text-[#1D63ED] shrink-0" />
-          <span>Back to Landing</span>
+          <span>{t('nav.backToLanding')}</span>
         </button>
 
         <button
           type="button"
           onClick={() => {
             setMobileMenuOpen(false);
-            onDemoAction('Settings');
+            onNavigate('settings');
           }}
-          className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-500 hover:text-slate-800 hover:bg-slate-50 transition-colors cursor-pointer whitespace-nowrap"
+          className={`relative w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors cursor-pointer whitespace-nowrap ${
+            currentNavKey === 'settings'
+              ? 'bg-[#1D63ED] text-white shadow-sm shadow-[#1D63ED]/25'
+              : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
+          }`}
         >
-          <span className="flex items-center gap-3">
-            <Settings className="w-[18px] h-[18px] text-slate-400 shrink-0" />
-            <span>Settings</span>
-          </span>
-          <span className="text-[11px] text-slate-400">Demo</span>
+          <Settings
+            className={`w-[18px] h-[18px] shrink-0 ${
+              currentNavKey === 'settings' ? 'text-white' : 'text-slate-400'
+            }`}
+          />
+          <span>{t('nav.settings')}</span>
         </button>
 
         <button
@@ -315,7 +321,7 @@ export function AppShell({
           className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:text-rose-600 hover:bg-rose-50/70 transition-colors cursor-pointer whitespace-nowrap"
         >
           <LogOut className="w-[18px] h-[18px] shrink-0" />
-          <span>Logout</span>
+          <span>{t('nav.logout')}</span>
         </button>
       </div>
     </div>
@@ -341,11 +347,11 @@ export function AppShell({
               className="fixed inset-0 bg-slate-900/40 backdrop-blur-[1px] z-40 lg:hidden"
             />
             <motion.aside
-              initial={{ x: -260 }}
+              initial={{ x: isRTL ? 260 : -260 }}
               animate={{ x: 0 }}
-              exit={{ x: -260 }}
+              exit={{ x: isRTL ? 260 : -260 }}
               transition={{ duration: 0.26, ease: FAST_EASE }}
-              className="fixed inset-y-0 left-0 w-64 z-50 lg:hidden"
+              className={`fixed inset-y-0 ${isRTL ? 'right-0' : 'left-0'} w-64 z-50 lg:hidden`}
             >
               {renderSidebarContent()}
             </motion.aside>
@@ -379,7 +385,7 @@ export function AppShell({
                   setSearchFocused(true);
                 }}
                 onKeyDown={handleSearchKeyDown}
-                placeholder="Search orders (#WSL-4082) or customer..."
+                placeholder={t('header.searchPlaceholder')}
                 className="w-full pl-10 pr-8 py-2 text-sm bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1D63ED]/20 focus:border-[#1D63ED] transition-all"
               />
               {globalSearch && (
@@ -406,7 +412,7 @@ export function AppShell({
                     {quickSearchMatches.length > 0 ? (
                       <div className="py-1.5">
                         <div className="px-3 py-1.5 text-[11px] font-medium text-slate-400">
-                          Matching Orders
+                          {isRTL ? 'الطلبات المطابقة' : 'Matching Orders'}
                         </div>
                         {quickSearchMatches.map((order) => (
                           <button
@@ -442,14 +448,14 @@ export function AppShell({
                           }}
                           className="w-full px-3 py-2 border-t border-slate-100 text-xs font-medium text-[#1D63ED] hover:bg-blue-50/50 flex items-center justify-center gap-1 cursor-pointer"
                         >
-                          <span>View all results in Orders</span>
+                          <span>{isRTL ? 'عرض جميع النتائج في الطلبات' : 'View all results in Orders'}</span>
                           <ArrowUpRight className="w-3.5 h-3.5" />
                         </button>
                       </div>
                     ) : (
                       <div className="p-4 text-center">
                         <p className="text-xs text-slate-500">
-                          No quick match for "{globalSearch}"
+                          {isRTL ? `لا توجد نتائج مطابقة لـ "${globalSearch}"` : `No quick match for "${globalSearch}"`}
                         </p>
                         <button
                           type="button"
@@ -459,7 +465,7 @@ export function AppShell({
                           }}
                           className="mt-2 text-xs font-medium text-[#1D63ED] hover:underline cursor-pointer"
                         >
-                          Open Orders filter view
+                          {isRTL ? 'فتح شاشة الطلبات' : 'Open Orders filter view'}
                         </button>
                       </div>
                     )}
@@ -470,7 +476,28 @@ export function AppShell({
           </div>
 
           {/* Right Header Controls */}
-          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+          <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+            {/* AI Smart Order Extraction Shortcut */}
+            <button
+              type="button"
+              onClick={onOpenAIExtractor}
+              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-50/90 hover:bg-blue-100/80 border border-blue-200/80 text-[#1D63ED] text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>{t('header.aiExtract')}</span>
+            </button>
+
+            {/* EN / عربي Language Toggle */}
+            <button
+              type="button"
+              onClick={toggleLang}
+              aria-label="Toggle workspace language"
+              className="inline-flex items-center gap-1.5 px-2.5 h-9 rounded-xl border border-[#E2E8F0] bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
+            >
+              <Languages className="w-3.5 h-3.5 text-[#1D63ED]" />
+              <span>{lang === 'en' ? 'عربي' : 'EN'}</span>
+            </button>
+
             {/* Help Popover */}
             <div ref={helpRef} className="relative">
               <button
@@ -493,16 +520,20 @@ export function AppShell({
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: 4, scale: 0.97 }}
                     transition={{ duration: 0.18, ease: FAST_EASE }}
-                    className="absolute right-0 mt-2 w-72 bg-white border border-[#E2E8F0] rounded-xl shadow-lg shadow-slate-900/8 p-4 z-40"
+                    className={`absolute ${isRTL ? 'left-0' : 'right-0'} mt-2 w-72 bg-white border border-[#E2E8F0] rounded-xl shadow-lg shadow-slate-900/8 p-4 z-40`}
                   >
                     <h3 className="font-display text-sm font-semibold text-slate-900">
-                      Wasla Workspace Guide
+                      {isRTL ? 'دليل مساحة عمل وصلة' : 'Wasla Workspace Guide'}
                     </h3>
                     <p className="text-xs text-slate-500 mt-1.5 leading-relaxed">
-                      Click any order row to inspect items, customer shipping details, and update fulfillment status in real time.
+                      {isRTL
+                        ? 'اضغط على أي طلب لعرض التفاصيل وتحديث الحالة ونسخ رسائل المتابعة، أو استخدم الاستخراج الذكي لتحويل رسائل العملاء إلى طلبات.'
+                        : 'Click any order row to inspect items, customer shipping details, or use AI Order Extract to parse customer DMs.'}
                     </p>
                     <div className="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between">
-                      <span className="text-xs text-slate-400">Featured Order</span>
+                      <span className="text-xs text-slate-400">
+                        {isRTL ? 'طلب مميز' : 'Featured Order'}
+                      </span>
                       <button
                         type="button"
                         onClick={() => {
@@ -511,7 +542,7 @@ export function AppShell({
                         }}
                         className="text-xs font-semibold text-[#1D63ED] hover:underline cursor-pointer font-mono"
                       >
-                        Open #WSL-4082 →
+                        #WSL-4082 →
                       </button>
                     </div>
                   </motion.div>
@@ -542,14 +573,14 @@ export function AppShell({
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: 4, scale: 0.97 }}
                     transition={{ duration: 0.18, ease: FAST_EASE }}
-                    className="absolute right-0 mt-2 w-80 bg-white border border-[#E2E8F0] rounded-xl shadow-lg shadow-slate-900/8 overflow-hidden z-40"
+                    className={`absolute ${isRTL ? 'left-0' : 'right-0'} mt-2 w-80 bg-white border border-[#E2E8F0] rounded-xl shadow-lg shadow-slate-900/8 overflow-hidden z-40`}
                   >
                     <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
                       <span className="font-display text-sm font-semibold text-slate-900">
-                        Recent Order Updates
+                        {isRTL ? 'تحديثات الطلبات الأخيرة' : 'Recent Order Updates'}
                       </span>
                       <span className="text-xs text-slate-400 tabular-nums">
-                        {orders.slice(0, 3).length} latest
+                        {orders.slice(0, 3).length} {isRTL ? 'أحدث' : 'latest'}
                       </span>
                     </div>
                     <div className="divide-y divide-slate-100">
@@ -581,7 +612,7 @@ export function AppShell({
             </div>
 
             {/* User Profile Dropdown */}
-            <div ref={profileRef} className="relative pl-1 sm:pl-2 border-l border-[#E2E8F0]">
+            <div ref={profileRef} className="relative ps-1 sm:ps-2 border-s border-[#E2E8F0]">
               <button
                 type="button"
                 onClick={() => {
@@ -608,7 +639,7 @@ export function AppShell({
                       .toUpperCase()}
                   </div>
                 )}
-                <div className="hidden sm:block text-left">
+                <div className="hidden sm:block text-start">
                   <p className="text-sm font-semibold text-slate-900 leading-tight whitespace-nowrap">
                     {currentUser.name}
                   </p>
@@ -626,7 +657,7 @@ export function AppShell({
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: 4, scale: 0.97 }}
                     transition={{ duration: 0.18, ease: FAST_EASE }}
-                    className="absolute right-0 mt-2 w-52 bg-white border border-[#E2E8F0] rounded-xl shadow-lg shadow-slate-900/8 py-1.5 z-40"
+                    className={`absolute ${isRTL ? 'left-0' : 'right-0'} mt-2 w-52 bg-white border border-[#E2E8F0] rounded-xl shadow-lg shadow-slate-900/8 py-1.5 z-40`}
                   >
                     <div className="px-3.5 py-2 border-b border-slate-100">
                       <p className="text-xs font-semibold text-slate-900">{currentUser.name}</p>
@@ -636,12 +667,12 @@ export function AppShell({
                       type="button"
                       onClick={() => {
                         setProfileMenuOpen(false);
-                        onDemoAction('Account Settings');
+                        onNavigate('settings');
                       }}
-                      className="w-full px-3.5 py-2 text-left text-sm text-slate-600 hover:bg-slate-50 hover:text-slate-900 flex items-center gap-2.5 transition-colors cursor-pointer"
+                      className="w-full px-3.5 py-2 text-start text-sm text-slate-600 hover:bg-slate-50 hover:text-slate-900 flex items-center gap-2.5 transition-colors cursor-pointer"
                     >
                       <Settings className="w-4 h-4 text-slate-400" />
-                      <span>Preferences</span>
+                      <span>{t('nav.settings')}</span>
                     </button>
                     <button
                       type="button"
@@ -649,10 +680,10 @@ export function AppShell({
                         setProfileMenuOpen(false);
                         onLogout();
                       }}
-                      className="w-full px-3.5 py-2 text-left text-sm text-rose-600 hover:bg-rose-50/70 flex items-center gap-2.5 transition-colors cursor-pointer"
+                      className="w-full px-3.5 py-2 text-start text-sm text-rose-600 hover:bg-rose-50/70 flex items-center gap-2.5 transition-colors cursor-pointer"
                     >
                       <LogOut className="w-4 h-4" />
-                      <span>Logout</span>
+                      <span>{t('nav.logout')}</span>
                     </button>
                   </motion.div>
                 )}

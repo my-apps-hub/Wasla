@@ -1,15 +1,52 @@
-export type OrderStatus = 'Pending' | 'Processing' | 'Shipped' | 'Delivered' | 'Cancelled';
+export type OrderStatus =
+  | 'Pending'
+  | 'Confirmed'
+  | 'Processing'
+  | 'Shipped'
+  | 'Delivered'
+  | 'Cancelled';
 
 export type PaymentStatus = 'Paid' | 'Pending' | 'Refunded';
 
-export type ScreenRoute = 'dashboard' | 'live-shop' | 'orders' | 'order-details';
+export type ScreenRoute =
+  | 'dashboard'
+  | 'live-shop'
+  | 'orders'
+  | 'order-details'
+  | 'customers'
+  | 'products'
+  | 'analytics'
+  | 'settings';
 
 export type SocialPlatform = 'TikTok' | 'Instagram' | 'WhatsApp' | 'Facebook';
+
+export type AppLanguage = 'en' | 'ar';
+
+export interface CustomerRecord {
+  id: string;
+  name: string;
+  email: string;
+  phone: string;
+  city: string;
+  shippingAddress: string;
+  notes?: string;
+  createdAt: string;
+}
+
+export interface StoreSettings {
+  storeName: string;
+  ownerName: string;
+  defaultCity: string;
+  defaultShipping: number;
+  lowStockThreshold: number;
+  currency: 'SAR';
+}
 
 export interface LiveProduct {
   id: string;
   title: string;
   sku: string;
+  category?: string;
   image: string;
   stock: number;
   maxStock: number;
@@ -48,6 +85,7 @@ export interface LiveShopState {
 export interface OrderPrefillDraft {
   customerName?: string;
   customerPhone?: string;
+  customerEmail?: string;
   city?: string;
   shippingAddress?: string;
   item?: OrderItem;
@@ -58,6 +96,7 @@ export interface OrderItem {
   id: string;
   title: string;
   sku: string;
+  variant?: string;
   quantity: number;
   unitPrice: number;
   image: string;
@@ -93,6 +132,7 @@ export interface Order {
   paymentMethod: string;
   paymentStatus: PaymentStatus;
   status: OrderStatus;
+  stockDeducted?: boolean;
   activityLog: ActivityLogEntry[];
 }
 

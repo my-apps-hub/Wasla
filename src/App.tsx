@@ -11,17 +11,26 @@ import { auth, isFirebaseConfigured } from './lib/firebase';
 import {
   ActivityLogEntry,
   AuthUser,
+  CustomerRecord,
   LiveComment,
   LiveProduct,
   LiveShopState,
   Order,
   OrderFormPayload,
+  OrderItem,
   OrderPrefillDraft,
   OrderStatus,
   ScreenRoute,
   SocialPlatform,
+  StoreSettings,
   ToastMessage,
 } from './types';
+import {
+  loadLocalCustomers,
+  saveLocalCustomers,
+  loadStoreSettings,
+  saveStoreSettings,
+} from './data/storeData';
 import {
   loadLocalOrders,
   saveLocalOrders,
@@ -42,11 +51,36 @@ import { DashboardScreen } from './components/DashboardScreen';
 import { LiveShopScreen } from './components/LiveShopScreen';
 import { OrdersScreen } from './components/OrdersScreen';
 import { OrderDetailsScreen } from './components/OrderDetailsScreen';
+import { CustomersScreen } from './components/CustomersScreen';
+import { ProductsScreen } from './components/ProductsScreen';
+import { AnalyticsScreen } from './components/AnalyticsScreen';
+import { SettingsScreen } from './components/SettingsScreen';
 import { CreateEditOrderModal } from './components/CreateEditOrderModal';
+import { AIOrderExtractorModal } from './components/AIOrderExtractorModal';
 import { ConfirmCancelDialog } from './components/ConfirmCancelDialog';
 import { ToastContainer } from './components/ui/SharedUI';
 
 type AppViewMode = 'landing' | 'login' | 'signup' | 'workspace';
+
+const DEDUCTED_ORDERS_KEY = 'wasla_deducted_orders_v1';
+
+function loadDeductedOrderIds(): string[] {
+  try {
+    const raw = localStorage.getItem(DEDUCTED_ORDERS_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveDeductedOrderIds(ids: string[]): void {
+  try {
+    localStorage.setItem(DEDUCTED_ORDERS_KEY, JSON.stringify(ids));
+  } catch {
+    // ignore storage errors
+  }
+}
 
 const SINGLE_DEMO_USER: AuthUser = {
   ...DEMO_GEORGE,
@@ -56,6 +90,7 @@ const SINGLE_DEMO_USER: AuthUser = {
 
 const STATUS_DESCRIPTIONS: Record<OrderStatus, string> = {
   Pending: 'Order status moved back to Pending queue.',
+  Confirmed: 'Order confirmed by seller and inventory stock reserved.',
   Processing: 'Warehouse team assigned for picking and packaging.',
   Shipped: 'Package handed over to express courier with tracking active.',
   Delivered: 'Delivery confirmed and signed by recipient.',
@@ -83,18 +118,27 @@ export default function App() {
   const [orders, setOrders] = useState<Order[]>(() => loadLocalOrders());
   const [ordersLoading, setOrdersLoading] = useState(false);
   const [liveState, setLiveState] = useState<LiveShopState>(() => loadLiveShopState());
+  const [customers, setCustomers] = useState<CustomerRecord[]>(() => loadLocalCustomers());
+  const [settings, setSettings] = useState<StoreSettings>(() => loadStoreSettings());
+  const [deductedOrderIds, setDeductedOrderIds] = useState<string[]>(() =>
+    loadDeductedOrderIds()
+  );
   const [selectedOrderId, setSelectedOrderId] = useState<string>('#WSL-4082');
   const [searchQuery, setSearchQuery] = useState('');
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
 
   // CRUD Modal & Dialog state
   const [orderModalOpen, setOrderModalOpen] = useState(false);
+  const [aiExtractorOpen, setAiExtractorOpen] = useState(false);
   const [editingOrder, setEditingOrder] = useState<Order | null>(null);
   const [prefillDraft, setPrefillDraft] = useState<OrderPrefillDraft | null>(null);
   const [cancelTargetOrder, setCancelTargetOrder] = useState<Order | null>(null);
 
   const isFirebaseMode = Boolean(
-    isFirebaseConfigured && !currentUser.isDemo && currentUser.uid
+    isFirebaseConfigured &&
+      !currentUser.isDemo &&
+      currentUser.uid &&
+      currentUser.emailVerified
   );
 
   // Sync Firebase Auth state if a real merchant session is active
@@ -103,6 +147,20 @@ export default function App() {
     const unsub = onAuthStateChanged(auth, async (fbUser) => {
       if (fbUser) {
         try {
+          await fbUser.getIdToken();
+          if (!fbUser.emailVerified) {
+            setCurrentUser({
+              uid: fbUser.uid,
+              name: fbUser.displayName || fbUser.email?.split('@')[0] || 'Merchant',
+              email: fbUser.email || '',
+              role: 'Merchant Owner',
+              storeName: 'Wasla Storefront',
+              avatar: fbUser.photoURL || undefined,
+              isDemo: false,
+              emailVerified: false,
+            });
+            return;
+          }
           const profile = await ensureUserProfile({
             uid: fbUser.uid,
             name: fbUser.displayName || fbUser.email?.split('@')[0] || 'Merchant',
@@ -219,8 +277,70 @@ export default function App() {
     [pushToast]
   );
 
+  const adjustInventoryForItems = useCallback(
+    (items: OrderItem[], direction: 'deduct' | 'restore', orderId: string) => {
+      updateLiveState((prev) => ({
+        ...prev,
+        products: prev.products.map((prod) => {
+          const qty = items
+            .filter((i) => i.sku.toLowerCase() === prod.sku.toLowerCase())
+            .reduce((sum, i) => sum + i.quantity, 0);
+          if (qty <= 0) return prod;
+          const nextStock =
+            direction === 'deduct'
+              ? Math.max(0, prod.stock - qty)
+              : prod.stock + qty;
+          return {
+            ...prod,
+            stock: nextStock,
+            maxStock: Math.max(prod.maxStock, nextStock),
+          };
+        }),
+      }));
+      setDeductedOrderIds((prev) => {
+        const next =
+          direction === 'deduct'
+            ? Array.from(new Set([...prev, orderId]))
+            : prev.filter((id) => id !== orderId);
+        saveDeductedOrderIds(next);
+        return next;
+      });
+    },
+    [updateLiveState]
+  );
+
+  const syncCustomerFromOrder = useCallback((payload: OrderFormPayload) => {
+    const cleanPhone = payload.customerPhone.replace(/\s+/g, '');
+    setCustomers((prev) => {
+      const exists = prev.some(
+        (c) =>
+          (cleanPhone && c.phone.replace(/\s+/g, '') === cleanPhone) ||
+          c.name.toLowerCase() === payload.customerName.trim().toLowerCase()
+      );
+      if (exists) return prev;
+      const created: CustomerRecord = {
+        id: `cust-${Date.now()}`,
+        name: payload.customerName.trim(),
+        email: payload.customerEmail.trim(),
+        phone: payload.customerPhone.trim(),
+        city: payload.city.trim() || 'Riyadh',
+        shippingAddress: payload.shippingAddress.trim(),
+        notes: '',
+        createdAt: formatOrderDate().date,
+      };
+      const next = [created, ...prev];
+      saveLocalCustomers(next);
+      return next;
+    });
+  }, []);
+
   const syncLiveCatalogAfterOrder = useCallback(
-    (payload: OrderFormPayload, createdOrderNum: string, sourceCommentId?: string) => {
+    (
+      payload: OrderFormPayload,
+      createdOrderNum: string,
+      shouldDeductStock: boolean,
+      sourceCommentId?: string
+    ) => {
       updateLiveState((prev) => {
         const nextProducts = prev.products.map((prod) => {
           const matchedQty = payload.items
@@ -229,7 +349,9 @@ export default function App() {
           if (matchedQty <= 0) return prod;
           return {
             ...prod,
-            stock: Math.max(0, prod.stock - matchedQty),
+            stock: shouldDeductStock
+              ? Math.max(0, prod.stock - matchedQty)
+              : prod.stock,
             lastOrderLabel: 'Just now',
             lastPaidLabel:
               payload.paymentStatus === 'Paid' ? 'Just now' : prod.lastPaidLabel,
@@ -250,6 +372,14 @@ export default function App() {
           comments: nextComments,
         };
       });
+
+      if (shouldDeductStock) {
+        setDeductedOrderIds((prev) => {
+          const next = Array.from(new Set([...prev, createdOrderNum]));
+          saveDeductedOrderIds(next);
+          return next;
+        });
+      }
     },
     [updateLiveState]
   );
@@ -349,6 +479,12 @@ export default function App() {
           };
         }
 
+        const shouldDeductStock =
+          newOrder.status === 'Confirmed' ||
+          newOrder.status === 'Processing' ||
+          newOrder.status === 'Shipped' ||
+          newOrder.status === 'Delivered';
+
         setOrders((prev) => {
           const next = [newOrder, ...prev.filter((o) => o.id !== newOrder.id)];
           if (!isFirebaseMode) saveLocalOrders(next);
@@ -356,9 +492,11 @@ export default function App() {
         });
         setSelectedOrderId(newOrder.id);
 
+        syncCustomerFromOrder(payload);
         syncLiveCatalogAfterOrder(
           payload,
           nextOrderNum,
+          shouldDeductStock,
           prefillDraft?.sourceCommentId
         );
 
@@ -377,6 +515,7 @@ export default function App() {
       orders,
       prefillDraft?.sourceCommentId,
       pushToast,
+      syncCustomerFromOrder,
       syncLiveCatalogAfterOrder,
     ]
   );
@@ -412,6 +551,18 @@ export default function App() {
         });
       }
 
+      // Auto-decrease stock when order is confirmed (or moved beyond Pending) for the first time
+      const isConfirmedOrBeyond =
+        newStatus === 'Confirmed' ||
+        newStatus === 'Processing' ||
+        newStatus === 'Shipped' ||
+        newStatus === 'Delivered';
+      if (isConfirmedOrBeyond && !deductedOrderIds.includes(orderId)) {
+        adjustInventoryForItems(target.items, 'deduct', orderId);
+      } else if (newStatus === 'Cancelled' && deductedOrderIds.includes(orderId)) {
+        adjustInventoryForItems(target.items, 'restore', orderId);
+      }
+
       setOrders((prev) => {
         const next = prev.map((order) => {
           if (order.id !== orderId) return order;
@@ -443,11 +594,65 @@ export default function App() {
 
       pushToast({
         title: `Order ${orderId} updated to ${newStatus}`,
-        description: `Timeline & dashboard metrics synced at ${timestamp}.`,
+        description: `Timeline, inventory & dashboard metrics synced at ${timestamp}.`,
         variant: 'success',
       });
     },
-    [currentUser.name, currentUser.uid, isFirebaseMode, orders, pushToast]
+    [
+      adjustInventoryForItems,
+      currentUser.name,
+      currentUser.uid,
+      deductedOrderIds,
+      isFirebaseMode,
+      orders,
+      pushToast,
+    ]
+  );
+
+  const handleSaveCustomer = useCallback(
+    (customer: CustomerRecord, isNew: boolean) => {
+      setCustomers((prev) => {
+        const next = isNew
+          ? [customer, ...prev]
+          : prev.map((c) => (c.id === customer.id ? customer : c));
+        saveLocalCustomers(next);
+        return next;
+      });
+      pushToast({
+        title: isNew ? `Customer ${customer.name} added` : `Customer ${customer.name} updated`,
+        description: `${customer.city} · ${customer.phone}`,
+        variant: 'success',
+      });
+    },
+    [pushToast]
+  );
+
+  const handleUpdateProduct = useCallback(
+    (updated: LiveProduct) => {
+      updateLiveState((prev) => ({
+        ...prev,
+        products: prev.products.map((p) => (p.id === updated.id ? updated : p)),
+      }));
+      pushToast({
+        title: `${updated.title} updated`,
+        description: `Stock: ${updated.stock} · SAR ${updated.unitPrice}`,
+        variant: 'success',
+      });
+    },
+    [pushToast, updateLiveState]
+  );
+
+  const handleSaveSettings = useCallback(
+    (next: StoreSettings) => {
+      setSettings(next);
+      saveStoreSettings(next);
+      pushToast({
+        title: 'Store settings saved',
+        description: `${next.storeName} · Default shipping SAR ${next.defaultShipping}`,
+        variant: 'success',
+      });
+    },
+    [pushToast]
   );
 
   const handleConfirmCancelOrder = useCallback(
@@ -645,7 +850,7 @@ export default function App() {
             globalSearch={searchQuery}
             onGlobalSearchChange={setSearchQuery}
             onOpenOrder={handleOpenOrder}
-            onDemoAction={handleDemoAction}
+            onOpenAIExtractor={() => setAiExtractorOpen(true)}
             onBackToLanding={handleBackToLanding}
             onLogout={handleLogout}
           >
@@ -654,12 +859,13 @@ export default function App() {
                 <DashboardScreen
                   key="screen-dashboard"
                   userName={currentUser.name}
-                  storeName={currentUser.storeName}
+                  storeName={settings.storeName || currentUser.storeName}
                   orders={orders}
                   isLoading={ordersLoading}
                   onViewAllOrders={() => setActiveScreen('orders')}
                   onOpenOrder={handleOpenOrder}
                   onCreateOrder={handleOpenCreateModal}
+                  onOpenAIExtractor={() => setAiExtractorOpen(true)}
                 />
               )}
 
@@ -691,6 +897,7 @@ export default function App() {
                   onSearchChange={setSearchQuery}
                   onOpenOrder={handleOpenOrder}
                   onCreateOrder={handleOpenCreateModal}
+                  onOpenAIExtractor={() => setAiExtractorOpen(true)}
                   onEditOrder={handleOpenEditModal}
                   onUpdateStatus={handleUpdateOrderStatus}
                   onRequestCancelOrder={(order) => setCancelTargetOrder(order)}
@@ -708,6 +915,44 @@ export default function App() {
                   onRequestCancelOrder={(order) => setCancelTargetOrder(order)}
                 />
               )}
+
+              {activeScreen === 'customers' && (
+                <CustomersScreen
+                  key="screen-customers"
+                  customers={customers}
+                  orders={orders}
+                  onSaveCustomer={handleSaveCustomer}
+                  onOpenOrder={handleOpenOrder}
+                  onCreateOrderForCustomer={handleCreateOrderFromDraft}
+                />
+              )}
+
+              {activeScreen === 'products' && (
+                <ProductsScreen
+                  key="screen-products"
+                  products={liveState.products}
+                  orders={orders}
+                  lowStockThreshold={settings.lowStockThreshold}
+                  onAddProduct={handleAddProduct}
+                  onUpdateProduct={handleUpdateProduct}
+                  onCreateOrderForProduct={handleCreateOrderFromDraft}
+                />
+              )}
+
+              {activeScreen === 'analytics' && (
+                <AnalyticsScreen
+                  key="screen-analytics"
+                  orders={orders}
+                />
+              )}
+
+              {activeScreen === 'settings' && (
+                <SettingsScreen
+                  key="screen-settings"
+                  settings={settings}
+                  onSaveSettings={handleSaveSettings}
+                />
+              )}
             </AnimatePresence>
           </AppShell>
         )}
@@ -719,12 +964,22 @@ export default function App() {
         prefillDraft={prefillDraft}
         catalogProducts={liveState.products}
         existingOrders={orders}
+        defaultShipping={settings.defaultShipping}
+        defaultCity={settings.defaultCity}
         onClose={() => {
           setOrderModalOpen(false);
           setEditingOrder(null);
           setPrefillDraft(null);
         }}
         onSubmit={handleSubmitOrderModal}
+      />
+
+      <AIOrderExtractorModal
+        isOpen={aiExtractorOpen}
+        catalogProducts={liveState.products}
+        defaultCity={settings.defaultCity}
+        onClose={() => setAiExtractorOpen(false)}
+        onConfirmDraft={handleCreateOrderFromDraft}
       />
 
       <ConfirmCancelDialog

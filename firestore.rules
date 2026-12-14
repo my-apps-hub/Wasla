@@ -64,7 +64,7 @@ service cloud.firestore {
     }
 
     function isValidOrderStatus(status) {
-      return status in ['Pending', 'Processing', 'Shipped', 'Delivered', 'Cancelled'];
+      return status in ['Pending', 'Confirmed', 'Processing', 'Shipped', 'Delivered', 'Cancelled'];
     }
 
     function isValidPaymentStatus(status) {

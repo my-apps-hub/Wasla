@@ -21,9 +21,13 @@ import {
   Check,
   MessageSquare,
   AlertCircle,
+  BadgeCheck,
+  ExternalLink,
 } from 'lucide-react';
 import { ActivityLogEntry, Order, OrderStatus } from '../types';
 import { subscribeToOrderHistory } from '../lib/orderService';
+import { buildWhatsAppHref } from '../data/storeData';
+import { useLanguage } from '../i18n/LanguageContext';
 import {
   FAST_EASE,
   OrderStatusBadge,
@@ -48,6 +52,12 @@ const PROGRESS_STEPS: {
 }[] = [
   { status: 'Pending', label: 'Pending', caption: 'Order received', icon: Clock },
   {
+    status: 'Confirmed',
+    label: 'Confirmed',
+    caption: 'Stock reserved',
+    icon: BadgeCheck,
+  },
+  {
     status: 'Processing',
     label: 'Processing',
     caption: 'Packing items',
@@ -64,6 +74,7 @@ const PROGRESS_STEPS: {
 
 const NON_CANCELLED_STATUSES: OrderStatus[] = [
   'Pending',
+  'Confirmed',
   'Processing',
   'Shipped',
   'Delivered',
@@ -99,10 +110,17 @@ export function OrderDetailsScreen({
   onEditOrder,
   onRequestCancelOrder,
 }: OrderDetailsScreenProps) {
+  const { lang, statusLabel, isRTL } = useLanguage();
   const [pulseKey, setPulseKey] = useState(0);
   const [firestoreHistory, setFirestoreHistory] = useState<ActivityLogEntry[]>([]);
-  const [msgLang, setMsgLang] = useState<'en' | 'ar'>('en');
+  const [msgLang, setMsgLang] = useState<'en' | 'ar'>(lang);
+  const [msgTemplate, setMsgTemplate] = useState<'confirm' | 'shipping' | 'followup'>('confirm');
   const [copiedMsg, setCopiedMsg] = useState(false);
+  const [copiedInfo, setCopiedInfo] = useState(false);
+
+  useEffect(() => {
+    setMsgLang(lang);
+  }, [lang]);
 
   useEffect(() => {
     if (!isFirebaseMode || !order.docId) {
@@ -133,6 +151,8 @@ export function OrderDetailsScreen({
 
   const nextStepStatus: OrderStatus | null =
     order.status === 'Pending'
+      ? 'Confirmed'
+      : order.status === 'Confirmed'
       ? 'Processing'
       : order.status === 'Processing'
       ? 'Shipped'
@@ -155,19 +175,43 @@ export function OrderDetailsScreen({
   };
 
   const isDelayedOrder = (() => {
-    if (order.status !== 'Pending' && order.status !== 'Processing') return false;
+    if (
+      order.status !== 'Pending' &&
+      order.status !== 'Confirmed' &&
+      order.status !== 'Processing'
+    ) {
+      return false;
+    }
     const orderMs = new Date(`${order.isoDate}T00:00:00Z`).getTime();
     const nowMs = Date.now();
     return Number.isFinite(orderMs) && (nowMs - orderMs) / (1000 * 60 * 60 * 24) >= 3;
   })();
 
-  const followUpMessage = (() => {
+  const activeCommMessage = (() => {
     const firstName = order.customerName.split(' ')[0] || order.customerName;
     const amount = formatSAR(order.total);
+    const itemSummary = order.items
+      .map((i) => `${i.quantity}x ${i.title}${i.variant ? ` (${i.variant})` : ''}`)
+      .join(', ');
+
+    if (msgTemplate === 'confirm') {
+      return msgLang === 'ar'
+        ? `أهلاً ${firstName}، تم تأكيد طلبك رقم ${order.id} (${itemSummary}) بقيمة إجمالية ${amount}. عنوان التوصيل: ${order.shippingAddress}، ${order.city}. شكراً لتسوقك من وصلة!`
+        : `Hi ${firstName}, your order ${order.id} (${itemSummary}) totaling ${amount} is confirmed! Delivery to: ${order.shippingAddress}, ${order.city}. Thank you for shopping with us!`;
+    }
+
+    if (msgTemplate === 'shipping') {
+      return msgLang === 'ar'
+        ? `أهلاً ${firstName}، تم شحن طلبك رقم ${order.id} إلى ${order.city} وهو في طريقه إليك الآن. الإجمالي: ${amount} (${order.paymentStatus}).`
+        : `Hi ${firstName}, shipping update for order ${order.id}: your package is on the way to ${order.city}. Total: ${amount} (${order.paymentStatus}).`;
+    }
+
     if (msgLang === 'ar') {
       switch (order.status) {
         case 'Pending':
-          return `أهلاً ${firstName}، تم استلام طلبك رقم ${order.id} بقيمة ${amount} بنجاح وجاري مراجعته وتجهيزه للشحن إلى ${order.city}. شكرًا لتسوقك معنا!`;
+          return `أهلاً ${firstName}، استلمنا طلبك رقم ${order.id} بقيمة ${amount} ونرجو تأكيد بيانات التوصيل إلى ${order.city} للبدء بالتجهيز.`;
+        case 'Confirmed':
+          return `أهلاً ${firstName}، تم تأكيد طلبك رقم ${order.id} (${amount}) وحجز المنتجات في المخزون تمهيداً للتغليف.`;
         case 'Processing':
           return `أهلاً ${firstName}، طلبك رقم ${order.id} (${amount}) قيد التجهيز والتغليف الآن وسيتم تسليمه لشركة الشحن قريبًا.`;
         case 'Shipped':
@@ -180,7 +224,9 @@ export function OrderDetailsScreen({
     }
     switch (order.status) {
       case 'Pending':
-        return `Hi ${firstName}, we received your order ${order.id} (${amount}) and queued it for confirmation & dispatch to ${order.city}. Thank you for shopping with us!`;
+        return `Hi ${firstName}, we received your order ${order.id} (${amount}) and queued it for confirmation & dispatch to ${order.city}. Please reply to confirm delivery details.`;
+      case 'Confirmed':
+        return `Hi ${firstName}, your order ${order.id} (${amount}) is confirmed and inventory has been reserved for packing.`;
       case 'Processing':
         return `Hi ${firstName}, your order ${order.id} (${amount}) is now being packed and prepared for courier handoff.`;
       case 'Shipped':
@@ -194,11 +240,36 @@ export function OrderDetailsScreen({
 
   const handleCopyFollowUp = async () => {
     try {
-      await navigator.clipboard.writeText(followUpMessage);
+      await navigator.clipboard.writeText(activeCommMessage);
       setCopiedMsg(true);
       setTimeout(() => setCopiedMsg(false), 2000);
     } catch {
       // Fallback ignored if clipboard blocked
+    }
+  };
+
+  const handleCopyFullOrderInfo = async () => {
+    const lines = [
+      `Order: ${order.id} (${order.status})`,
+      `Customer: ${order.customerName}`,
+      `Phone: ${order.customerPhone}`,
+      `City: ${order.city}`,
+      `Address: ${order.shippingAddress}`,
+      `Items:`,
+      ...order.items.map(
+        (i) =>
+          `- ${i.quantity}x ${i.title}${i.variant ? ` [${i.variant}]` : ''} (${formatSAR(
+            i.unitPrice * i.quantity
+          )})`
+      ),
+      `Total: ${formatSAR(order.total)} (${order.paymentMethod} · ${order.paymentStatus})`,
+    ];
+    try {
+      await navigator.clipboard.writeText(lines.join('\n'));
+      setCopiedInfo(true);
+      setTimeout(() => setCopiedInfo(false), 2000);
+    } catch {
+      // Ignore clipboard failure
     }
   };
 
@@ -383,7 +454,7 @@ export function OrderDetailsScreen({
                   />
                 </div>
 
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 relative z-10">
+                <div className="grid grid-cols-2 sm:grid-cols-5 gap-4 relative z-10">
                   {PROGRESS_STEPS.map((step, idx) => {
                     const Icon = step.icon;
                     const isCompleted = idx < currentStepIndex;
@@ -396,7 +467,7 @@ export function OrderDetailsScreen({
                         type="button"
                         disabled={isTerminal}
                         onClick={() => handleStatusChange(step.status)}
-                        className={`flex flex-col items-start sm:items-center text-left sm:text-center group focus:outline-none ${
+                        className={`flex flex-col items-start sm:items-center text-start sm:text-center group focus:outline-none ${
                           isTerminal ? 'cursor-default' : 'cursor-pointer'
                         }`}
                       >
@@ -422,7 +493,7 @@ export function OrderDetailsScreen({
                                 : 'text-slate-400 group-hover:text-slate-600'
                             }`}
                           >
-                            {step.label}
+                            {statusLabel(step.status)}
                           </p>
                           <p className="text-[11px] text-slate-400 mt-0.5">
                             {step.caption}
@@ -468,6 +539,14 @@ export function OrderDetailsScreen({
                         </p>
                         <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 mt-1">
                           <span className="font-mono text-slate-400">{item.sku}</span>
+                          {item.variant && (
+                            <>
+                              <span aria-hidden="true">·</span>
+                              <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 font-medium">
+                                {item.variant}
+                              </span>
+                            </>
+                          )}
                           <span aria-hidden="true">·</span>
                           <span className="tabular-nums">
                             {formatSAR(item.unitPrice)} × {item.quantity}
@@ -652,13 +731,13 @@ export function OrderDetailsScreen({
             </div>
           </div>
 
-          {/* Seller Follow-Up Message Generator */}
+          {/* Customer Communication & WhatsApp Tools */}
           <div className="bg-white border border-[#E2E8F0] rounded-2xl p-5 sm:p-6 space-y-3.5 no-print">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <MessageSquare className="w-4 h-4 text-[#1D63ED]" />
                 <h2 className="font-display text-sm font-semibold text-slate-900">
-                  Follow-Up Message
+                  {isRTL ? 'تواصل سريع مع العميل' : 'Customer Communication'}
                 </h2>
               </div>
               <div className="inline-flex items-center p-0.5 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] text-[11px] font-semibold">
@@ -683,30 +762,82 @@ export function OrderDetailsScreen({
               </div>
             </div>
 
+            {/* Template Selector Tabs */}
+            <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0]">
+              {[
+                { id: 'confirm', label: isRTL ? 'تأكيد' : 'Confirm' },
+                { id: 'shipping', label: isRTL ? 'شحن' : 'Shipping' },
+                { id: 'followup', label: isRTL ? 'متابعة' : 'Follow-Up' },
+              ].map((tpl) => (
+                <button
+                  key={tpl.id}
+                  type="button"
+                  onClick={() => setMsgTemplate(tpl.id as 'confirm' | 'shipping' | 'followup')}
+                  className={`py-1.5 px-2 rounded-lg text-[11px] font-semibold cursor-pointer transition-colors ${
+                    msgTemplate === tpl.id
+                      ? 'bg-[#1D63ED] text-white'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  {tpl.label}
+                </button>
+              ))}
+            </div>
+
             <div
               dir={msgLang === 'ar' ? 'rtl' : 'ltr'}
               className="p-3.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-xs text-slate-700 leading-relaxed"
             >
-              {followUpMessage}
+              {activeCommMessage}
             </div>
 
-            <button
-              type="button"
-              onClick={handleCopyFollowUp}
-              className="w-full py-2 px-3.5 rounded-xl border border-[#E2E8F0] bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={handleCopyFollowUp}
+                className="py-2 px-3 rounded-xl border border-[#E2E8F0] bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+              >
+                {copiedMsg ? (
+                  <>
+                    <Check className="w-3.5 h-3.5 text-emerald-600" />
+                    <span className="text-emerald-700">{isRTL ? 'تم النسخ' : 'Copied'}</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy className="w-3.5 h-3.5 text-slate-500" />
+                    <span>{isRTL ? 'نسخ الرسالة' : 'Copy Message'}</span>
+                  </>
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={handleCopyFullOrderInfo}
+                className="py-2 px-3 rounded-xl border border-[#E2E8F0] bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+              >
+                {copiedInfo ? (
+                  <>
+                    <Check className="w-3.5 h-3.5 text-emerald-600" />
+                    <span className="text-emerald-700">{isRTL ? 'تم النسخ' : 'Copied'}</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy className="w-3.5 h-3.5 text-slate-500" />
+                    <span>{isRTL ? 'نسخ بيانات الطلب' : 'Copy Order Info'}</span>
+                  </>
+                )}
+              </button>
+            </div>
+
+            <a
+              href={buildWhatsAppHref(order.customerPhone, activeCommMessage)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="w-full py-2.5 px-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
             >
-              {copiedMsg ? (
-                <>
-                  <Check className="w-3.5 h-3.5 text-emerald-600" />
-                  <span className="text-emerald-700">Copied to clipboard</span>
-                </>
-              ) : (
-                <>
-                  <Copy className="w-3.5 h-3.5 text-slate-500" />
-                  <span>Copy {order.status} Message</span>
-                </>
-              )}
-            </button>
+              <span>{isRTL ? 'فتح محادثة واتساب مع العميل' : 'Open WhatsApp Conversation'}</span>
+              <ExternalLink className="w-3.5 h-3.5" />
+            </a>
           </div>
         </div>
       </div>
