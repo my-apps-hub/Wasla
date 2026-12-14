@@ -38,6 +38,9 @@
         "onboardingCompleted": {
           "type": "boolean"
         },
+        "email2faEnabled": {
+          "type": "boolean"
+        },
         "createdAt": {
           "type": "string",
           "format": "date-time"

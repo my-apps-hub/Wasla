@@ -167,6 +167,8 @@ export interface AuthUser {
   storeName: string;
   phone?: string;
   needsOnboarding?: boolean;
+  hasPassword?: boolean;
+  email2faEnabled?: boolean;
   avatar?: string;
   isDemo?: boolean;
   emailVerified?: boolean;

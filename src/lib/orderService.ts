@@ -31,6 +31,7 @@ export interface UserProfileResult {
   storeName: string;
   phone: string;
   onboardingCompleted: boolean;
+  email2faEnabled: boolean;
 }
 
 const inflightUserProfiles = new Map<string, Promise<UserProfileResult>>();
@@ -220,6 +221,7 @@ export async function ensureUserProfile(params: {
             typeof params.onboardingCompleted === 'boolean'
               ? params.onboardingCompleted
               : result.onboardingCompleted,
+          email2faEnabled: result.email2faEnabled,
         };
       } catch (error) {
         handleFirestoreError(error, OperationType.UPDATE, path);
@@ -256,6 +258,7 @@ export async function ensureUserProfile(params: {
           storeName: safeStore,
           phone: safePhone,
           onboardingCompleted: completed,
+          email2faEnabled: false,
         };
       }
       const data = snap.data();
@@ -267,6 +270,7 @@ export async function ensureUserProfile(params: {
         typeof data?.phone === 'string' ? data.phone : '';
       const existingCompleted =
         data?.onboardingCompleted === true && existingPhone.trim().length >= 4;
+      const existingEmail2fa = data?.email2faEnabled === true;
 
       if (params.preferCustomStore && existingStore !== safeStore) {
         await updateDoc(userRef, {
@@ -286,6 +290,7 @@ export async function ensureUserProfile(params: {
             typeof params.onboardingCompleted === 'boolean'
               ? params.onboardingCompleted
               : existingCompleted,
+          email2faEnabled: existingEmail2fa,
         };
       }
 
@@ -294,6 +299,7 @@ export async function ensureUserProfile(params: {
         storeName: existingStore,
         phone: existingPhone,
         onboardingCompleted: existingCompleted,
+        email2faEnabled: existingEmail2fa,
       };
     } catch (error) {
       handleFirestoreError(error, OperationType.WRITE, path);
@@ -367,7 +373,26 @@ export async function completeUserOnboarding(params: {
     storeName: safeStore,
     phone: safePhone,
     onboardingCompleted: true,
+    email2faEnabled: false,
   };
+}
+
+export async function updateUserEmail2faSetting(
+  uid: string,
+  enabled: boolean
+): Promise<void> {
+  const path = `users/${uid}`;
+  try {
+    if (auth.currentUser && auth.currentUser.uid === uid && auth.currentUser.emailVerified) {
+      await auth.currentUser.getIdToken();
+      await updateDoc(doc(db, 'users', uid), {
+        email2faEnabled: enabled,
+        updatedAt: serverTimestamp(),
+      });
+    }
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
 }
 
 export async function updateUserProfileSettings(params: {

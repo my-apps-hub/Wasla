@@ -11,6 +11,7 @@ import {
   PLATFORM_CHANNELS,
 } from './data/liveShop';
 import { auth, isFirebaseConfigured } from './lib/firebase';
+import { hasPasswordProvider } from './lib/authSecurity';
 import {
   ActivityLogEntry,
   AuthUser,
@@ -249,6 +250,7 @@ export default function App() {
       try {
         await fbUser.getIdToken();
         const localOnb = getLocalOnboarding(fbUser.uid);
+        const passwordLinked = hasPasswordProvider(fbUser);
 
         if (!fbUser.emailVerified) {
           const isCompleted = Boolean(
@@ -261,7 +263,9 @@ export default function App() {
             role: 'Merchant Owner',
             storeName: localOnb?.storeName || 'Wasla Storefront',
             phone: localOnb?.phone || '',
-            needsOnboarding: !isCompleted,
+            needsOnboarding: !isCompleted || !passwordLinked,
+            hasPassword: passwordLinked,
+            email2faEnabled: false,
             avatar: fbUser.photoURL || undefined,
             isDemo: false,
             emailVerified: false,
@@ -299,7 +303,9 @@ export default function App() {
           role: 'Merchant Owner',
           storeName: localOnb?.storeName || profile.storeName,
           phone: profile.phone || localOnb?.phone || '',
-          needsOnboarding: !isCompleted,
+          needsOnboarding: !isCompleted || !passwordLinked,
+          hasPassword: passwordLinked,
+          email2faEnabled: profile.email2faEnabled,
           avatar: fbUser.photoURL || undefined,
           isDemo: false,
           emailVerified: fbUser.emailVerified,
@@ -914,9 +920,13 @@ export default function App() {
   const handleCompleteOnboarding = async ({
     storeName,
     phone,
+    hasPassword,
+    email2faEnabled,
   }: {
     storeName: string;
     phone: string;
+    hasPassword?: boolean;
+    email2faEnabled?: boolean;
   }) => {
     const baseUser = pendingOnboardingUser || currentUser;
     const uid = baseUser.uid || '';
@@ -935,6 +945,7 @@ export default function App() {
           storeName,
           phone,
           onboardingCompleted: true,
+          email2faEnabled: false,
         };
 
     const updatedUser: AuthUser = {
@@ -942,6 +953,8 @@ export default function App() {
       storeName: completed.storeName,
       phone: completed.phone,
       needsOnboarding: false,
+      hasPassword: hasPassword ?? baseUser.hasPassword ?? true,
+      email2faEnabled: email2faEnabled ?? baseUser.email2faEnabled,
     };
 
     const nextSettings: StoreSettings = {
@@ -982,6 +995,14 @@ export default function App() {
       handleEnterWorkspace('dashboard');
       return;
     }
+    if (
+      signedInUser.email2faEnabled &&
+      signedInUser.uid &&
+      sessionStorage.getItem(`wasla_email_otp_ok_${signedInUser.uid}`) !== '1'
+    ) {
+      handleOpenLogin();
+      return;
+    }
     setCurrentUser(signedInUser);
     initializeRealUserWorkspace(signedInUser);
     if (signedInUser.needsOnboarding) {
@@ -997,6 +1018,14 @@ export default function App() {
   };
 
   const handleLogout = async () => {
+    const uidToClear = currentUser.uid || signedInUser?.uid;
+    if (uidToClear) {
+      try {
+        sessionStorage.removeItem(`wasla_email_otp_ok_${uidToClear}`);
+      } catch {
+        // Ignore storage restrictions
+      }
+    }
     setSearchQuery('');
     setPendingOnboardingUser(null);
     setSignedInUser(null);
@@ -1261,7 +1290,15 @@ export default function App() {
                 <SettingsScreen
                   key="screen-settings"
                   settings={settings}
+                  currentUser={currentUser}
+                  isFirebaseMode={isFirebaseMode}
                   onSaveSettings={handleSaveSettings}
+                  onSecurityUpdated={(patch) => {
+                    setCurrentUser((prev) => ({ ...prev, ...patch }));
+                    setSignedInUser((prev) =>
+                      prev ? { ...prev, ...patch } : prev
+                    );
+                  }}
                 />
               )}
             </AnimatePresence>
