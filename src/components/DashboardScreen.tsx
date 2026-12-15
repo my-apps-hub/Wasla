@@ -172,10 +172,10 @@ export function DashboardScreen({
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 16 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: -12 }}
-      transition={{ duration: 0.28, ease: FAST_EASE }}
+      initial={{ opacity: 0, y: 14, scale: 0.992 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      exit={{ opacity: 0, y: -10, scale: 0.992 }}
+      transition={{ duration: 0.3, ease: FAST_EASE }}
       className="space-y-6"
     >
       {/* Header Row */}

@@ -859,12 +859,12 @@ export default function App() {
 
   const handleOpenLogin = () => {
     setViewMode('login');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo(0, 0);
   };
 
   const handleOpenSignup = () => {
     setViewMode('signup');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo(0, 0);
   };
 
   const handleEnterWorkspace = (targetScreen: ScreenRoute, orderId?: string) => {
@@ -877,7 +877,7 @@ export default function App() {
     }
     setActiveScreen(targetScreen);
     setViewMode('workspace');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo(0, 0);
   };
 
   const handleAuthSuccess = (user: AuthUser) => {
@@ -888,7 +888,7 @@ export default function App() {
       restoreDemoState();
       setActiveScreen('dashboard');
       setViewMode('workspace');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      window.scrollTo(0, 0);
       pushToast({
         title: `Welcome, ${user.name}`,
         description: 'Signed in with the George demo workspace.',
@@ -902,14 +902,14 @@ export default function App() {
     if (user.needsOnboarding) {
       setPendingOnboardingUser(user);
       setViewMode('onboarding');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      window.scrollTo(0, 0);
       return;
     }
 
     setPendingOnboardingUser(null);
     setActiveScreen('dashboard');
     setViewMode('workspace');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo(0, 0);
     pushToast({
       title: `Welcome, ${user.name}`,
       description: `Signed in to ${user.storeName}.`,
@@ -977,7 +977,7 @@ export default function App() {
     setSettings(nextSettings);
     setActiveScreen('dashboard');
     setViewMode('workspace');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo(0, 0);
 
     pushToast({
       title: `Welcome to ${completed.storeName}`,
@@ -1008,13 +1008,13 @@ export default function App() {
     if (signedInUser.needsOnboarding) {
       setPendingOnboardingUser(signedInUser);
       setViewMode('onboarding');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      window.scrollTo(0, 0);
       return;
     }
     setPendingOnboardingUser(null);
     setActiveScreen('dashboard');
     setViewMode('workspace');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo(0, 0);
   };
 
   const handleLogout = async () => {
@@ -1039,12 +1039,12 @@ export default function App() {
     setCurrentUser(SINGLE_DEMO_USER);
     restoreDemoState();
     setViewMode('login');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo(0, 0);
   };
 
   const handleBackToLanding = () => {
     setViewMode('landing');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo(0, 0);
   };
 
   const handleSelectPlatform = useCallback(
@@ -1057,7 +1057,7 @@ export default function App() {
         viewerCount: currentUser.isDemo ? channel.baseViewers : prev.viewerCount,
       }));
       setActiveScreen('live-shop');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      window.scrollTo(0, 0);
     },
     [currentUser.isDemo, updateLiveState]
   );
@@ -1174,7 +1174,7 @@ export default function App() {
             onSelectPlatform={handleSelectPlatform}
             onNavigate={(screen) => {
               setActiveScreen(screen);
-              window.scrollTo({ top: 0, behavior: 'smooth' });
+              window.scrollTo(0, 0);
             }}
             orders={orders}
             globalSearch={searchQuery}

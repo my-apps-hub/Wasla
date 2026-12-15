@@ -58,10 +58,10 @@ export function LandingScreen({
   return (
     <motion.div
       dir={isRTL ? 'rtl' : 'ltr'}
-      initial={prefersReduced ? false : { opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={prefersReduced ? undefined : { opacity: 0, y: -8 }}
-      transition={{ duration: 0.24, ease: FAST_EASE }}
+      initial={prefersReduced ? false : { opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={prefersReduced ? undefined : { opacity: 0, y: -12 }}
+      transition={{ duration: 0.3, ease: FAST_EASE }}
       className="min-h-screen bg-[#F8FAFC] text-slate-900 overflow-x-clip"
     >
       {/* Navigation Bar — Clean 3-zone Top Bar + Scroll Progress Rail */}
@@ -247,10 +247,10 @@ export function LandingScreen({
           animate={
             prefersReduced
               ? undefined
-              : { scale: [1, 1.1, 1], opacity: [0.3, 0.55, 0.3] }
+              : { scale: [1, 1.08, 1], opacity: [0.45, 0.85, 0.45] }
           }
           transition={{ duration: 8, repeat: Infinity, ease: 'easeInOut' }}
-          className="pointer-events-none absolute -top-28 right-1/4 w-[28rem] h-[28rem] rounded-full bg-blue-500/10 blur-3xl"
+          className="pointer-events-none absolute -top-28 right-1/4 w-[28rem] h-[28rem] rounded-full bg-[radial-gradient(circle,rgba(29,99,237,0.14)_0%,transparent_70%)]"
         />
 
         <div className="relative z-10 max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 pt-12 sm:pt-16 lg:pt-20 pb-20 sm:pb-24">

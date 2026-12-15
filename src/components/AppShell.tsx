@@ -302,25 +302,35 @@ export function AppShell({
           <span>{t('nav.backToLanding')}</span>
         </button>
 
-        <button
+        <motion.button
           type="button"
+          whileHover={prefersReduced ? undefined : { x: isRTL ? -2 : 2 }}
+          whileTap={prefersReduced ? undefined : { scale: 0.99 }}
+          transition={{ duration: 0.16, ease: FAST_EASE }}
           onClick={() => {
             setMobileMenuOpen(false);
             onNavigate('settings');
           }}
           className={`relative w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors cursor-pointer whitespace-nowrap ${
             currentNavKey === 'settings'
-              ? 'bg-[#1D63ED] text-white shadow-sm shadow-[#1D63ED]/25'
+              ? 'text-white'
               : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
           }`}
         >
+          {currentNavKey === 'settings' && (
+            <motion.div
+              layoutId="sidebar-active-pill"
+              transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+              className="absolute inset-0 bg-[#1D63ED] rounded-xl shadow-sm shadow-[#1D63ED]/25"
+            />
+          )}
           <Settings
-            className={`w-[18px] h-[18px] shrink-0 ${
+            className={`relative z-10 w-[18px] h-[18px] shrink-0 ${
               currentNavKey === 'settings' ? 'text-white' : 'text-slate-400'
             }`}
           />
-          <span>{t('nav.settings')}</span>
-        </button>
+          <span className="relative z-10">{t('nav.settings')}</span>
+        </motion.button>
 
         <button
           type="button"
@@ -338,7 +348,13 @@ export function AppShell({
   );
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] flex">
+    <motion.div
+      initial={prefersReduced ? false : { opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={prefersReduced ? undefined : { opacity: 0, y: -10 }}
+      transition={{ duration: 0.3, ease: FAST_EASE }}
+      className="min-h-screen bg-[#F8FAFC] flex"
+    >
       {/* Desktop Persistent Sidebar */}
       <aside className="hidden lg:block w-64 shrink-0 sticky top-0 h-screen">
         {renderSidebarContent()}
@@ -720,6 +736,6 @@ export function AppShell({
           {children}
         </main>
       </div>
-    </div>
+    </motion.div>
   );
 }
