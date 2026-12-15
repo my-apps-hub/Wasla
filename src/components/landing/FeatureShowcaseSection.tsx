@@ -61,7 +61,7 @@ export function FeatureShowcaseSection({
         {
           num: '03',
           title: 'راقب الأداء وطوّر مبيعاتك',
-          desc: 'تابع إجمالي المبيعات، الطلبات المكتملة والملغاة، تنبيهات انخفاض المخزون، والمنتجات الأكثر مبيعاً من مكان واحد.',
+          desc: 'تابع إجمالي المبيعات، الطلبات المسلمة والملغاة، تنبيهات انخفاض المخزون، والمنتجات الأكثر مبيعاً من مكان واحد.',
           icon: BarChart3,
         },
       ]
@@ -181,8 +181,8 @@ export function FeatureShowcaseSection({
                   </h3>
                   <p className="text-sm text-slate-600 mt-2 leading-relaxed">
                     {isRTL
-                      ? 'راقب إجمالي المبيعات، عدد الطلبات الجديدة والمعلقة والمكتملة، اتجاهات البيع حسب الفترة، والمنتجات الأكثر مبيعاً من بياناتك الحقيقية.'
-                      : 'Monitor total sales, order counts, pending and completed statuses, sales trends over time, cancelled orders, and top-selling products calculated directly from stored orders.'}
+                      ? 'راقب إجمالي المبيعات، عدد الطلبات الجديدة والمعلقة والمسلمة، اتجاهات البيع حسب الفترة، والمنتجات الأكثر مبيعاً من بياناتك الحقيقية.'
+                      : 'Monitor total sales, order counts, pending and delivered statuses, sales trends over time, cancelled orders, and top-selling products calculated directly from stored orders.'}
                   </p>
                 </div>
 
@@ -242,7 +242,7 @@ export function FeatureShowcaseSection({
                   </h3>
                   <p className="text-sm text-slate-600 mt-2 leading-relaxed">
                     {isRTL
-                      ? 'أنشئ طلبات جديدة، عدّل التفاصيل، ابحث وفلتر حسب الحالة، وتابع كل طلب عبر دورة كاملة من الانتظار حتى التوصيل أو الإلغاء.'
+                      ? 'أنشئ طلبات جديدة، عدّل التفاصيل، ابحث وفلتر حسب الحالة، وتابع كل طلب عبر دورة كاملة من الانتظار حتى التسليم أو الإلغاء.'
                       : 'Create, edit, search, filter, and cancel orders with dedicated detail pages, full customer and item breakdowns, status timelines, and CSV export.'}
                   </p>
                 </div>

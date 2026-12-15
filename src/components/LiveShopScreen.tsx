@@ -541,6 +541,19 @@ export function LiveShopScreen({
             <p className="font-display text-3xl font-bold text-slate-900 mt-1 tabular-nums">
               <AnimatedCounter value={liveMetrics.totalRevenue} isCurrency />
             </p>
+            {storeMetrics.totalShippingFees > 0 && (
+              <p className="text-[11px] text-slate-600 mt-1.5 flex flex-wrap items-center justify-center gap-1">
+                <span>{isRTL ? 'المنتجات' : 'Products'}</span>
+                <BidiText className="font-mono font-medium text-slate-800 tabular-nums">
+                  {formatEGP(storeMetrics.totalItemRevenue, lang)}
+                </BidiText>
+                <span>+</span>
+                <span>{isRTL ? 'رسوم التوصيل' : 'Delivery fees'}</span>
+                <BidiText className="font-mono font-medium text-slate-800 tabular-nums">
+                  {formatEGP(storeMetrics.totalShippingFees, lang)}
+                </BidiText>
+              </p>
+            )}
 
             <div className="mt-5 grid grid-cols-2 divide-x rtl:divide-x-reverse divide-slate-200/80">
               <div className="px-2 flex flex-col items-center">
@@ -1095,8 +1108,8 @@ export function LiveShopScreen({
               <tbody className="divide-y divide-slate-100 text-xs">
                 {filteredProducts.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="py-12 text-center text-slate-500">
-                      <Package className="w-7 h-7 text-slate-300 mx-auto mb-2" />
+                    <td colSpan={7} className="py-12 text-center text-slate-600">
+                      <Package className="w-7 h-7 text-slate-400 mx-auto mb-2" />
                       {productRows.length === 0 ? (
                         <>
                           <p>No products in your store yet.</p>
@@ -1252,6 +1265,28 @@ export function LiveShopScreen({
               </tbody>
             </table>
           </div>
+          {filteredProducts.length > 0 && storeMetrics.totalShippingFees > 0 && (
+            <div className="px-5 py-3 bg-[#F8FAFC] border-t border-[#E2E8F0] flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+              <span className="inline-flex items-center gap-1.5">
+                <span>{isRTL ? 'مبيعات المنتجات:' : 'Product sales:'}</span>
+                <BidiText className="font-mono font-semibold text-slate-900 tabular-nums">
+                  {formatEGP(storeMetrics.totalItemRevenue, lang)}
+                </BidiText>
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span>{isRTL ? 'رسوم التوصيل:' : 'Delivery fees:'}</span>
+                <BidiText className="font-mono font-semibold text-slate-900 tabular-nums">
+                  {formatEGP(storeMetrics.totalShippingFees, lang)}
+                </BidiText>
+              </span>
+              <span className="inline-flex items-center gap-1.5 font-semibold text-slate-900">
+                <span>{isRTL ? 'الإجمالي:' : 'Total revenue:'}</span>
+                <BidiText className="font-mono text-[#1D63ED] tabular-nums">
+                  {formatEGP(storeMetrics.totalRevenue, lang)}
+                </BidiText>
+              </span>
+            </div>
+          )}
         </div>
 
         {/* Right: Livestream Showcase Card */}

@@ -9,7 +9,7 @@ import {
 } from 'lucide-react';
 import { AuthUser } from '../types';
 import { DEMO_ORDERS, DEMO_SAMPLE_PHONE_PRIMARY, computeStoreMetrics } from '../data/demoData';
-import { currencyUnit, useLanguage } from '../i18n/LanguageContext';
+import { currencyUnit, localizeCity, useLanguage } from '../i18n/LanguageContext';
 import { FAST_EASE, BidiText, formatEGP } from './ui/SharedUI';
 import { LoginFormPanel } from './LoginScreen';
 import { SignupFormPanel } from './SignupView';
@@ -116,7 +116,7 @@ export function AuthPortalScreen({
                     </p>
                     <p className="text-xs font-bold truncate">
                       {isSignup ? (
-                        isRTL ? 'حماية 2FA + رمز البريد' : '2FA + Email OTP Ready'
+                        isRTL ? 'مساحة عمل نظيفة من الصفر' : 'Clean Store Workspace'
                       ) : (
                         <>
                           <BidiText>{featuredOrder.id}</BidiText> · {statusLabel(featuredOrder.status)}
@@ -338,27 +338,27 @@ export function AuthPortalScreen({
 
               {/* Fanned 3-Card Spatial Stack (crisp white-framed cards + trailing inertia) */}
               <div className="relative z-10 my-2 flex items-center justify-center">
-                <div className="relative w-full max-w-[380px] h-[230px] md:h-[260px] scale-[0.82] md:scale-95 lg:scale-100 origin-center">
+                <div className="relative w-full max-w-[390px] h-[272px] md:h-[296px] scale-[0.82] md:scale-95 lg:scale-100 origin-center">
                   {/* Back Card Left: AI Extract Card */}
                   <motion.div
                     initial={false}
                     animate={
                       prefersReduced
-                        ? { rotate: -9, x: -28, y: 12 }
+                        ? { rotate: -11, x: -42, y: 4, scale: 0.92 }
                         : {
-                            rotate: isSignup ? -14 : -9,
-                            x: isSignup ? -42 : -26,
-                            y: isSignup ? 18 : 12,
-                            scale: isSignup ? 0.92 : 0.88,
+                            rotate: isSignup ? -14 : -11,
+                            x: isSignup ? -50 : -42,
+                            y: isSignup ? 8 : 4,
+                            scale: isSignup ? 0.93 : 0.91,
                           }
                     }
-                    whileHover={prefersReduced ? undefined : { y: -4, rotate: -12 }}
+                    whileHover={prefersReduced ? undefined : { y: -4, rotate: -13 }}
                     transition={
                       prefersReduced
                         ? { duration: 0.01 }
                         : { duration: 0.82, delay: 0.04, ease: SILK_GLIDE_EASE }
                     }
-                    className="absolute inset-x-7 top-6 bg-slate-900 text-white rounded-2xl p-4 lg:p-5 border-[3px] border-white/90 shadow-2xl transform-gpu will-change-transform"
+                    className="absolute inset-x-9 top-0 bg-slate-900 text-white rounded-2xl p-4 lg:p-5 border-[3px] border-white/90 shadow-2xl transform-gpu will-change-transform"
                   >
                     <div className="flex items-center justify-between text-xs text-blue-300">
                       <span className="inline-flex items-center gap-1.5 font-semibold">
@@ -382,21 +382,21 @@ export function AuthPortalScreen({
                     initial={false}
                     animate={
                       prefersReduced
-                        ? { rotate: 9, x: 28, y: 14 }
+                        ? { rotate: 11, x: 42, y: 6, scale: 0.92 }
                         : {
-                            rotate: isSignup ? 13 : 9,
-                            x: isSignup ? 42 : 26,
-                            y: isSignup ? 12 : 16,
-                            scale: isSignup ? 0.94 : 0.9,
+                            rotate: isSignup ? 14 : 11,
+                            x: isSignup ? 50 : 42,
+                            y: isSignup ? 10 : 6,
+                            scale: isSignup ? 0.94 : 0.92,
                           }
                     }
-                    whileHover={prefersReduced ? undefined : { y: -4, rotate: 12 }}
+                    whileHover={prefersReduced ? undefined : { y: -4, rotate: 13 }}
                     transition={
                       prefersReduced
                         ? { duration: 0.01 }
                         : { duration: 0.86, delay: 0.07, ease: SILK_GLIDE_EASE }
                     }
-                    className="absolute inset-x-7 top-7 bg-blue-50 rounded-2xl p-4 lg:p-5 border-[3px] border-white shadow-2xl transform-gpu will-change-transform"
+                    className="absolute inset-x-9 top-1 bg-blue-50 rounded-2xl p-4 lg:p-5 border-[3px] border-white shadow-2xl transform-gpu will-change-transform"
                   >
                     <div className="flex items-center justify-between">
                       <BidiText className="font-mono text-xs font-bold text-[#1552CC]">
@@ -410,7 +410,8 @@ export function AuthPortalScreen({
                       {featuredOrder.customerName}
                     </p>
                     <p className="text-xs text-slate-600 mt-1 tabular-nums">
-                      Maadi, {featuredOrder.city} · <BidiText>{formatEGP(featuredOrder.total, lang)}</BidiText>
+                      {isRTL ? 'المعادي،' : 'Maadi,'} {localizeCity(featuredOrder.city, lang)} ·{' '}
+                      <BidiText>{formatEGP(featuredOrder.total, lang)}</BidiText>
                     </p>
                     <div className="mt-4 pt-3 border-t border-blue-200/70 flex items-center gap-2 text-xs text-slate-700">
                       <Truck className="w-4 h-4 text-[#1552CC]" />
@@ -434,7 +435,7 @@ export function AuthPortalScreen({
                         ? { duration: 0.01 }
                         : { duration: 0.76, delay: 0.02, ease: SILK_GLIDE_EASE }
                     }
-                    className="relative z-10 mx-auto w-[84%] mt-7 transform-gpu will-change-transform"
+                    className="relative z-10 mx-auto w-[84%] mt-16 md:mt-20 transform-gpu will-change-transform"
                   >
                     <motion.div
                       animate={prefersReduced ? undefined : { y: [0, -5, 0] }}
@@ -495,9 +496,9 @@ export function AuthPortalScreen({
                               </p>
                             </div>
                             <div>
-                              <p className="text-slate-600">{isRTL ? 'الأمان' : 'Security'}</p>
+                              <p className="text-slate-600">{isRTL ? 'البيانات' : 'Workspace'}</p>
                               <p className="font-semibold text-emerald-800 mt-0.5">
-                                2FA + OTP
+                                {isRTL ? 'متجر فارغ' : 'Clean Start'}
                               </p>
                             </div>
                             <div>
@@ -543,7 +544,8 @@ export function AuthPortalScreen({
                             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 text-xs font-semibold border border-emerald-200/70">
                               <span className="w-2 h-2 rounded-full bg-emerald-600" />
                               <TrendingUp className="w-3.5 h-3.5" />
-                              {isRTL ? `${metrics.totalOrders} طلب` : `${metrics.totalOrders} orders`}
+                              <BidiText>{metrics.totalOrders}</BidiText>
+                              <span>{isRTL ? 'طلب' : 'orders'}</span>
                             </span>
                           </div>
 

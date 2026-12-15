@@ -293,7 +293,7 @@ export function StoreOnboardingScreen({
                       type="button"
                       onClick={() => setShowPassword((prev) => !prev)}
                       aria-label={showPassword ? 'Hide password' : 'Show password'}
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-lg text-slate-400 hover:text-slate-600 cursor-pointer"
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-lg text-slate-600 hover:text-slate-900 cursor-pointer"
                     >
                       {showPassword ? (
                         <EyeOff className="w-4 h-4" />
@@ -340,7 +340,7 @@ export function StoreOnboardingScreen({
                       ? 'تفعيل التحقق برمز البريد (2FA) عند تسجيل الدخول'
                       : 'Require 6-digit email verification code (2FA) on sign-in'}
                   </span>
-                  <span className="block text-slate-500 mt-0.5">
+                  <span className="block text-slate-600 mt-0.5">
                     {isRTL
                       ? 'يمكنك أيضاً تفعيل تطبيق المصادقة 2FA من إعدادات الأمان في لوحة التحكم.'
                       : 'You can also enable Authenticator App 2FA anytime in Settings.'}

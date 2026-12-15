@@ -560,7 +560,7 @@ export function SignupFormPanel({
                   {isRTL ? 'اسم المتجر' : 'Store Name'}
                 </label>
                 <div className="relative">
-                  <Store className="w-4 h-4 text-slate-400 absolute start-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <Store className="w-4 h-4 text-slate-600 absolute start-4 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
                     id="signup-store"
                     type="text"
@@ -581,7 +581,7 @@ export function SignupFormPanel({
                   {isRTL ? 'الاسم الكامل' : 'Full Name'}
                 </label>
                 <div className="relative">
-                  <User className="w-4 h-4 text-slate-400 absolute start-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <User className="w-4 h-4 text-slate-600 absolute start-4 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
                     id="signup-name"
                     type="text"
@@ -602,7 +602,7 @@ export function SignupFormPanel({
                   {isRTL ? 'البريد الإلكتروني' : 'Email'}
                 </label>
                 <div className="relative">
-                  <Mail className="w-4 h-4 text-slate-400 absolute start-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <Mail className="w-4 h-4 text-slate-600 absolute start-4 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
                     id="signup-email"
                     type="email"
@@ -624,7 +624,7 @@ export function SignupFormPanel({
                   {isRTL ? 'كلمة المرور' : 'Password'}
                 </label>
                 <div className="relative">
-                  <Lock className="w-4 h-4 text-slate-400 absolute start-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <Lock className="w-4 h-4 text-slate-600 absolute start-4 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
                     id="signup-password"
                     type={showPassword ? 'text' : 'password'}
@@ -639,7 +639,7 @@ export function SignupFormPanel({
                     type="button"
                     onClick={() => setShowPassword((prev) => !prev)}
                     aria-label={showPassword ? 'Hide password' : 'Show password'}
-                    className="absolute end-3 top-1/2 -translate-y-1/2 p-1.5 rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
+                    className="absolute end-3 top-1/2 -translate-y-1/2 p-1.5 rounded-full text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer"
                   >
                     {showPassword ? (
                       <EyeOff className="w-4 h-4" />

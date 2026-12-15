@@ -18,7 +18,12 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { Order, OrderStatus, SocialPlatform } from '../types';
-import { formatItemCount, useLanguage } from '../i18n/LanguageContext';
+import {
+  formatDisplayDate,
+  formatItemCount,
+  localizeCity,
+  useLanguage,
+} from '../i18n/LanguageContext';
 import {
   BidiText,
   FAST_EASE,
@@ -196,7 +201,7 @@ export function OrdersScreen({
 
   const renderSortIcon = (field: SortField) => {
     if (sortField !== field) {
-      return <ArrowUpDown className="w-3.5 h-3.5 text-slate-300" />;
+      return <ArrowUpDown className="w-3.5 h-3.5 text-slate-600" />;
     }
     return sortDir === 'asc' ? (
       <ArrowUp className="w-3.5 h-3.5 text-[#1D63ED]" />
@@ -276,7 +281,7 @@ export function OrdersScreen({
             disabled={filteredAndSortedOrders.length === 0}
             className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-[#E2E8F0] hover:bg-slate-50 text-slate-700 text-sm font-medium transition-colors cursor-pointer whitespace-nowrap disabled:opacity-50"
           >
-            <Download className="w-4 h-4 text-slate-500" />
+            <Download className="w-4 h-4 text-slate-600" />
             <span>{t('orders.exportCsv')}</span>
           </motion.button>
 
@@ -298,7 +303,7 @@ export function OrdersScreen({
       <div className="bg-white border border-[#E2E8F0] rounded-2xl p-4 sm:p-5 space-y-4">
         <div className="flex flex-col md:flex-row items-stretch md:items-center gap-3">
           <div className="relative flex-1 min-w-0">
-            <Search className="w-4 h-4 text-slate-500 absolute start-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Search className="w-4 h-4 text-slate-600 absolute start-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               value={searchQuery}
@@ -311,7 +316,7 @@ export function OrdersScreen({
                 type="button"
                 onClick={() => onSearchChange('')}
                 aria-label={isRTL ? 'مسح البحث' : 'Clear search query'}
-                className="absolute end-2.5 top-1/2 -translate-y-1/2 p-1 rounded-md text-slate-500 hover:text-slate-700 cursor-pointer"
+                className="absolute end-2.5 top-1/2 -translate-y-1/2 p-1 rounded-md text-slate-600 hover:text-slate-900 cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -339,7 +344,7 @@ export function OrdersScreen({
             </select>
 
             <div className="relative">
-              <Calendar className="w-4 h-4 text-slate-500 absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Calendar className="w-4 h-4 text-slate-600 absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <select
                 value={dateFilter}
                 onChange={(e) => setDateFilter(e.target.value as DateFilter)}
@@ -362,7 +367,7 @@ export function OrdersScreen({
               className={`inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl border text-sm font-medium transition-colors whitespace-nowrap shrink-0 ${
                 hasActiveFilters
                   ? 'bg-white border-[#E2E8F0] text-slate-700 hover:bg-slate-50 cursor-pointer'
-                  : 'bg-slate-50 border-slate-200/70 text-slate-500 cursor-not-allowed'
+                  : 'bg-slate-50 border-slate-200/70 text-slate-600 opacity-60 cursor-not-allowed'
               }`}
             >
               <RotateCcw className="w-4 h-4" />
@@ -370,6 +375,86 @@ export function OrdersScreen({
             </motion.button>
           </div>
         </div>
+
+        {/* Active Filter Chips */}
+        {hasActiveFilters && (
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <span className="font-medium text-slate-600">
+              {isRTL ? 'عوامل التصفية النشطة:' : 'Active filters:'}
+            </span>
+            {platformFilter !== 'All' && (
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-blue-50 border border-blue-200 text-[#1552CC] font-semibold">
+                <span>
+                  {isRTL ? 'المنصة:' : 'Platform:'} {platformFilter}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => onPlatformFilterChange('All')}
+                  aria-label={isRTL ? 'إزالة تصفية المنصة' : 'Clear platform filter'}
+                  className="p-0.5 rounded hover:bg-blue-100 cursor-pointer"
+                >
+                  <X className="w-3 h-3" />
+                </button>
+              </span>
+            )}
+            {statusFilter !== 'All' && (
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-blue-50 border border-blue-200 text-[#1552CC] font-semibold">
+                <span>
+                  {isRTL ? 'الحالة:' : 'Status:'} {statusLabel(statusFilter)}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setStatusFilter('All')}
+                  aria-label={isRTL ? 'إزالة تصفية الحالة' : 'Clear status filter'}
+                  className="p-0.5 rounded hover:bg-blue-100 cursor-pointer"
+                >
+                  <X className="w-3 h-3" />
+                </button>
+              </span>
+            )}
+            {dateFilter !== 'all' && (
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-blue-50 border border-blue-200 text-[#1552CC] font-semibold">
+                <span>
+                  {isRTL ? 'التاريخ:' : 'Date:'}{' '}
+                  {dateFilter === 'today'
+                    ? isRTL
+                      ? 'أحدث يوم'
+                      : 'Latest Day'
+                    : dateFilter === '7d'
+                    ? isRTL
+                      ? 'آخر 7 أيام'
+                      : 'Last 7 Days'
+                    : isRTL
+                    ? 'آخر 30 يوم'
+                    : 'Last 30 Days'}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setDateFilter('all')}
+                  aria-label={isRTL ? 'إزالة تصفية التاريخ' : 'Clear date filter'}
+                  className="p-0.5 rounded hover:bg-blue-100 cursor-pointer"
+                >
+                  <X className="w-3 h-3" />
+                </button>
+              </span>
+            )}
+            {searchQuery.trim().length > 0 && (
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-blue-50 border border-blue-200 text-[#1552CC] font-semibold">
+                <span>
+                  {isRTL ? 'بحث:' : 'Search:'} &ldquo;{searchQuery.trim()}&rdquo;
+                </span>
+                <button
+                  type="button"
+                  onClick={() => onSearchChange('')}
+                  aria-label={isRTL ? 'مسح نص البحث' : 'Clear search filter'}
+                  className="p-0.5 rounded hover:bg-blue-100 cursor-pointer"
+                >
+                  <X className="w-3 h-3" />
+                </button>
+              </span>
+            )}
+          </div>
+        )}
 
         {/* Status Filter Tabs */}
         <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
@@ -629,13 +714,13 @@ export function OrdersScreen({
                               <p className="font-medium text-slate-900 whitespace-nowrap">
                                 {order.customerName}
                               </p>
-                              <p className="text-xs text-slate-600">{order.city}</p>
+                              <p className="text-xs text-slate-600">{localizeCity(order.city, lang)}</p>
                             </td>
                             <td className="py-4 px-4 hidden md:table-cell text-slate-600 tabular-nums whitespace-nowrap">
                               {formatItemCount(totalQty, lang)}
                             </td>
                             <td className="py-4 px-4 hidden sm:table-cell text-slate-600 text-xs whitespace-nowrap">
-                              <p>{order.date}</p>
+                              <p>{formatDisplayDate(order.isoDate, lang)}</p>
                               {isOverdue && (
                                 <p className="text-[11px] font-medium text-amber-800 mt-0.5">
                                   {isRTL ? 'يحتاج متابعة' : 'Needs follow-up'}
@@ -738,38 +823,38 @@ export function OrdersScreen({
 
               {/* Pagination Footer */}
               <div className="px-5 sm:px-6 py-3.5 border-t border-[#E2E8F0] bg-[#F8FAFC]/50 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                <p className="text-xs text-slate-600 tabular-nums">
+                <p className="text-xs text-slate-600 tabular-nums flex flex-wrap items-center gap-1.5">
                   {isRTL ? (
                     <>
-                      عرض{' '}
-                      <span className="font-semibold text-slate-900">
+                      <span>عرض</span>
+                      <BidiText className="font-semibold text-slate-900">
                         {(page - 1) * PAGE_SIZE + 1}
-                      </span>{' '}
-                      إلى{' '}
-                      <span className="font-semibold text-slate-900">
+                      </BidiText>
+                      <span>إلى</span>
+                      <BidiText className="font-semibold text-slate-900">
                         {Math.min(page * PAGE_SIZE, filteredAndSortedOrders.length)}
-                      </span>{' '}
-                      من أصل{' '}
-                      <span className="font-semibold text-slate-900">
+                      </BidiText>
+                      <span>من أصل</span>
+                      <BidiText className="font-semibold text-slate-900">
                         {filteredAndSortedOrders.length}
-                      </span>{' '}
-                      طلب
+                      </BidiText>
+                      <span>طلب</span>
                     </>
                   ) : (
                     <>
-                      Showing{' '}
+                      <span>Showing</span>
                       <span className="font-semibold text-slate-900">
                         {(page - 1) * PAGE_SIZE + 1}
-                      </span>{' '}
-                      to{' '}
+                      </span>
+                      <span>to</span>
                       <span className="font-semibold text-slate-900">
                         {Math.min(page * PAGE_SIZE, filteredAndSortedOrders.length)}
-                      </span>{' '}
-                      of{' '}
+                      </span>
+                      <span>of</span>
                       <span className="font-semibold text-slate-900">
                         {filteredAndSortedOrders.length}
-                      </span>{' '}
-                      orders
+                      </span>
+                      <span>orders</span>
                     </>
                   )}
                 </p>

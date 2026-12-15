@@ -91,15 +91,15 @@ const STATUS_STYLES: Record<
   { bg: string; text: string; border: string; icon: React.ComponentType<{ className?: string }> }
 > = {
   Pending: {
-    bg: 'bg-amber-50',
-    text: 'text-amber-800',
-    border: 'border-amber-200/80',
+    bg: 'bg-amber-100/80',
+    text: 'text-amber-900',
+    border: 'border-amber-300/90',
     icon: Clock,
   },
   Confirmed: {
-    bg: 'bg-sky-50',
-    text: 'text-sky-800',
-    border: 'border-sky-200/80',
+    bg: 'bg-sky-100/80',
+    text: 'text-sky-900',
+    border: 'border-sky-300/90',
     icon: BadgeCheck,
   },
   Processing: {
@@ -157,7 +157,7 @@ export function PaymentStatusText({ status }: { status: PaymentStatus }) {
   const { paymentLabel } = useLanguage();
   const colorMap: Record<PaymentStatus, string> = {
     Paid: 'text-emerald-800',
-    Pending: 'text-amber-800',
+    Pending: 'text-amber-900',
     Refunded: 'text-slate-600',
   };
 
@@ -311,7 +311,7 @@ export function ToastContainer({
               <button
                 type="button"
                 onClick={() => onDismiss(toast.id)}
-                className="text-slate-500 hover:text-slate-700 p-1 rounded-md transition-colors shrink-0 cursor-pointer"
+                className="text-slate-600 hover:text-slate-900 p-1 rounded-md transition-colors shrink-0 cursor-pointer"
                 aria-label="Dismiss notification"
               >
                 <X className="w-4 h-4" />

@@ -28,7 +28,7 @@ import {
 import { AuthUser, Order, ScreenRoute, SocialPlatform } from '../types';
 import { PLATFORM_CHANNELS } from '../data/liveShop';
 import { computeStoreMetrics } from '../data/demoData';
-import { useLanguage } from '../i18n/LanguageContext';
+import { formatDisplayDate, useLanguage } from '../i18n/LanguageContext';
 import { WaslaLogo, OrderStatusBadge, FAST_EASE, formatEGP, BidiText } from './ui/SharedUI';
 
 interface AppShellProps {
@@ -165,10 +165,10 @@ export function AppShell({
     }
   };
 
-  const renderSidebarContent = () => (
-    <div className="flex flex-col h-full bg-white border-e border-[#E2E8F0]">
+  const renderSidebarContent = (variant: 'desktop' | 'mobile') => (
+    <div className="flex flex-col h-full overflow-hidden bg-white border-e border-[#E2E8F0]">
       {/* Brand Header */}
-      <div className="h-16 px-6 flex items-center justify-between border-b border-[#E2E8F0]">
+      <div className="h-16 px-6 flex items-center justify-between border-b border-[#E2E8F0] shrink-0">
         <button
           type="button"
           onClick={() => {
@@ -182,7 +182,7 @@ export function AppShell({
         <button
           type="button"
           onClick={() => setMobileMenuOpen(false)}
-          className="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100"
+          className="lg:hidden p-1.5 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100"
           aria-label="Close navigation"
         >
           <X className="w-5 h-5" />
@@ -190,7 +190,7 @@ export function AppShell({
       </div>
 
       {/* Primary Navigation */}
-      <nav className="flex-1 px-3.5 py-5 space-y-5 overflow-y-auto" aria-label="Sidebar">
+      <nav className="min-h-0 flex-1 px-3.5 py-5 space-y-5 overflow-y-auto" aria-label="Sidebar">
         <div className="space-y-1">
           <p className="px-3.5 pb-1.5 text-[11px] font-semibold tracking-wider uppercase text-slate-600">
             {t('nav.workspace')}
@@ -215,7 +215,7 @@ export function AppShell({
               >
                 {isActive && (
                   <motion.div
-                    layoutId="sidebar-active-pill"
+                    layoutId={`sidebar-nav-pill-${variant}`}
                     transition={{ type: 'spring', stiffness: 420, damping: 32 }}
                     className="absolute inset-0 bg-[#1D63ED] rounded-xl shadow-sm shadow-[#1D63ED]/25"
                   />
@@ -295,7 +295,7 @@ export function AppShell({
       </nav>
 
       {/* Bottom Landing Switch, Settings & Logout */}
-      <div className="p-3.5 border-t border-[#E2E8F0] space-y-1">
+      <div className="shrink-0 p-3.5 border-t border-[#E2E8F0] space-y-1 bg-white">
         <button
           type="button"
           onClick={() => {
@@ -317,25 +317,18 @@ export function AppShell({
             setMobileMenuOpen(false);
             onNavigate('settings');
           }}
-          className={`relative w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors cursor-pointer whitespace-nowrap ${
+          className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors cursor-pointer whitespace-nowrap ${
             currentNavKey === 'settings'
-              ? 'text-white'
+              ? 'bg-[#1D63ED] text-white shadow-sm shadow-[#1D63ED]/25'
               : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
           }`}
         >
-          {currentNavKey === 'settings' && (
-            <motion.div
-              layoutId="sidebar-active-pill"
-              transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-              className="absolute inset-0 bg-[#1D63ED] rounded-xl shadow-sm shadow-[#1D63ED]/25"
-            />
-          )}
           <Settings
-            className={`relative z-10 w-[18px] h-[18px] shrink-0 ${
-              currentNavKey === 'settings' ? 'text-white' : 'text-slate-400'
+            className={`w-[18px] h-[18px] shrink-0 ${
+              currentNavKey === 'settings' ? 'text-white' : 'text-slate-500'
             }`}
           />
-          <span className="relative z-10">{t('nav.settings')}</span>
+          <span>{t('nav.settings')}</span>
         </motion.button>
 
         <button
@@ -363,7 +356,7 @@ export function AppShell({
     >
       {/* Desktop Persistent Sidebar */}
       <aside className="hidden lg:block w-64 shrink-0 sticky top-0 h-screen">
-        {renderSidebarContent()}
+        {renderSidebarContent('desktop')}
       </aside>
 
       {/* Mobile Sidebar Drawer */}
@@ -385,7 +378,7 @@ export function AppShell({
               transition={{ duration: 0.26, ease: FAST_EASE }}
               className={`fixed inset-y-0 ${isRTL ? 'right-0' : 'left-0'} w-64 z-50 lg:hidden`}
             >
-              {renderSidebarContent()}
+              {renderSidebarContent('mobile')}
             </motion.aside>
           </>
         )}
@@ -393,37 +386,38 @@ export function AppShell({
 
       {/* Main Content Area */}
       <div className="flex-1 min-w-0 flex flex-col">
-        {/* Persistent Demo Banner */}
-        {isDemo && (
-          <div
-            role="status"
-            className="bg-amber-50 border-b border-amber-200/90 px-4 sm:px-6 lg:px-8 py-2.5 flex flex-wrap items-center justify-between gap-2.5"
-          >
-            <div className="flex items-center gap-2 text-xs sm:text-sm font-medium text-slate-900 min-w-0">
-              <AlertCircle className="w-4 h-4 text-amber-800 shrink-0" />
-              <span>{t('demo.banner')}</span>
+        {/* Sticky Demo Banner + Top Header Bar */}
+        <div className="sticky top-0 z-30">
+          {isDemo && (
+            <div
+              role="status"
+              className="bg-amber-50/95 backdrop-blur-md border-b border-amber-200/90 px-3 sm:px-6 lg:px-8 py-2 flex flex-wrap items-center justify-between gap-2"
+            >
+              <div className="flex items-center gap-2 text-xs sm:text-sm font-medium text-slate-900 min-w-0">
+                <AlertCircle className="w-4 h-4 text-amber-800 shrink-0" />
+                <span className="leading-snug">{t('demo.banner')}</span>
+              </div>
+              <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={onCreateStoreFromDemo}
+                  className="px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-lg bg-[#1D63ED] hover:bg-[#1552CC] text-white text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  {t('demo.createStore')}
+                </button>
+                <button
+                  type="button"
+                  onClick={onExitDemo}
+                  className="px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-lg bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  {t('demo.exitDemo')}
+                </button>
+              </div>
             </div>
-            <div className="flex items-center gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={onCreateStoreFromDemo}
-                className="px-3 py-1.5 rounded-lg bg-[#1D63ED] hover:bg-[#1552CC] text-white text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
-              >
-                {t('demo.createStore')}
-              </button>
-              <button
-                type="button"
-                onClick={onExitDemo}
-                className="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
-              >
-                {t('demo.exitDemo')}
-              </button>
-            </div>
-          </div>
-        )}
+          )}
 
-        {/* Top Header Bar */}
-        <header className="sticky top-0 z-30 h-16 bg-white/95 backdrop-blur-md border-b border-[#E2E8F0] px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-3">
+          {/* Top Header Bar */}
+          <header className="h-16 bg-white/95 backdrop-blur-md border-b border-[#E2E8F0] px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 flex-1 min-w-0 max-w-md">
             <button
               type="button"
@@ -495,8 +489,10 @@ export function AppShell({
                                     {order.customerName}
                                   </span>
                                 </div>
-                                <p className="text-[11px] text-slate-600 tabular-nums">
-                                  <BidiText>{formatEGP(order.total, lang)}</BidiText> · {order.date}
+                                <p className="text-[11px] text-slate-600 tabular-nums inline-flex items-center gap-1.5">
+                                  <BidiText>{formatEGP(order.total, lang)}</BidiText>
+                                  <span>·</span>
+                                  <span>{formatDisplayDate(order.isoDate, lang)}</span>
                                 </p>
                               </div>
                               <OrderStatusBadge status={order.status} />
@@ -544,8 +540,8 @@ export function AppShell({
 
           {/* Right Header Controls */}
           <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
-            {/* AI Smart Order Extraction Shortcut (hidden on Orders screen to avoid duplicate button) */}
-            {activeScreen !== 'orders' && (
+            {/* AI Smart Order Extraction Shortcut (hidden on Orders & Dashboard to avoid duplicate button) */}
+            {activeScreen !== 'orders' && activeScreen !== 'dashboard' && (
               <motion.button
                 type="button"
                 whileHover={prefersReduced ? undefined : { scale: 1.02 }}
@@ -655,8 +651,9 @@ export function AppShell({
                       <span className="font-display text-sm font-semibold text-slate-900">
                         {isRTL ? 'تحديثات الطلبات الأخيرة' : 'Recent Order Updates'}
                       </span>
-                      <span className="text-xs text-slate-600 tabular-nums">
-                        {orders.slice(0, 3).length} {isRTL ? 'أحدث' : 'latest'}
+                      <span className="text-xs text-slate-600 tabular-nums inline-flex items-center gap-1">
+                        <BidiText>{orders.slice(0, 3).length}</BidiText>
+                        <span>{isRTL ? 'أحدث' : 'latest'}</span>
                       </span>
                     </div>
                     <div className="divide-y divide-slate-100">
@@ -731,7 +728,7 @@ export function AppShell({
                     {isDemo ? (isRTL ? 'مساحة عمل تجريبية' : 'Demo Workspace') : currentUser.role}
                   </p>
                 </div>
-                <ChevronDown className="w-4 h-4 text-slate-500 hidden sm:block" />
+                <ChevronDown className="w-4 h-4 text-slate-600 hidden sm:block" />
               </button>
 
               <AnimatePresence>
@@ -759,7 +756,7 @@ export function AppShell({
                       }}
                       className="w-full px-3.5 py-2 text-start text-sm text-slate-600 hover:bg-slate-50 hover:text-slate-900 flex items-center gap-2.5 transition-colors cursor-pointer"
                     >
-                      <Settings className="w-4 h-4 text-slate-500" />
+                      <Settings className="w-4 h-4 text-slate-600" />
                       <span>{t('nav.settings')}</span>
                     </button>
                     <button
@@ -779,7 +776,8 @@ export function AppShell({
               </AnimatePresence>
             </div>
           </div>
-        </header>
+          </header>
+        </div>
 
         {/* Main Viewport */}
         <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-[1440px] w-full mx-auto">

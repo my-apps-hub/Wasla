@@ -601,7 +601,7 @@ export function LoginFormPanel({
                 {isRTL ? 'البريد الإلكتروني' : 'Email'}
               </label>
               <div className="relative">
-                <Mail className="w-4 h-4 text-slate-400 absolute start-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <Mail className="w-4 h-4 text-slate-600 absolute start-4 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   id="reset-email"
                   type="email"
@@ -702,7 +702,7 @@ export function LoginFormPanel({
                   {isRTL ? 'البريد الإلكتروني' : 'Email'}
                 </label>
                 <div className="relative">
-                  <Mail className="w-4 h-4 text-slate-400 absolute start-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <Mail className="w-4 h-4 text-slate-600 absolute start-4 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
                     id="login-email"
                     type="email"
@@ -728,7 +728,7 @@ export function LoginFormPanel({
                   {isRTL ? 'كلمة المرور' : 'Password'}
                 </label>
                 <div className="relative">
-                  <Lock className="w-4 h-4 text-slate-400 absolute start-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <Lock className="w-4 h-4 text-slate-600 absolute start-4 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
                     id="login-password"
                     type={showLoginPassword ? 'text' : 'password'}
@@ -742,7 +742,7 @@ export function LoginFormPanel({
                     type="button"
                     onClick={() => setShowLoginPassword((prev) => !prev)}
                     aria-label={showLoginPassword ? 'Hide password' : 'Show password'}
-                    className="absolute end-3 top-1/2 -translate-y-1/2 p-1.5 rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
+                    className="absolute end-3 top-1/2 -translate-y-1/2 p-1.5 rounded-full text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer"
                   >
                     {showLoginPassword ? (
                       <EyeOff className="w-4 h-4" />

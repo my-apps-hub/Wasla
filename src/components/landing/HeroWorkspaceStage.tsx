@@ -20,7 +20,7 @@ import {
 } from 'lucide-react';
 import { OrderStatus, ScreenRoute } from '../../types';
 import { DEMO_ORDERS, computeStoreMetrics } from '../../data/demoData';
-import { formatItemCount, useLanguage } from '../../i18n/LanguageContext';
+import { formatItemCount, localizeCity, useLanguage } from '../../i18n/LanguageContext';
 import {
   BidiText,
   FAST_EASE,
@@ -124,7 +124,7 @@ export function HeroWorkspaceStage({
     },
     Delivered: {
       en: `Hi Nourhan, order ${FEATURED_TRACKING_ORDER.id} has been delivered! Thank you for shopping with us.`,
-      ar: `أهلاً نورهان، تم توصيل طلبك ${FEATURED_TRACKING_ORDER.id} بنجاح. شكراً لتسوقك معنا!`,
+      ar: `أهلاً نورهان، تم تسليم طلبك ${FEATURED_TRACKING_ORDER.id} بنجاح. شكراً لتسوقك معنا!`,
     },
     Cancelled: {
       en: `Hi Nourhan, order ${FEATURED_TRACKING_ORDER.id} has been cancelled.`,
@@ -138,7 +138,7 @@ export function HeroWorkspaceStage({
       onMouseMove={handlePointerMove}
       onMouseLeave={handlePointerLeave}
       style={prefersReduced ? undefined : { perspective: 1200 }}
-      className="relative lg:py-4"
+      className="relative md:pt-16 lg:pt-20 md:pb-12"
     >
       {/* Soft Spatial Depth Breathing Backdrop */}
       <motion.div
@@ -149,16 +149,16 @@ export function HeroWorkspaceStage({
             : { scale: [1, 1.06, 1], opacity: [0.55, 0.9, 0.55] }
         }
         transition={{ duration: 7, repeat: Infinity, ease: 'easeInOut' }}
-        className="pointer-events-none absolute -inset-x-6 -inset-y-6 rounded-[32px] bg-[radial-gradient(ellipse_at_top_right,rgba(29,99,237,0.14),transparent_60%),radial-gradient(ellipse_at_bottom_left,rgba(15,23,42,0.06),transparent_55%)]"
+        className="pointer-events-none absolute -inset-x-6 -inset-y-4 rounded-[32px] bg-[radial-gradient(ellipse_at_top_right,rgba(29,99,237,0.14),transparent_60%),radial-gradient(ellipse_at_bottom_left,rgba(15,23,42,0.06),transparent_55%)]"
       />
 
-      {/* Spatial Floating Foreground Layer 1 (Top Start — Incoming Social Channel) */}
+      {/* Spatial Floating Foreground Layer 1 (Top Start — Positioned cleanly above Merchant Workspace bar) */}
       <motion.div
         style={prefersReduced ? undefined : { y: leftCardY }}
         initial={prefersReduced ? false : { opacity: 0, x: isRTL ? 20 : -20 }}
         animate={{ opacity: 1, x: 0 }}
         transition={{ duration: 0.6, delay: 0.2, ease: FAST_EASE }}
-        className={`hidden md:block absolute -top-5 ${
+        className={`hidden md:block absolute top-0 ${
           isRTL ? 'md:right-2 xl:-right-7' : 'md:left-2 xl:-left-7'
         } z-20 w-56 xl:w-60 will-change-transform`}
       >
@@ -193,7 +193,7 @@ export function HeroWorkspaceStage({
         initial={prefersReduced ? false : { opacity: 0, x: isRTL ? -20 : 20 }}
         animate={{ opacity: 1, x: 0 }}
         transition={{ duration: 0.6, delay: 0.3, ease: FAST_EASE }}
-        className={`hidden md:block absolute -bottom-5 ${
+        className={`hidden md:block absolute bottom-0 ${
           isRTL ? 'md:left-2 xl:-left-6' : 'md:right-2 xl:-right-6'
         } z-20 w-56 xl:w-60 will-change-transform`}
       >
@@ -244,7 +244,7 @@ export function HeroWorkspaceStage({
         <div className="px-4 sm:px-5 py-3.5 border-b border-[#E2E8F0] bg-[#F8FAFC]/85 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
             <WaslaLogo size="sm" />
-            <span className="text-xs text-slate-400 hidden sm:inline">/</span>
+            <span className="text-xs text-slate-500 hidden sm:inline">/</span>
             <span className="text-xs font-medium text-slate-600 hidden sm:inline items-center gap-1.5">
               <span className="inline-flex items-center gap-1.5">
                 <span className="relative flex h-2 w-2">
@@ -446,7 +446,7 @@ export function HeroWorkspaceStage({
                                 {row.customerName}
                               </p>
                               <p className="text-[11px] text-slate-600">
-                                {row.city} · {formatItemCount(itemsCount, lang)}
+                                {localizeCity(row.city, lang)} · {formatItemCount(itemsCount, lang)}
                               </p>
                             </div>
                           </div>
@@ -481,7 +481,7 @@ export function HeroWorkspaceStage({
                     </p>
                     <p className="text-xs text-slate-600 mt-0.5 tabular-nums">
                       <BidiText className="font-mono">{FEATURED_TRACKING_ORDER.customerPhone}</BidiText> ·{' '}
-                      {FEATURED_TRACKING_ORDER.city}
+                      {localizeCity(FEATURED_TRACKING_ORDER.city, lang)}
                     </p>
                   </div>
                   <OrderStatusBadge status={previewStatus} />

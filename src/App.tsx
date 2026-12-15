@@ -800,7 +800,7 @@ export default function App() {
       });
       pushToast({
         title: isNew ? `Customer ${customer.name} added` : `Customer ${customer.name} updated`,
-        description: `${customer.city} · ${customer.phone}`,
+        description: `${customer.city} · \u2066${customer.phone}\u2069`,
         variant: 'success',
       });
     },
@@ -1085,6 +1085,7 @@ export default function App() {
   };
 
   const handleSelectPlatformForOrders = useCallback((platform: SocialPlatform) => {
+    setSearchQuery('');
     setOrdersPlatformFilter(platform);
     setActiveScreen('orders');
     window.scrollTo(0, 0);

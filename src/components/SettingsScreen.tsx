@@ -17,6 +17,9 @@ import {
   QrCode,
   Eye,
   EyeOff,
+  Instagram,
+  Share2,
+  MessageCircle,
 } from 'lucide-react';
 import { sendEmailVerification, TotpSecret } from 'firebase/auth';
 import { auth } from '../lib/firebase';
@@ -33,7 +36,7 @@ import {
 } from '../lib/authSecurity';
 import { updateUserEmail2faSetting } from '../lib/orderService';
 import { AuthUser, StoreSettings } from '../types';
-import { useLanguage } from '../i18n/LanguageContext';
+import { localizeCity, useLanguage } from '../i18n/LanguageContext';
 import { FAST_EASE } from './ui/SharedUI';
 
 interface SettingsScreenProps {
@@ -439,6 +442,61 @@ export function SettingsScreen({
         </div>
       </div>
 
+      {/* Sales Channels Honesty & Roadmap Card */}
+      <div className="bg-white border border-[#E2E8F0] rounded-2xl p-6 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-slate-100">
+          <div>
+            <h2 className="font-display text-base font-semibold text-slate-900">
+              {isRTL ? 'قنوات البيع المباشر' : 'Sales Channels'}
+            </h2>
+            <p className="text-xs text-slate-600 mt-0.5">
+              {isRTL
+                ? 'تُضاف الطلبات حالياً يدوياً أو بلصق رسالة العميل في أداة الاستخراج الذكي.'
+                : 'Orders are added manually or by pasting customer messages for now.'}
+            </p>
+          </div>
+          <span className="inline-flex items-center px-2.5 py-1 rounded-lg bg-slate-100 border border-[#E2E8F0] text-[11px] font-semibold text-slate-700 self-start sm:self-auto whitespace-nowrap">
+            {isRTL ? 'الربط التلقائي قيد التطوير' : 'Direct sync coming soon'}
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          {[
+            { name: 'Instagram', color: '#E1306C', icon: Instagram },
+            { name: 'Facebook', color: '#1877F2', icon: Share2 },
+            { name: 'WhatsApp', color: '#16A34A', icon: MessageCircle },
+          ].map((ch) => {
+            const Icon = ch.icon;
+            return (
+              <div
+                key={ch.name}
+                className="p-3.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] flex items-center justify-between gap-3"
+              >
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <span
+                    className="w-8 h-8 rounded-lg flex items-center justify-center text-white shrink-0"
+                    style={{ backgroundColor: ch.color }}
+                  >
+                    <Icon className="w-4 h-4" />
+                  </span>
+                  <span className="text-sm font-semibold text-slate-900 truncate">
+                    {ch.name}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  disabled
+                  aria-disabled="true"
+                  className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-[11px] font-semibold text-slate-600 opacity-75 cursor-not-allowed whitespace-nowrap shrink-0"
+                >
+                  {isRTL ? 'قريبًا' : 'Coming soon'}
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
       {/* Store Operations Form */}
       <form
         onSubmit={handleSubmit}
@@ -481,7 +539,7 @@ export function SettingsScreen({
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1.5">
               <span className="inline-flex items-center gap-1.5">
-                <Phone className="w-3.5 h-3.5 text-slate-400" />
+                <Phone className="w-3.5 h-3.5 text-slate-600" />
                 <span>{isRTL ? 'رقم هاتف المتجر' : 'Store Phone Number'}</span>
               </span>
             </label>
@@ -499,7 +557,7 @@ export function SettingsScreen({
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1.5">
               <span className="inline-flex items-center gap-1.5">
-                <Truck className="w-3.5 h-3.5 text-slate-400" />
+                <Truck className="w-3.5 h-3.5 text-slate-600" />
                 <span>{isRTL ? 'رسوم الشحن الافتراضية (ج.م)' : 'Default Shipping (EGP)'}</span>
               </span>
             </label>
@@ -515,7 +573,7 @@ export function SettingsScreen({
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1.5">
               <span className="inline-flex items-center gap-1.5">
-                <Bell className="w-3.5 h-3.5 text-slate-400" />
+                <Bell className="w-3.5 h-3.5 text-slate-600" />
                 <span>{isRTL ? 'حد تنبيه انخفاض المخزون' : 'Low-Stock Alert Threshold'}</span>
               </span>
             </label>
@@ -539,7 +597,7 @@ export function SettingsScreen({
             >
               {CITIES.map((c) => (
                 <option key={c} value={c}>
-                  {c}
+                  {localizeCity(c, lang)}
                 </option>
               ))}
             </select>

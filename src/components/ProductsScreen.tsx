@@ -10,6 +10,7 @@ import {
   ShoppingBag,
 } from 'lucide-react';
 import { LiveProduct, Order, OrderPrefillDraft } from '../types';
+import { computeStoreMetrics } from '../data/demoData';
 import { PRODUCT_IMAGES } from '../data/orders';
 import { useLanguage } from '../i18n/LanguageContext';
 import { BidiText, FAST_EASE, formatEGP } from './ui/SharedUI';
@@ -74,6 +75,8 @@ export function ProductsScreen({
       };
     });
   }, [products, orders]);
+
+  const storeMetrics = useMemo(() => computeStoreMetrics(orders), [orders]);
 
   const lowStockProducts = useMemo(
     () =>
@@ -287,8 +290,9 @@ export function ProductsScreen({
                       className="absolute inset-0 bg-[#1D63ED] rounded-lg"
                     />
                   )}
-                  <span className="relative z-10">
-                    {tab.label} (<BidiText>{tab.count}</BidiText>)
+                  <span className="relative z-10 inline-flex items-center gap-1">
+                    <span>{tab.label}</span>
+                    <BidiText>({tab.count})</BidiText>
                   </span>
                 </button>
               );
@@ -313,8 +317,8 @@ export function ProductsScreen({
             <tbody className="divide-y divide-slate-100 text-sm">
               {filteredProducts.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-12 px-6 text-center text-slate-500">
-                    <Package className="w-8 h-8 text-slate-300 mx-auto mb-2.5" />
+                  <td colSpan={7} className="py-12 px-6 text-center text-slate-600">
+                    <Package className="w-8 h-8 text-slate-400 mx-auto mb-2.5" />
                     <p className="font-semibold text-slate-800">
                       {enrichedProducts.length === 0
                         ? isRTL
@@ -469,6 +473,36 @@ export function ProductsScreen({
             </tbody>
           </table>
         </div>
+        {orders.length > 0 && (
+          <div className="px-5 py-3.5 bg-[#F8FAFC] border-t border-[#E2E8F0] flex flex-wrap items-center justify-between gap-3 text-xs text-slate-600">
+            <span className="inline-flex items-center gap-1.5">
+              <span>{isRTL ? 'إجمالي الوحدات المباعة:' : 'Active units sold:'}</span>
+              <BidiText className="font-mono font-semibold text-slate-900 tabular-nums">
+                {storeMetrics.totalUnitsSold}
+              </BidiText>
+            </span>
+            <div className="flex flex-wrap items-center gap-3 sm:gap-4">
+              <span className="inline-flex items-center gap-1.5">
+                <span>{isRTL ? 'مبيعات المنتجات:' : 'Product sales:'}</span>
+                <BidiText className="font-mono font-semibold text-slate-900 tabular-nums">
+                  {formatEGP(storeMetrics.totalItemRevenue, lang)}
+                </BidiText>
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span>{isRTL ? 'رسوم التوصيل:' : 'Delivery fees:'}</span>
+                <BidiText className="font-mono font-semibold text-slate-900 tabular-nums">
+                  {formatEGP(storeMetrics.totalShippingFees, lang)}
+                </BidiText>
+              </span>
+              <span className="inline-flex items-center gap-1.5 font-semibold text-slate-900">
+                <span>{isRTL ? 'إجمالي الطلبات:' : 'Total order revenue:'}</span>
+                <BidiText className="font-mono text-[#1D63ED] tabular-nums">
+                  {formatEGP(storeMetrics.totalRevenue, lang)}
+                </BidiText>
+              </span>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Add / Edit Product Modal */}
@@ -502,7 +536,7 @@ export function ProductsScreen({
                 <button
                   type="button"
                   onClick={() => setModalOpen(false)}
-                  className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 cursor-pointer"
+                  className="p-1.5 rounded-lg text-slate-600 hover:text-slate-900 cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>

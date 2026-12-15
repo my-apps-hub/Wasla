@@ -743,6 +743,12 @@ export const DEMO_LIVE_COMMENTS: LiveComment[] = [
   },
 ];
 
+export interface CityBreakdownEntry {
+  city: string;
+  count: number;
+  revenue: number;
+}
+
 export interface StoreMetrics {
   totalOrders: number;
   activeOrdersCount: number;
@@ -754,9 +760,13 @@ export interface StoreMetrics {
   cancelledCount: number;
   paidCount: number;
   totalRevenue: number;
+  totalItemRevenue: number;
+  totalShippingFees: number;
+  totalUnitsSold: number;
   aov: number;
   collectionRate: number;
   byCity: [string, number][];
+  cityBreakdown: CityBreakdownEntry[];
   byPlatform: { platform: SocialPlatform; count: number; revenue: number }[];
   platformCounts: Record<SocialPlatform, number>;
 }
@@ -766,6 +776,15 @@ const PLATFORMS_ORDER: SocialPlatform[] = ['Instagram', 'WhatsApp', 'Facebook', 
 export function computeStoreMetrics(orders: Order[]): StoreMetrics {
   const activeOrders = orders.filter((o) => o.status !== 'Cancelled');
   const totalRevenue = activeOrders.reduce((sum, o) => sum + o.total, 0);
+  const totalShippingFees = activeOrders.reduce((sum, o) => sum + (o.shipping || 0), 0);
+  const totalItemRevenue = activeOrders.reduce(
+    (sum, o) => sum + o.items.reduce((s, item) => s + item.unitPrice * item.quantity, 0),
+    0
+  );
+  const totalUnitsSold = activeOrders.reduce(
+    (sum, o) => sum + o.items.reduce((s, item) => s + item.quantity, 0),
+    0
+  );
   const pendingCount = orders.filter((o) => o.status === 'Pending').length;
   const confirmedCount = orders.filter((o) => o.status === 'Confirmed').length;
   const processingCount = orders.filter((o) => o.status === 'Processing').length;
@@ -774,12 +793,23 @@ export function computeStoreMetrics(orders: Order[]): StoreMetrics {
   const cancelledCount = orders.filter((o) => o.status === 'Cancelled').length;
   const paidCount = activeOrders.filter((o) => o.paymentStatus === 'Paid').length;
 
-  const cityMap = new Map<string, number>();
-  for (const o of activeOrders) {
+  const cityAgg = new Map<string, { count: number; revenue: number }>();
+  for (const o of orders) {
     const city = o.city || 'Other';
-    cityMap.set(city, (cityMap.get(city) || 0) + o.total);
+    const prev = cityAgg.get(city) || { count: 0, revenue: 0 };
+    prev.count += 1;
+    if (o.status !== 'Cancelled') {
+      prev.revenue += o.total;
+    }
+    cityAgg.set(city, prev);
   }
-  const byCity = Array.from(cityMap.entries()).sort((a, b) => b[1] - a[1]);
+  const cityBreakdown: CityBreakdownEntry[] = Array.from(cityAgg.entries())
+    .map(([city, stats]) => ({ city, count: stats.count, revenue: stats.revenue }))
+    .sort((a, b) => b.revenue - a.revenue || b.count - a.count);
+
+  const byCity: [string, number][] = cityBreakdown
+    .filter((entry) => entry.revenue > 0)
+    .map((entry) => [entry.city, entry.revenue]);
 
   const platformCounts: Record<SocialPlatform, number> = {
     TikTok: 0,
@@ -819,10 +849,14 @@ export function computeStoreMetrics(orders: Order[]): StoreMetrics {
     cancelledCount,
     paidCount,
     totalRevenue,
+    totalItemRevenue,
+    totalShippingFees,
+    totalUnitsSold,
     aov: activeOrders.length > 0 ? Math.round(totalRevenue / activeOrders.length) : 0,
     collectionRate:
       activeOrders.length > 0 ? Math.round((paidCount / activeOrders.length) * 100) : 0,
     byCity,
+    cityBreakdown,
     byPlatform,
     platformCounts,
   };

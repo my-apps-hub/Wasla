@@ -3,7 +3,7 @@ import { motion, useReducedMotion } from 'motion/react';
 import { Banknote, ShoppingBag, XCircle, TrendingUp } from 'lucide-react';
 import { Order } from '../types';
 import { computeStoreMetrics } from '../data/demoData';
-import { useLanguage } from '../i18n/LanguageContext';
+import { formatDisplayDate, localizeCity, useLanguage } from '../i18n/LanguageContext';
 import { AnimatedCounter, BidiText, FAST_EASE, formatEGP } from './ui/SharedUI';
 
 interface AnalyticsScreenProps {
@@ -63,22 +63,11 @@ export function AnalyticsScreen({ orders }: AnalyticsScreenProps) {
       (a, b) => b.revenue - a.revenue
     );
 
-    const cityCountMap = new Map<string, number>();
-    for (const o of activeOrders) {
-      const c = o.city || 'Other';
-      cityCountMap.set(c, (cityCountMap.get(c) || 0) + 1);
-    }
-    const cities = store.byCity.map(([city, revenue]) => ({
-      city,
-      count: cityCountMap.get(city) || 0,
-      revenue,
-    }));
-
     // Daily trend ascending
     const dateMap = new Map<string, { label: string; value: number }>();
     const asc = [...activeOrders].sort((a, b) => a.isoDate.localeCompare(b.isoDate));
     for (const o of asc) {
-      const short = o.date.replace(/,\s*\d{4}$/, '');
+      const short = formatDisplayDate(o.isoDate, lang, 'short');
       const existing = dateMap.get(o.isoDate);
       if (existing) existing.value += o.total;
       else dateMap.set(o.isoDate, { label: short, value: o.total });
@@ -86,39 +75,44 @@ export function AnalyticsScreen({ orders }: AnalyticsScreenProps) {
     let trend = Array.from(dateMap.values());
     if (trend.length === 0) {
       trend = [
-        { label: 'Start', value: 0 },
-        { label: 'End', value: 0 },
+        { label: isRTL ? 'البداية' : 'Start', value: 0 },
+        { label: isRTL ? 'النهاية' : 'End', value: 0 },
       ];
     } else if (trend.length === 1) {
-      trend = [{ label: 'Prior', value: 0 }, trend[0]];
+      trend = [{ label: isRTL ? 'السابق' : 'Prior', value: 0 }, trend[0]];
     }
 
     return {
       totalRevenue: store.totalRevenue,
+      totalItemRevenue: store.totalItemRevenue,
+      totalShippingFees: store.totalShippingFees,
       totalOrdersCount: store.totalOrders,
       cancelledCount: store.cancelledCount,
       avgOrderValue: store.aov,
       bestSellers,
-      cities,
+      cities: store.cityBreakdown,
       platforms: store.byPlatform,
       trend,
     };
-  }, [filteredOrders]);
+  }, [filteredOrders, lang, isRTL]);
 
-  const chartW = 640;
-  const chartH = 200;
-  const padX = 28;
+  const chartW = 660;
+  const chartH = 216;
+  const padLeft = 74;
+  const padRight = 24;
   const padTop = 18;
-  const padBottom = 30;
+  const padBottom = 32;
 
-  const { coords, linePath, areaPath } = useMemo(() => {
+  const { coords, linePath, areaPath, yTicks } = useMemo(() => {
     const pts = metrics.trend;
-    const maxVal = Math.max(100, ...pts.map((p) => p.value)) * 1.15;
-    const usableW = chartW - padX * 2;
+    const rawMax = Math.max(100, ...pts.map((p) => p.value));
+    const step = Math.max(100, Math.ceil((rawMax * 1.1) / 4 / 50) * 50);
+    const niceMax = step * 4;
+    const usableW = chartW - padLeft - padRight;
     const usableH = chartH - padTop - padBottom;
     const mapped = pts.map((p, i) => ({
-      x: padX + (i / Math.max(1, pts.length - 1)) * usableW,
-      y: padTop + usableH - (p.value / maxVal) * usableH,
+      x: padLeft + (i / Math.max(1, pts.length - 1)) * usableW,
+      y: padTop + usableH - (p.value / niceMax) * usableH,
       label: p.label,
       value: p.value,
     }));
@@ -131,12 +125,22 @@ export function AnalyticsScreen({ orders }: AnalyticsScreenProps) {
       d += ` C ${cx1} ${p0.y}, ${cx2} ${p1.y}, ${p1.x} ${p1.y}`;
     }
     const bottomY = chartH - padBottom;
+    const ticks = [0, 1, 2, 3, 4].map((idx) => {
+      const val = step * idx;
+      const y = padTop + usableH - (val / niceMax) * usableH;
+      return {
+        val,
+        y,
+        label: formatEGP(val, lang),
+      };
+    });
     return {
       coords: mapped,
       linePath: d,
       areaPath: `${d} L ${mapped[mapped.length - 1].x} ${bottomY} L ${mapped[0].x} ${bottomY} Z`,
+      yTicks: ticks,
     };
-  }, [metrics.trend]);
+  }, [metrics.trend, lang]);
 
   return (
     <motion.div
@@ -263,14 +267,36 @@ export function AnalyticsScreen({ orders }: AnalyticsScreenProps) {
         <h2 className="font-display text-base font-semibold text-slate-900">
           {isRTL ? 'اتجاه المبيعات عبر الزمن' : 'Sales Trends Over Time'}
         </h2>
-        <div className="mt-5">
-          <svg viewBox={`0 0 ${chartW} ${chartH}`} className="w-full h-52 overflow-visible">
+        <div dir="ltr" className="mt-5">
+          <svg viewBox={`0 0 ${chartW} ${chartH}`} className="w-full h-56 overflow-visible">
             <defs>
               <linearGradient id="analyticsAreaGrad" x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0%" stopColor="#1D63ED" stopOpacity="0.18" />
                 <stop offset="100%" stopColor="#1D63ED" stopOpacity="0.0" />
               </linearGradient>
             </defs>
+            {/* Horizontal gridlines + Y-axis EGP labels */}
+            {yTicks.map((tick) => (
+              <g key={tick.val}>
+                <line
+                  x1={padLeft}
+                  y1={tick.y}
+                  x2={chartW - padRight}
+                  y2={tick.y}
+                  stroke="#E2E8F0"
+                  strokeWidth="1"
+                  strokeDasharray={tick.val === 0 ? undefined : '4 4'}
+                />
+                <text
+                  x={padLeft - 8}
+                  y={tick.y + 3.5}
+                  textAnchor="end"
+                  className="text-[10px] fill-slate-600 font-mono tabular-nums"
+                >
+                  {tick.label}
+                </text>
+              </g>
+            ))}
             <path d={areaPath} fill="url(#analyticsAreaGrad)" />
             <motion.path
               key={`trend-${range}`}
@@ -299,7 +325,7 @@ export function AnalyticsScreen({ orders }: AnalyticsScreenProps) {
                 {(coords.length <= 8 || i % 2 === 0) && (
                   <text
                     x={pt.x}
-                    y={chartH - 6}
+                    y={chartH - 8}
                     textAnchor="middle"
                     className="text-[10px] fill-slate-600 font-mono"
                   >
@@ -351,14 +377,37 @@ export function AnalyticsScreen({ orders }: AnalyticsScreenProps) {
                     <p className="font-mono text-xs font-bold text-slate-900 tabular-nums">
                       <BidiText>{formatEGP(prod.revenue, lang)}</BidiText>
                     </p>
-                    <p className="text-[11px] text-slate-600 tabular-nums">
-                      {prod.units} {isRTL ? 'قطعة' : prod.units === 1 ? 'unit' : 'units'}
+                    <p className="text-[11px] text-slate-600 tabular-nums inline-flex items-center gap-1">
+                      <BidiText>{prod.units}</BidiText>
+                      <span>{isRTL ? 'قطعة' : prod.units === 1 ? 'unit' : 'units'}</span>
                     </p>
                   </div>
                 </div>
               ))
             )}
           </div>
+          {metrics.bestSellers.length > 0 && (
+            <div className="px-5 py-3.5 bg-[#F8FAFC] border-t border-[#E2E8F0] space-y-1.5 text-xs">
+              <div className="flex items-center justify-between text-slate-600">
+                <span>{isRTL ? 'مجموع مبيعات المنتجات' : 'Product subtotal'}</span>
+                <BidiText className="font-mono font-semibold text-slate-800 tabular-nums">
+                  {formatEGP(metrics.totalItemRevenue, lang)}
+                </BidiText>
+              </div>
+              <div className="flex items-center justify-between text-slate-600">
+                <span>{isRTL ? 'رسوم التوصيل' : 'Delivery fees'}</span>
+                <BidiText className="font-mono font-semibold text-slate-800 tabular-nums">
+                  {formatEGP(metrics.totalShippingFees, lang)}
+                </BidiText>
+              </div>
+              <div className="pt-1.5 border-t border-slate-200 flex items-center justify-between font-semibold text-slate-900">
+                <span>{isRTL ? 'إجمالي الإيرادات' : 'Total revenue'}</span>
+                <BidiText className="font-mono tabular-nums">
+                  {formatEGP(metrics.totalRevenue, lang)}
+                </BidiText>
+              </div>
+            </div>
+          )}
         </div>
 
         <div className="lg:col-span-6 space-y-5">
@@ -379,9 +428,10 @@ export function AnalyticsScreen({ orders }: AnalyticsScreenProps) {
                       : 0;
                   return (
                     <div key={c.city} className="space-y-1">
-                      <div className="flex items-center justify-between text-xs">
-                        <span className="font-semibold text-slate-800">
-                          {c.city} ({c.count})
+                      <div className="flex items-center justify-between text-xs gap-2">
+                        <span className="font-semibold text-slate-800 inline-flex items-center gap-1.5">
+                          <span>{localizeCity(c.city, lang)}</span>
+                          <BidiText className="text-slate-600 font-normal">({c.count})</BidiText>
                         </span>
                         <BidiText className="font-mono text-slate-700 tabular-nums">
                           {formatEGP(c.revenue, lang)} · {pct}%
@@ -418,9 +468,10 @@ export function AnalyticsScreen({ orders }: AnalyticsScreenProps) {
                     : 0;
                 return (
                   <div key={pl.platform} className="space-y-1">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="font-semibold text-slate-800">
-                        {pl.platform} ({pl.count})
+                    <div className="flex items-center justify-between text-xs gap-2">
+                      <span className="font-semibold text-slate-800 inline-flex items-center gap-1.5">
+                        <span>{pl.platform}</span>
+                        <BidiText className="text-slate-600 font-normal">({pl.count})</BidiText>
                       </span>
                       <BidiText className="font-mono text-slate-700 tabular-nums">
                         {formatEGP(pl.revenue, lang)} · {pct}%

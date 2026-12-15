@@ -16,7 +16,12 @@ import {
 } from 'lucide-react';
 import { CustomerRecord, Order, OrderPrefillDraft } from '../types';
 import { buildWhatsAppHref } from '../data/storeData';
-import { formatItemCount, useLanguage } from '../i18n/LanguageContext';
+import {
+  formatDisplayDate,
+  formatItemCount,
+  localizeCity,
+  useLanguage,
+} from '../i18n/LanguageContext';
 import { BidiText, FAST_EASE, OrderStatusBadge, formatEGP } from './ui/SharedUI';
 
 interface CustomersScreenProps {
@@ -287,11 +292,13 @@ export function CustomersScreen({
                 [
                   {
                     id: 'all',
-                    label: `${isRTL ? 'الكل' : 'All'} (${enrichedCustomers.length})`,
+                    label: isRTL ? 'الكل' : 'All',
+                    count: enrichedCustomers.length,
                   },
                   {
                     id: 'returning',
-                    label: `${isRTL ? 'عائدون' : 'Returning'} (${returningCount})`,
+                    label: isRTL ? 'عائدون' : 'Returning',
+                    count: returningCount,
                   },
                 ] as const
               ).map((tab) => {
@@ -314,7 +321,10 @@ export function CustomersScreen({
                         className="absolute inset-0 bg-[#1D63ED] rounded-lg"
                       />
                     )}
-                    <span className="relative z-10">{tab.label}</span>
+                    <span className="relative z-10 inline-flex items-center gap-1">
+                      <span>{tab.label}</span>
+                      <BidiText>({tab.count})</BidiText>
+                    </span>
                   </button>
                 );
               })}
@@ -323,7 +333,7 @@ export function CustomersScreen({
 
           <div className="divide-y divide-slate-100">
             {filteredCustomers.length === 0 ? (
-              <div className="p-10 text-center text-sm text-slate-500">
+              <div className="p-10 text-center text-sm text-slate-600">
                 {isRTL ? 'لا يوجد عملاء مطابقون للبحث.' : 'No matching customers found.'}
               </div>
             ) : (
@@ -353,7 +363,7 @@ export function CustomersScreen({
                       <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 mt-1 text-xs text-slate-600">
                         <BidiText className="font-mono">{cust.phone}</BidiText>
                         <span>·</span>
-                        <span>{cust.city}</span>
+                        <span>{localizeCity(cust.city, lang)}</span>
                       </div>
                     </div>
 
@@ -361,15 +371,17 @@ export function CustomersScreen({
                       <BidiText className="font-mono text-xs font-semibold text-slate-900 tabular-nums block">
                         {formatEGP(cust.totalSpent, lang)}
                       </BidiText>
-                      <p className="text-[11px] text-slate-600 tabular-nums mt-0.5">
-                        {cust.orderCount}{' '}
-                        {isRTL
-                          ? cust.orderCount === 1
-                            ? 'طلب'
-                            : 'طلبات'
-                          : cust.orderCount === 1
-                          ? 'order'
-                          : 'orders'}
+                      <p className="text-[11px] text-slate-600 tabular-nums mt-0.5 inline-flex items-center gap-1">
+                        <BidiText>{cust.orderCount}</BidiText>
+                        <span>
+                          {isRTL
+                            ? cust.orderCount === 1
+                              ? 'طلب'
+                              : 'طلبات'
+                            : cust.orderCount === 1
+                            ? 'order'
+                            : 'orders'}
+                        </span>
                       </p>
                     </div>
                   </motion.div>
@@ -396,15 +408,19 @@ export function CustomersScreen({
                   <h2 className="font-display text-lg font-bold text-slate-900 truncate">
                     {selectedCustomer.name}
                   </h2>
-                  <p className="text-xs text-slate-600 mt-0.5">
-                    {selectedCustomer.city} · {selectedCustomer.orderCount}{' '}
-                    {isRTL
-                      ? selectedCustomer.orderCount === 1
-                        ? 'طلب مسجل'
-                        : 'طلبات مسجلة'
-                      : selectedCustomer.orderCount === 1
-                      ? 'recorded order'
-                      : 'recorded orders'}
+                  <p className="text-xs text-slate-600 mt-0.5 inline-flex items-center gap-1.5 flex-wrap">
+                    <span>{localizeCity(selectedCustomer.city, lang)}</span>
+                    <span>·</span>
+                    <BidiText>{selectedCustomer.orderCount}</BidiText>
+                    <span>
+                      {isRTL
+                        ? selectedCustomer.orderCount === 1
+                          ? 'طلب مسجل'
+                          : 'طلبات مسجلة'
+                        : selectedCustomer.orderCount === 1
+                        ? 'recorded order'
+                        : 'recorded orders'}
+                    </span>
                   </p>
                 </div>
 
@@ -502,8 +518,10 @@ export function CustomersScreen({
                               </BidiText>
                               <OrderStatusBadge status={ord.status} />
                             </div>
-                            <p className="text-[11px] text-slate-600 mt-1">
-                              {ord.date} · {formatItemCount(itemCount, lang)}
+                            <p className="text-[11px] text-slate-600 mt-1 inline-flex items-center gap-1.5">
+                              <span>{formatDisplayDate(ord.isoDate, lang)}</span>
+                              <span>·</span>
+                              <span>{formatItemCount(itemCount, lang)}</span>
                             </p>
                           </div>
                           <div className="flex items-center gap-1.5 shrink-0">
@@ -561,7 +579,7 @@ export function CustomersScreen({
                 <button
                   type="button"
                   onClick={() => setModalOpen(false)}
-                  className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 cursor-pointer"
+                  className="p-1.5 rounded-lg text-slate-600 hover:text-slate-900 cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -616,7 +634,7 @@ export function CustomersScreen({
                     >
                       {EGYPT_CITIES.map((c) => (
                         <option key={c} value={c}>
-                          {c}
+                          {localizeCity(c, lang)}
                         </option>
                       ))}
                     </select>

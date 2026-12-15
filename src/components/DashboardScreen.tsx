@@ -13,7 +13,13 @@ import {
 } from 'lucide-react';
 import { Order, OrderStatus } from '../types';
 import { computeStoreMetrics } from '../data/demoData';
-import { formatItemCount, useLanguage } from '../i18n/LanguageContext';
+import {
+  formatDisplayDate,
+  formatItemCount,
+  getTimeOfDayGreeting,
+  localizeCity,
+  useLanguage,
+} from '../i18n/LanguageContext';
 import {
   AnimatedCounter,
   BidiText,
@@ -99,7 +105,7 @@ export function DashboardScreen({
     const sortedAsc = [...filtered].sort((a, b) => a.isoDate.localeCompare(b.isoDate));
 
     for (const o of sortedAsc) {
-      const shortLabel = o.date.replace(/,\s*\d{4}$/, '');
+      const shortLabel = formatDisplayDate(o.isoDate, lang, 'short');
       const existing = dateMap.get(o.isoDate);
       if (existing) {
         existing.value += Number(o.total || 0);
@@ -111,15 +117,15 @@ export function DashboardScreen({
     let points = Array.from(dateMap.values());
     if (points.length === 0) {
       points = [
-        { label: 'Start', value: 0 },
-        { label: 'Today', value: 0 },
+        { label: isRTL ? 'البداية' : 'Start', value: 0 },
+        { label: isRTL ? 'اليوم' : 'Today', value: 0 },
       ];
     } else if (points.length === 1) {
-      points = [{ label: 'Prior', value: 0 }, points[0]];
+      points = [{ label: isRTL ? 'السابق' : 'Prior', value: 0 }, points[0]];
     }
 
     return { periodSales, orderCount: filtered.length, points };
-  }, [orders, timeframe]);
+  }, [orders, timeframe, lang, isRTL]);
 
   const chartWidth = 640;
   const chartHeight = 210;
@@ -176,7 +182,7 @@ export function DashboardScreen({
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="font-display text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
-            {t('dash.greeting')},{' '}
+            {getTimeOfDayGreeting(lang)},{' '}
             {userName === 'Demo Store'
               ? isRTL
                 ? 'المتجر التجريبي'
@@ -263,15 +269,21 @@ export function DashboardScreen({
               <p className="font-display text-3xl font-bold tracking-tight">
                 <AnimatedCounter value={kpi.totalOrders} />
               </p>
-              <span className="text-xs font-medium text-white/95 inline-flex items-center gap-1 tabular-nums">
+              <span className="text-xs font-medium text-white/95 inline-flex items-center gap-1.5 tabular-nums">
                 <TrendingUp className="w-3.5 h-3.5" />
-                {kpi.confirmedCount} {statusLabel('Confirmed')}
+                <BidiText>{kpi.confirmedCount}</BidiText>
+                <span>{statusLabel('Confirmed')}</span>
               </span>
             </div>
-            <p className="mt-2 text-xs text-white/90">
-              {isRTL
-                ? `${kpi.cancelledCount} طلب ملغي`
-                : `All recorded orders · ${kpi.cancelledCount} cancelled`}
+            <p className="mt-2 text-xs text-white/90 inline-flex items-center gap-1">
+              {isRTL ? (
+                <>
+                  <BidiText>{kpi.cancelledCount}</BidiText>
+                  <span>طلب ملغي</span>
+                </>
+              ) : (
+                `All recorded orders · ${kpi.cancelledCount} cancelled`
+              )}
             </p>
           </motion.div>
 
@@ -338,7 +350,7 @@ export function DashboardScreen({
             </p>
           </motion.div>
 
-          {/* 4. Completed / Delivered Orders */}
+          {/* 4. Delivered Orders */}
           <motion.div
             variants={{
               hidden: { opacity: 0, y: 16 },
@@ -360,12 +372,13 @@ export function DashboardScreen({
               <p className="font-display text-3xl font-bold text-slate-900 tracking-tight">
                 <AnimatedCounter value={kpi.deliveredCount} />
               </p>
-              <span className="text-xs font-medium text-emerald-800 tabular-nums">
-                <BidiText>{kpi.completionPct}%</BidiText> {isRTL ? 'مكتمل' : 'complete'}
+              <span className="text-xs font-medium text-emerald-800 tabular-nums inline-flex items-center gap-1">
+                <BidiText>{kpi.completionPct}%</BidiText>
+                <span>{isRTL ? 'تم التسليم' : 'delivered'}</span>
               </span>
             </div>
             <p className="mt-2 text-xs text-slate-600">
-              {isRTL ? 'طلبات تم توصيلها بنجاح للعملاء' : 'Successfully received by buyers'}
+              {isRTL ? 'طلبات تم تسليمها بنجاح للعملاء' : 'Successfully received by buyers'}
             </p>
           </motion.div>
         </motion.div>
@@ -384,15 +397,17 @@ export function DashboardScreen({
                 <h2 className="font-display text-2xl sm:text-3xl font-bold text-slate-900 tabular-nums">
                   <AnimatedCounter value={analyticsData.periodSales} isCurrency duration={550} />
                 </h2>
-                <span className="text-xs font-semibold text-[#1552CC] bg-blue-50 border border-blue-200/80 px-2 py-0.5 rounded-md tabular-nums">
-                  {analyticsData.orderCount}{' '}
-                  {isRTL
-                    ? analyticsData.orderCount === 1
-                      ? 'طلب'
-                      : 'طلبات'
-                    : analyticsData.orderCount === 1
-                      ? 'order'
-                      : 'orders'}
+                <span className="text-xs font-semibold text-[#1552CC] bg-blue-50 border border-blue-200/80 px-2 py-0.5 rounded-md tabular-nums inline-flex items-center gap-1">
+                  <BidiText>{analyticsData.orderCount}</BidiText>
+                  <span>
+                    {isRTL
+                      ? analyticsData.orderCount === 1
+                        ? 'طلب'
+                        : 'طلبات'
+                      : analyticsData.orderCount === 1
+                        ? 'order'
+                        : 'orders'}
+                  </span>
                 </span>
               </div>
             </div>
@@ -426,7 +441,7 @@ export function DashboardScreen({
             </div>
           </div>
 
-          <div className="mt-6 relative w-full select-none">
+          <div dir="ltr" className="mt-6 relative w-full select-none">
             <svg
               viewBox={`0 0 ${chartWidth} ${chartHeight}`}
               className="w-full h-52 sm:h-56 overflow-visible"
@@ -570,8 +585,9 @@ export function DashboardScreen({
                   <span>{isRTL ? 'توزيع الحالات المباشر' : 'Live status breakdown'}</span>
                 </p>
               </div>
-              <span className="text-xs font-medium text-slate-600 tabular-nums">
-                {orders.length} {isRTL ? 'إجمالي' : 'total'}
+              <span className="text-xs font-medium text-slate-600 tabular-nums inline-flex items-center gap-1">
+                <BidiText>{orders.length}</BidiText>
+                <span>{isRTL ? 'إجمالي' : 'total'}</span>
               </span>
             </div>
 
@@ -616,7 +632,7 @@ export function DashboardScreen({
                 </p>
                 <p className="text-xs text-slate-600 leading-relaxed">
                   {isRTL
-                    ? `تم توصيل ${kpi.deliveredCount} من أصل ${orders.length} طلبات للعملاء.`
+                    ? `تم تسليم ${kpi.deliveredCount} من أصل ${orders.length} طلبات للعملاء.`
                     : `${kpi.deliveredCount} of ${orders.length} orders delivered to customers.`}
                 </p>
               </div>
@@ -726,13 +742,13 @@ export function DashboardScreen({
                         <p className="font-medium text-slate-900 whitespace-nowrap">
                           {order.customerName}
                         </p>
-                        <p className="text-xs text-slate-600">{order.city}</p>
+                        <p className="text-xs text-slate-600">{localizeCity(order.city, lang)}</p>
                       </td>
                       <td className="py-3.5 px-4 hidden md:table-cell text-slate-600 tabular-nums whitespace-nowrap">
                         {formatItemCount(totalQty, lang)}
                       </td>
                       <td className="py-3.5 px-4 hidden sm:table-cell text-slate-600 text-xs whitespace-nowrap">
-                        {order.date}
+                        {formatDisplayDate(order.isoDate, lang)}
                       </td>
                       <td className="py-3.5 px-4 text-end font-mono text-xs font-semibold text-slate-900 tabular-nums whitespace-nowrap">
                         <BidiText>{formatEGP(order.total, lang)}</BidiText>

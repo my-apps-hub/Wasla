@@ -19,7 +19,7 @@ import {
   SocialPlatform,
 } from '../types';
 import { PRODUCT_IMAGES } from '../data/orders';
-import { currencyUnit, useLanguage } from '../i18n/LanguageContext';
+import { currencyUnit, localizeCity, useLanguage } from '../i18n/LanguageContext';
 import { BidiText, FAST_EASE, formatEGP } from './ui/SharedUI';
 
 interface CreateEditOrderModalProps {
@@ -483,7 +483,7 @@ export function CreateEditOrderModal({
                 disabled={isSaving}
                 onClick={onClose}
                 aria-label={isRTL ? 'إغلاق النافذة' : 'Close modal'}
-                className="p-1.5 rounded-lg text-slate-500 hover:text-slate-700 hover:bg-slate-100 cursor-pointer"
+                className="p-1.5 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100 cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -513,7 +513,7 @@ export function CreateEditOrderModal({
                       </option>
                       {returningCustomers.map((c, idx) => (
                         <option key={`${c.name}-${idx}`} value={String(idx)}>
-                          {c.name} ({c.city})
+                          {c.name} ({localizeCity(c.city, lang)})
                         </option>
                       ))}
                     </select>
@@ -574,7 +574,7 @@ export function CreateEditOrderModal({
                     >
                       {EGYPT_CITIES.map((c) => (
                         <option key={c} value={c}>
-                          {c}
+                          {localizeCity(c, lang)}
                         </option>
                       ))}
                     </select>

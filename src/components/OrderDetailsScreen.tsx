@@ -27,7 +27,12 @@ import {
 import { ActivityLogEntry, Order, OrderStatus } from '../types';
 import { subscribeToOrderHistory } from '../lib/orderService';
 import { buildWhatsAppHref } from '../data/storeData';
-import { useLanguage } from '../i18n/LanguageContext';
+import {
+  formatDisplayDate,
+  localizeCity,
+  localizeTimelineEntry,
+  useLanguage,
+} from '../i18n/LanguageContext';
 import {
   BidiText,
   FAST_EASE,
@@ -68,7 +73,7 @@ const PROGRESS_STEPS: {
   {
     status: 'Delivered',
     captionEn: 'Buyer signed',
-    captionAr: 'تم التوصيل للعميل',
+    captionAr: 'تم التسليم للعميل',
     icon: CheckCircle2,
   },
 ];
@@ -111,7 +116,7 @@ export function OrderDetailsScreen({
   onEditOrder,
   onRequestCancelOrder,
 }: OrderDetailsScreenProps) {
-  const { lang, statusLabel, isRTL } = useLanguage();
+  const { lang, statusLabel, paymentLabel, isRTL } = useLanguage();
   const [pulseKey, setPulseKey] = useState(0);
   const [firestoreHistory, setFirestoreHistory] = useState<ActivityLogEntry[]>([]);
   const [msgLang, setMsgLang] = useState<'en' | 'ar'>(lang);
@@ -191,34 +196,43 @@ export function OrderDetailsScreen({
   const activeCommMessage = (() => {
     const firstName = order.customerName.split(' ')[0] || order.customerName;
     const amount = formatEGP(order.total, msgLang);
+    const localizedCity = localizeCity(order.city, msgLang);
+    const localizedPayment =
+      msgLang === 'ar'
+        ? order.paymentStatus === 'Paid'
+          ? 'مدفوع'
+          : order.paymentStatus === 'Refunded'
+          ? 'مسترد'
+          : 'قيد الانتظار'
+        : order.paymentStatus;
     const itemSummary = order.items
       .map((i) => `${i.quantity}x ${i.title}${i.variant ? ` (${i.variant})` : ''}`)
       .join(', ');
 
     if (msgTemplate === 'confirm') {
       return msgLang === 'ar'
-        ? `أهلاً ${firstName}، تم تأكيد طلبك رقم ${order.id} (${itemSummary}) بقيمة إجمالية ${amount}. عنوان التوصيل: ${order.shippingAddress}، ${order.city}. شكراً لتسوقك من وصلة!`
-        : `Hi ${firstName}, your order ${order.id} (${itemSummary}) totaling ${amount} is confirmed! Delivery to: ${order.shippingAddress}, ${order.city}. Thank you for shopping with us!`;
+        ? `أهلاً ${firstName}، تم تأكيد طلبك رقم ${order.id} (${itemSummary}) بقيمة إجمالية ${amount}. عنوان التوصيل: ${order.shippingAddress}، ${localizedCity}. شكراً لتسوقك من وصلة!`
+        : `Hi ${firstName}, your order ${order.id} (${itemSummary}) totaling ${amount} is confirmed! Delivery to: ${order.shippingAddress}, ${localizedCity}. Thank you for shopping with us!`;
     }
 
     if (msgTemplate === 'shipping') {
       return msgLang === 'ar'
-        ? `أهلاً ${firstName}، تم شحن طلبك رقم ${order.id} إلى ${order.city} وهو في طريقه إليك الآن. الإجمالي: ${amount} (${order.paymentStatus}).`
-        : `Hi ${firstName}, shipping update for order ${order.id}: your package is on the way to ${order.city}. Total: ${amount} (${order.paymentStatus}).`;
+        ? `أهلاً ${firstName}، تم شحن طلبك رقم ${order.id} إلى ${localizedCity} وهو في طريقه إليك الآن. الإجمالي: ${amount} (${localizedPayment}).`
+        : `Hi ${firstName}, shipping update for order ${order.id}: your package is on the way to ${localizedCity}. Total: ${amount} (${localizedPayment}).`;
     }
 
     if (msgLang === 'ar') {
       switch (order.status) {
         case 'Pending':
-          return `أهلاً ${firstName}، استلمنا طلبك رقم ${order.id} بقيمة ${amount} ونرجو تأكيد بيانات التوصيل إلى ${order.city} للبدء بالتجهيز.`;
+          return `أهلاً ${firstName}، استلمنا طلبك رقم ${order.id} بقيمة ${amount} ونرجو تأكيد بيانات التوصيل إلى ${localizedCity} للبدء بالتجهيز.`;
         case 'Confirmed':
           return `أهلاً ${firstName}، تم تأكيد طلبك رقم ${order.id} (${amount}) وحجز المنتجات في المخزون تمهيداً للتغليف.`;
         case 'Processing':
           return `أهلاً ${firstName}، طلبك رقم ${order.id} (${amount}) تم تجهيزه وتغليفه وسيتم تسليمه لشركة الشحن قريباً.`;
         case 'Shipped':
-          return `أهلاً ${firstName}، خبر سار! تم شحن طلبك رقم ${order.id} وهو في طريقه إليك في ${order.city}. المبلغ الإجمالي: ${amount}.`;
+          return `أهلاً ${firstName}، خبر سار! تم شحن طلبك رقم ${order.id} وهو في طريقه إليك في ${localizedCity}. المبلغ الإجمالي: ${amount}.`;
         case 'Delivered':
-          return `أهلاً ${firstName}، تم توصيل طلبك رقم ${order.id} بنجاح. نتمنى أن ينال إعجابك ويسعدنا تواصلك معنا دائماً!`;
+          return `أهلاً ${firstName}، تم تسليم طلبك رقم ${order.id} بنجاح. نتمنى أن ينال إعجابك ويسعدنا تواصلك معنا دائماً!`;
         case 'Cancelled':
           return `أهلاً ${firstName}، تم إلغاء طلبك رقم ${order.id} (${amount}) وفقاً لطلبك. إذا احتجت أي مساعدة تواصل معنا في أي وقت.`;
       }
@@ -255,7 +269,7 @@ export function OrderDetailsScreen({
           `الطلب: ${order.id} (${statusLabel(order.status)})`,
           `العميل: ${order.customerName}`,
           `الموبايل: ${order.customerPhone}`,
-          `المدينة: ${order.city}`,
+          `المدينة: ${localizeCity(order.city, lang)}`,
           `العنوان: ${order.shippingAddress}`,
           `المنتجات:`,
           ...order.items.map(
@@ -265,7 +279,7 @@ export function OrderDetailsScreen({
                 lang
               )})`
           ),
-          `الإجمالي: ${formatEGP(order.total, lang)} (${order.paymentMethod} · ${order.paymentStatus})`,
+          `الإجمالي: ${formatEGP(order.total, lang)} (${order.paymentMethod} · ${paymentLabel(order.paymentStatus)})`,
         ]
       : [
           `Order: ${order.id} (${order.status})`,
@@ -313,8 +327,8 @@ export function OrderDetailsScreen({
           </button>
 
           <div className="flex flex-wrap items-center gap-3">
-            <h1 className="font-display text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
-              {isRTL ? 'طلب' : 'Order'}{' '}
+            <h1 className="font-display text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight inline-flex items-center gap-2">
+              <span>{isRTL ? 'طلب' : 'Order'}</span>
               <BidiText className="font-mono">{order.id}</BidiText>
             </h1>
             <OrderStatusBadge
@@ -328,13 +342,14 @@ export function OrderDetailsScreen({
               </span>
             )}
             {isDelayedOrder && (
-              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-800 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-lg">
+              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-900 bg-amber-100/80 border border-amber-300 px-2.5 py-1 rounded-lg">
                 <AlertCircle className="w-3.5 h-3.5" />
                 <span>{isRTL ? 'يحتاج متابعة' : 'Needs follow-up'}</span>
               </span>
             )}
-            <span className="text-xs text-slate-600 font-medium">
-              {isRTL ? `تاريخ الإنشاء: ${order.date}` : `Placed on ${order.date}`}
+            <span className="text-xs text-slate-600 font-medium inline-flex items-center gap-1.5">
+              <span>{isRTL ? 'تاريخ الإنشاء:' : 'Placed on'}</span>
+              <span>{formatDisplayDate(order.isoDate, lang)}</span>
             </span>
           </div>
         </div>
@@ -476,8 +491,8 @@ export function OrderDetailsScreen({
                   <p className="text-xs text-slate-600 mt-0.5">
                     {isDelivered
                       ? isRTL
-                        ? 'تم توصيل الطلب واستلامه من العميل.'
-                        : 'Order completed and signed by customer.'
+                        ? 'تم تسليم الطلب واستلامه من العميل.'
+                        : 'Order delivered and signed by customer.'
                       : isRTL
                         ? 'اضغط على أي مرحلة أو استخدم قائمة الحالة للتحديث الفوري'
                         : 'Click any stage below or use the status dropdown to update live progress'}
@@ -565,9 +580,9 @@ export function OrderDetailsScreen({
               <h2 className="font-display text-base font-semibold text-slate-900">
                 {isRTL ? 'المنتجات المطلوبة' : 'Ordered Items'}
               </h2>
-              <span className="text-xs font-medium text-slate-600 tabular-nums">
-                {order.items.reduce((s, i) => s + i.quantity, 0)}{' '}
-                {isRTL ? 'إجمالي القطع' : 'total units'}
+              <span className="text-xs font-medium text-slate-600 tabular-nums inline-flex items-center gap-1.5">
+                <BidiText>{order.items.reduce((s, i) => s + i.quantity, 0)}</BidiText>
+                <span>{isRTL ? 'إجمالي القطع' : 'total units'}</span>
               </span>
             </div>
 
@@ -630,8 +645,17 @@ export function OrderDetailsScreen({
                     : 'Chronological audit trail of status transitions and order events'}
                 </p>
               </div>
-              <span className="text-xs font-mono text-slate-600 tabular-nums">
-                {timelineEntries.length} {isRTL ? 'أحداث' : 'events'}
+              <span className="text-xs font-mono text-slate-600 tabular-nums inline-flex items-center gap-1">
+                <BidiText>{timelineEntries.length}</BidiText>
+                <span>
+                  {isRTL
+                    ? timelineEntries.length === 1
+                      ? 'حدث'
+                      : 'أحداث'
+                    : timelineEntries.length === 1
+                    ? 'event'
+                    : 'events'}
+                </span>
               </span>
             </div>
 
@@ -639,6 +663,7 @@ export function OrderDetailsScreen({
               <AnimatePresence initial={false}>
                 {timelineEntries.map((entry, idx) => {
                   const isLatest = idx === 0;
+                  const localized = localizeTimelineEntry(entry, lang);
                   return (
                     <motion.div
                       key={entry.id}
@@ -669,19 +694,21 @@ export function OrderDetailsScreen({
 
                       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
                         <p className="text-sm font-semibold text-slate-900">
-                          {entry.title}
+                          {localized.title}
                         </p>
                         <BidiText className="font-mono text-[11px] text-slate-600 tabular-nums">
-                          {entry.timestamp}
+                          {localized.timestamp}
                         </BidiText>
                       </div>
                       <p className="text-xs text-slate-600 mt-1 leading-relaxed">
-                        {entry.description}
+                        {localized.description}
                       </p>
-                      <p className="text-[11px] text-slate-600 mt-1">
-                        {isRTL ? 'بواسطة' : 'Updated by'}{' '}
-                        <span className="font-medium text-slate-800">{entry.actor}</span>
-                      </p>
+                      {localized.actor && (
+                        <p className="text-[11px] text-slate-600 mt-1 inline-flex items-center gap-1">
+                          <span>{isRTL ? 'بواسطة' : 'Updated by'}</span>
+                          <span className="font-medium text-slate-800">{localized.actor}</span>
+                        </p>
+                      )}
                     </motion.div>
                   );
                 })}
@@ -766,7 +793,7 @@ export function OrderDetailsScreen({
                     {order.customerName}
                   </p>
                   <p className="text-xs text-slate-600">
-                    {order.city}, {isRTL ? 'مصر' : 'Egypt'}
+                    {localizeCity(order.city, lang)}, {isRTL ? 'مصر' : 'Egypt'}
                   </p>
                 </div>
               </div>
@@ -804,7 +831,7 @@ export function OrderDetailsScreen({
                   type="button"
                   onClick={() => setMsgLang('en')}
                   className={`px-2 py-0.5 rounded-md cursor-pointer transition-colors ${
-                    msgLang === 'en' ? 'bg-[#1D63ED] text-white' : 'text-slate-500 hover:text-slate-800'
+                    msgLang === 'en' ? 'bg-[#1D63ED] text-white' : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
                   EN
@@ -813,7 +840,7 @@ export function OrderDetailsScreen({
                   type="button"
                   onClick={() => setMsgLang('ar')}
                   className={`px-2 py-0.5 rounded-md cursor-pointer transition-colors ${
-                    msgLang === 'ar' ? 'bg-[#1D63ED] text-white' : 'text-slate-500 hover:text-slate-800'
+                    msgLang === 'ar' ? 'bg-[#1D63ED] text-white' : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
                   عربي

@@ -330,7 +330,7 @@ export function AIOrderExtractorModal({
                 disabled={isAnalyzing}
                 onClick={onClose}
                 aria-label={isRTL ? 'إغلاق النافذة' : 'Close modal'}
-                className="p-1.5 rounded-lg text-slate-500 hover:text-slate-700 hover:bg-slate-100 cursor-pointer"
+                className="p-1.5 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100 cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
