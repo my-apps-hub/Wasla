@@ -1,7 +1,7 @@
 import React, { useRef } from 'react';
 import { motion, useReducedMotion, useScroll, useTransform } from 'motion/react';
 import { AlertTriangle, Clock, MessageCircle, ArrowRight, ArrowLeft } from 'lucide-react';
-import { FAST_EASE } from '../ui/SharedUI';
+import { BidiText, FAST_EASE } from '../ui/SharedUI';
 import { SpatialReveal } from './MotionPrimitives';
 
 export function StickyStorySection({ isRTL }: { isRTL: boolean }) {
@@ -17,54 +17,54 @@ export function StickyStorySection({ isRTL }: { isRTL: boolean }) {
   const problemItems = isRTL
     ? [
         {
-          num: '01.',
+          num: '01',
           title: 'الطلبات مبعثرة بين واتساب وإنستغرام وفيسبوك',
           desc: 'التنقل بين عشرات المحادثات يومياً يجعل متابعة الطلبات الجديدة أمراً مرهقاً.',
         },
         {
-          num: '02.',
+          num: '02',
           title: 'صعوبة تنظيم بيانات العملاء وعناوين التوصيل',
           desc: 'أرقام الموبايل والعناوين تضيع وسط الرسائل وتضطر للبحث عنها عند كل طلب جديد.',
         },
         {
-          num: '03.',
+          num: '03',
           title: 'تتبع حالة كل طلب يدوياً يستهلك وقتك',
           desc: 'معرفة أي طلب بانتظار التأكيد أو التجهيز أو الشحن يحتاج وقتاً طويلاً في الدفاتر أو الجداول.',
         },
         {
-          num: '04.',
+          num: '04',
           title: 'إدارة المنتجات والمخزون تصبح مربكة مع زيادة الطلب',
           desc: 'البيع بدون متابعة الكمية المتوفرة قد يؤدي لبيع منتجات نفدت بالفعل.',
         },
         {
-          num: '05.',
+          num: '05',
           title: 'صعوبة فهم أداء المبيعات الحقيقي',
           desc: 'بدون سجل منظم للطلبات والمبالغ، يصعب معرفة إجمالي المبيعات أو المنتجات الأكثر طلباً.',
         },
       ]
     : [
         {
-          num: '01.',
+          num: '01',
           title: 'Orders are scattered across WhatsApp, Instagram, and Facebook',
           desc: 'Switching between dozens of chat threads every day makes it easy to miss incoming orders.',
         },
         {
-          num: '02.',
+          num: '02',
           title: 'Customer details are difficult to keep organized',
           desc: 'Names, phone numbers, and delivery addresses stay buried inside DMs instead of a searchable directory.',
         },
         {
-          num: '03.',
+          num: '03',
           title: 'Tracking order status manually takes too much time',
           desc: 'Checking which orders are pending, confirmed, packed, or delivered becomes slow and error-prone.',
         },
         {
-          num: '04.',
+          num: '04',
           title: 'Managing products and inventory becomes confusing',
           desc: 'Without live stock counts tied to confirmed orders, it is easy to oversell unavailable items.',
         },
         {
-          num: '05.',
+          num: '05',
           title: 'Understanding sales performance is hard without organized data',
           desc: 'When records live in chat screenshots and spreadsheets, real revenue and top products remain unclear.',
         },
@@ -127,7 +127,7 @@ export function StickyStorySection({ isRTL }: { isRTL: boolean }) {
               {/* Spatial Stacked Chat Chaos Visual */}
               <SpatialReveal delay={0.1}>
                 <div className="rounded-2xl bg-[#F8FAFC] border border-[#E2E8F0] p-5 space-y-3">
-                  <p className="text-xs font-semibold text-slate-500">
+                  <p className="text-xs font-semibold text-slate-600">
                     {isRTL ? 'قبل تنظيم العمل في وصلة' : 'What daily chat chaos looks like'}
                   </p>
                   <div className="space-y-2.5 text-xs">
@@ -176,9 +176,9 @@ export function StickyStorySection({ isRTL }: { isRTL: boolean }) {
                   }}
                   className="py-6 sm:py-7 flex items-start gap-4 sm:gap-6 group"
                 >
-                  <span className="font-mono text-sm font-bold text-[#1D63ED] pt-0.5 shrink-0 tabular-nums">
+                  <BidiText className="font-mono text-sm font-bold text-[#1D63ED] pt-0.5 shrink-0 tabular-nums">
                     {item.num}
-                  </span>
+                  </BidiText>
                   <div className="space-y-1.5">
                     <h3 className="font-display text-base sm:text-lg font-semibold text-slate-900 group-hover:text-[#1D63ED] transition-colors">
                       {item.title}
@@ -229,11 +229,19 @@ export function StickyStorySection({ isRTL }: { isRTL: boolean }) {
                 className="w-full bg-white border border-[#E2E8F0] hover:border-slate-300 rounded-2xl p-6 sm:p-7 flex flex-col justify-between transition-colors"
               >
                 <div>
-                  <div className="flex items-center justify-between text-xs text-slate-500">
+                  <div className="flex items-center justify-between text-xs text-slate-600">
                     <span className="font-semibold">
-                      {isRTL ? '٠١ · قنوات البيع' : '01 · Where Orders Come From'}
+                      {isRTL ? (
+                        <>
+                          <BidiText className="font-mono">01</BidiText> · قنوات البيع
+                        </>
+                      ) : (
+                        <>
+                          <BidiText className="font-mono">01</BidiText> · Where Orders Come From
+                        </>
+                      )}
                     </span>
-                    <DirectionalArrow className="w-4 h-4 text-slate-400" />
+                    <DirectionalArrow className="w-4 h-4 text-slate-500" />
                   </div>
                   <h3 className="font-display text-lg font-bold text-slate-900 mt-4">
                     Instagram · Facebook · WhatsApp
@@ -244,7 +252,7 @@ export function StickyStorySection({ isRTL }: { isRTL: boolean }) {
                       : 'Receive orders from any social channel and enter or paste them into Wasla in seconds.'}
                   </p>
                 </div>
-                <p className="mt-6 pt-4 border-t border-slate-100 text-xs font-medium text-slate-500">
+                <p className="mt-6 pt-4 border-t border-slate-100 text-xs font-medium text-slate-600">
                   {isRTL ? 'دعم العربية والإنجليزية' : 'Arabic & English DM capture'}
                 </p>
               </motion.div>
@@ -256,24 +264,32 @@ export function StickyStorySection({ isRTL }: { isRTL: boolean }) {
             >
               <div className="w-full bg-[#1D63ED] text-white rounded-2xl p-6 sm:p-7 shadow-[0_24px_54px_-22px_rgba(29,99,237,0.45)] flex flex-col justify-between">
                 <div>
-                  <div className="flex items-center justify-between text-xs text-blue-100">
+                  <div className="flex items-center justify-between text-xs text-white/95">
                     <span className="font-semibold">
-                      {isRTL ? '٠٢ · مركز العمليات' : '02 · Wasla Workspace'}
+                      {isRTL ? (
+                        <>
+                          <BidiText className="font-mono">02</BidiText> · مركز العمليات
+                        </>
+                      ) : (
+                        <>
+                          <BidiText className="font-mono">02</BidiText> · Wasla Workspace
+                        </>
+                      )}
                     </span>
-                    <DirectionalArrow className="w-4 h-4 text-blue-100" />
+                    <DirectionalArrow className="w-4 h-4 text-white/95" />
                   </div>
                   <h3 className="font-display text-lg font-bold mt-4">
                     {isRTL
                       ? 'الطلبات · العملاء · المخزون · الذكاء الاصطناعي'
                       : 'Orders · Customers · Inventory · AI'}
                   </h3>
-                  <p className="text-sm text-blue-100 mt-2.5 leading-relaxed">
+                  <p className="text-sm text-white/90 mt-2.5 leading-relaxed">
                     {isRTL
                       ? 'كل طلب يرتبط بملف العميل، ويحدّث كمية المنتج تلقائياً عند التأكيد مع سجل كامل للحالات.'
                       : 'Every order links to your customer list, adjusts product stock on confirmation, and logs every status change.'}
                   </p>
                 </div>
-                <p className="mt-6 pt-4 border-t border-white/15 text-xs font-medium text-blue-100">
+                <p className="mt-6 pt-4 border-t border-white/15 text-xs font-medium text-white/95">
                   {isRTL ? 'سجل زمني موثق لكل طلب' : 'Real-time synced audit trail'}
                 </p>
               </div>
@@ -286,9 +302,17 @@ export function StickyStorySection({ isRTL }: { isRTL: boolean }) {
                 className="w-full bg-white border border-[#E2E8F0] hover:border-slate-300 rounded-2xl p-6 sm:p-7 flex flex-col justify-between transition-colors"
               >
                 <div>
-                  <div className="flex items-center justify-between text-xs text-slate-500">
+                  <div className="flex items-center justify-between text-xs text-slate-600">
                     <span className="font-semibold">
-                      {isRTL ? '٠٣ · النتيجة اليومية' : '03 · Clear Daily Operations'}
+                      {isRTL ? (
+                        <>
+                          <BidiText className="font-mono">03</BidiText> · النتيجة اليومية
+                        </>
+                      ) : (
+                        <>
+                          <BidiText className="font-mono">03</BidiText> · Clear Daily Operations
+                        </>
+                      )}
                     </span>
                   </div>
                   <h3 className="font-display text-lg font-bold text-slate-900 mt-4">
@@ -302,7 +326,7 @@ export function StickyStorySection({ isRTL }: { isRTL: boolean }) {
                       : 'Track fulfillment progress, send ready-made WhatsApp updates, and monitor sales calculated directly from stored orders.'}
                   </p>
                 </div>
-                <p className="mt-6 pt-4 border-t border-slate-100 text-xs font-medium text-slate-500">
+                <p className="mt-6 pt-4 border-t border-slate-100 text-xs font-medium text-slate-600">
                   {isRTL ? 'حسابات دقيقة بالجنيه المصري' : 'Live EGP totals & CSV export'}
                 </p>
               </motion.div>

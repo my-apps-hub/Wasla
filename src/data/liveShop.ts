@@ -1,10 +1,13 @@
 import { LiveComment, LiveProduct, LiveShopState, SocialPlatform } from '../types';
-import { PRODUCT_IMAGES } from './orders';
+import { DEMO_LIVE_COMMENTS, DEMO_LIVE_PRODUCTS } from './demoData';
 
 export const LIVESTREAM_HOST_IMAGE =
   '/src/assets/images/livestream_host_studio_1797186972800.jpg';
 
-const LIVE_SHOP_STORAGE_KEY = 'wasla_live_shop_v1';
+const LIVE_SHOP_STORAGE_KEY = 'wasla_live_shop_v2';
+
+export const INITIAL_LIVE_PRODUCTS: LiveProduct[] = DEMO_LIVE_PRODUCTS;
+export const INITIAL_LIVE_COMMENTS: LiveComment[] = DEMO_LIVE_COMMENTS;
 
 export const PLATFORM_CHANNELS: {
   id: SocialPlatform;
@@ -17,7 +20,7 @@ export const PLATFORM_CHANNELS: {
   {
     id: 'TikTok',
     label: 'TikTok',
-    handle: '@wasla.live',
+    handle: '@wasla.demo',
     baseViewers: 5620,
     baseItemsCount: 15,
     accentHex: '#0F172A',
@@ -25,7 +28,7 @@ export const PLATFORM_CHANNELS: {
   {
     id: 'Instagram',
     label: 'Instagram',
-    handle: '@wasla.eg',
+    handle: '@wasla.demo',
     baseViewers: 3840,
     baseItemsCount: 28,
     accentHex: '#E11D48',
@@ -41,135 +44,10 @@ export const PLATFORM_CHANNELS: {
   {
     id: 'Facebook',
     label: 'Facebook',
-    handle: 'Wasla Storefront',
+    handle: 'Demo Storefront',
     baseViewers: 980,
     baseItemsCount: 14,
     accentHex: '#1D63ED',
-  },
-];
-
-export const INITIAL_LIVE_PRODUCTS: LiveProduct[] = [
-  {
-    id: 'prod-carafe',
-    title: 'Matte Ceramic Pour-Over Set',
-    sku: 'WSL-CR-104',
-    image: PRODUCT_IMAGES.carafe,
-    stock: 12,
-    maxStock: 24,
-    unitPrice: 240,
-    ctr: 28.76,
-    clicks: 560,
-    baseOrders: 8,
-    basePaid: 6,
-    lastOrderLabel: '5 min ago',
-    lastPaidLabel: '12 min ago',
-  },
-  {
-    id: 'prod-earbuds',
-    title: 'Studio Wireless ANC Earbuds',
-    sku: 'WSL-AU-512',
-    image: PRODUCT_IMAGES.earbuds,
-    stock: 4,
-    maxStock: 20,
-    unitPrice: 620,
-    ctr: 62.08,
-    clicks: 1650,
-    baseOrders: 16,
-    basePaid: 14,
-    lastOrderLabel: '2 min ago',
-    lastPaidLabel: '5 min ago',
-  },
-  {
-    id: 'prod-diffuser',
-    title: 'Smoked Amber & Oak Reed Diffuser',
-    sku: 'WSL-HM-409',
-    image: PRODUCT_IMAGES.diffuser,
-    stock: 20,
-    maxStock: 25,
-    unitPrice: 195,
-    ctr: 18.24,
-    clicks: 340,
-    baseOrders: 6,
-    basePaid: 5,
-    lastOrderLabel: '6 min ago',
-    lastPaidLabel: '14 min ago',
-  },
-  {
-    id: 'prod-sleeve',
-    title: 'Full-Grain Leather Laptop Sleeve',
-    sku: 'WSL-LG-301',
-    image: PRODUCT_IMAGES.sleeve,
-    stock: 8,
-    maxStock: 20,
-    unitPrice: 280,
-    ctr: 46.82,
-    clicks: 820,
-    baseOrders: 12,
-    basePaid: 9,
-    lastOrderLabel: '5 min ago',
-    lastPaidLabel: '16 min ago',
-  },
-  {
-    id: 'prod-coffee',
-    title: 'Single-Origin Yirgacheffe Tin',
-    sku: 'WSL-CF-208',
-    image: PRODUCT_IMAGES.coffee,
-    stock: 26,
-    maxStock: 30,
-    unitPrice: 150,
-    ctr: 24.4,
-    clicks: 410,
-    baseOrders: 9,
-    basePaid: 8,
-    lastOrderLabel: '9 min ago',
-    lastPaidLabel: '18 min ago',
-  },
-];
-
-export const INITIAL_LIVE_COMMENTS: LiveComment[] = [
-  {
-    id: 'cmt-101',
-    author: 'Rana El-Shenawy',
-    city: 'Cairo',
-    phone: '+20 10 3198 8401',
-    address: 'Nasr City, Abbas El-Akkad St, Building 12, Cairo',
-    platform: 'TikTok',
-    message: 'Please reserve the Ceramic Pour-Over Set for Cairo delivery!',
-    productId: 'prod-carafe',
-    timestamp: 'Just now',
-  },
-  {
-    id: 'cmt-102',
-    author: 'Karim El-Masry',
-    city: 'Alexandria',
-    phone: '+20 11 8241 9023',
-    address: 'Smouha, Fawzy Moaz St, Building 14, Alexandria',
-    platform: 'TikTok',
-    message: 'The matte finish looks amazing — can I grab the ANC Earbuds?',
-    productId: 'prod-earbuds',
-    timestamp: '1 min ago',
-  },
-  {
-    id: 'cmt-103',
-    author: 'Shahd El-Kholy',
-    city: 'Giza',
-    phone: '+20 12 6703 3180',
-    address: 'Dokki, Tahrir St, Building 24, Giza',
-    platform: 'Instagram',
-    message: 'Need 1 Smoked Amber Reed Diffuser shipped today please.',
-    productId: 'prod-diffuser',
-    timestamp: '3 min ago',
-  },
-  {
-    id: 'cmt-104',
-    author: 'Ziad Mahmoud',
-    city: 'Mansoura',
-    phone: '+20 15 4927 1054',
-    address: 'El-Mashaya El-Soflya, Mansoura, Dakahlia',
-    platform: 'WhatsApp',
-    message: 'Does the Leather Laptop Sleeve fit a 14-inch MacBook Pro?',
-    productId: 'prod-sleeve',
-    timestamp: '5 min ago',
   },
 ];
 

@@ -21,10 +21,11 @@ import {
   OrderFormPayload,
   OrderStatus,
   PaymentStatus,
+  SocialPlatform,
 } from '../types';
 import { INITIAL_ORDERS } from '../data/orders';
 
-const LOCAL_ORDERS_KEY = 'wasla_orders_v1';
+const LOCAL_ORDERS_KEY = 'wasla_orders_v2';
 
 export interface UserProfileResult {
   name: string;
@@ -551,6 +552,7 @@ export function subscribeToOrders(
           customerPhone: String(d.customerPhone || ''),
           shippingAddress: String(d.shippingAddress || ''),
           city: String(d.city || ''),
+          platform: (d.platform as SocialPlatform) || undefined,
           date: String(d.date || ''),
           isoDate: String(d.isoDate || ''),
           items: Array.isArray(d.items) ? d.items : [],
@@ -683,6 +685,7 @@ export async function createOrderInFirestore(
       customerPhone: payload.customerPhone.trim().slice(0, 40),
       shippingAddress: payload.shippingAddress.trim().slice(0, 300),
       city: payload.city.trim().slice(0, 80),
+      platform: payload.platform || 'WhatsApp',
       date,
       isoDate,
       items: cleanItems,
@@ -696,6 +699,9 @@ export async function createOrderInFirestore(
       updatedAt: serverTimestamp(),
     });
 
+    const itemsSummary =
+      cleanItems.length === 1 ? '1 item' : `${cleanItems.length} items`;
+
     const historyRef = doc(db, 'orders', orderDocId, 'history', historyDocId);
     batch.set(historyRef, {
       id: historyDocId,
@@ -704,7 +710,7 @@ export async function createOrderInFirestore(
       previousStatus: 'None',
       newStatus: initialStatus,
       title: `Order created (${initialStatus})`,
-      description: `${cleanItems.length} item(s) totaling EGP ${payload.total.toLocaleString('en-US')}.`,
+      description: `${itemsSummary} totaling ${payload.total.toLocaleString('en-US')} EGP.`,
       timestamp: displayTs,
       actor: actorName.slice(0, 100),
       createdAt: serverTimestamp(),
@@ -722,6 +728,7 @@ export async function createOrderInFirestore(
       customerPhone: payload.customerPhone.trim(),
       shippingAddress: payload.shippingAddress.trim(),
       city: payload.city.trim(),
+      platform: payload.platform || 'WhatsApp',
       date,
       isoDate,
       items: cleanItems,
@@ -735,7 +742,7 @@ export async function createOrderInFirestore(
         {
           id: historyDocId,
           title: `Order created (${initialStatus})`,
-          description: `${cleanItems.length} item(s) totaling EGP ${payload.total.toLocaleString('en-US')}.`,
+          description: `${itemsSummary} totaling ${payload.total.toLocaleString('en-US')} EGP.`,
           timestamp: displayTs,
           actor: actorName,
           status: initialStatus,
@@ -760,6 +767,7 @@ export async function updateOrderInFirestore(
       customerPhone: payload.customerPhone.trim().slice(0, 40),
       shippingAddress: payload.shippingAddress.trim().slice(0, 300),
       city: payload.city.trim().slice(0, 80),
+      ...(payload.platform ? { platform: payload.platform } : {}),
       items: payload.items.slice(0, 20),
       subtotal: Number(payload.subtotal),
       shipping: Number(payload.shipping),

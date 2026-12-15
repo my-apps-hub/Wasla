@@ -16,7 +16,8 @@ import {
   AlertTriangle,
 } from 'lucide-react';
 import { AuthUser } from '../../types';
-import { FAST_EASE } from '../ui/SharedUI';
+import { useLanguage } from '../../i18n/LanguageContext';
+import { BidiText, FAST_EASE } from '../ui/SharedUI';
 import { SpatialReveal } from './MotionPrimitives';
 
 export function FeatureShowcaseSection({
@@ -32,6 +33,7 @@ export function FeatureShowcaseSection({
   onOpenLogin: () => void;
   onResumeDashboard?: () => void;
 }) {
+  const { statusLabel } = useLanguage();
   const prefersReduced = useReducedMotion();
   const stepsRef = useRef<HTMLDivElement>(null);
   const { scrollYProgress: stepsProgress } = useScroll({
@@ -45,19 +47,19 @@ export function FeatureShowcaseSection({
   const howItWorksSteps = isRTL
     ? [
         {
-          num: '01.',
+          num: '01',
           title: 'رتّب بيانات متجرك ومنتجاتك',
           desc: 'أنشئ حساب متجرك في دقائق وأضف اسم المتجر ورقم التواصل وقائمة منتجاتك بالأسعار والكميات المتاحة.',
           icon: Store,
         },
         {
-          num: '02.',
+          num: '02',
           title: 'أدر الطلبات والعملاء والمخزون',
           desc: 'سجّل الطلبات يدوياً أو الصق رسالة العميل للاستخراج الذكي، راجع البيانات، حدّث حالة الطلب وتواصل عبر واتساب.',
           icon: ClipboardList,
         },
         {
-          num: '03.',
+          num: '03',
           title: 'راقب الأداء وطوّر مبيعاتك',
           desc: 'تابع إجمالي المبيعات، الطلبات المكتملة والملغاة، تنبيهات انخفاض المخزون، والمنتجات الأكثر مبيعاً من مكان واحد.',
           icon: BarChart3,
@@ -65,19 +67,19 @@ export function FeatureShowcaseSection({
       ]
     : [
         {
-          num: '01.',
+          num: '01',
           title: 'Organize your business information',
           desc: 'Set up your store profile with your shop name, contact number, and product catalog with unit prices and stock counts.',
           icon: Store,
         },
         {
-          num: '02.',
+          num: '02',
           title: 'Manage orders, customers, and products',
           desc: 'Create orders manually or paste a customer chat for AI extraction, verify the form, track fulfillment statuses, and message buyers on WhatsApp.',
           icon: ClipboardList,
         },
         {
-          num: '03.',
+          num: '03',
           title: 'Monitor your performance and grow',
           desc: 'Review stored order revenue, completion progress, low-stock alerts, and best-selling items from your dashboard and analytics.',
           icon: BarChart3,
@@ -170,7 +172,7 @@ export function FeatureShowcaseSection({
                     <div className="w-10 h-10 rounded-xl bg-white border border-[#E2E8F0] text-[#1D63ED] flex items-center justify-center">
                       <BarChart3 className="w-5 h-5" />
                     </div>
-                    <span className="font-mono text-xs text-slate-500 tabular-nums">
+                    <span className="font-mono text-xs text-slate-600 tabular-nums">
                       7D · 30D · All
                     </span>
                   </div>
@@ -231,7 +233,7 @@ export function FeatureShowcaseSection({
                     <div className="w-10 h-10 rounded-xl bg-white border border-[#E2E8F0] text-[#1D63ED] flex items-center justify-center">
                       <Layers className="w-5 h-5" />
                     </div>
-                    <span className="text-xs font-medium text-slate-500">
+                    <span className="text-xs font-medium text-slate-600">
                       {isRTL ? 'تصدير CSV' : 'CSV Export'}
                     </span>
                   </div>
@@ -240,7 +242,7 @@ export function FeatureShowcaseSection({
                   </h3>
                   <p className="text-sm text-slate-600 mt-2 leading-relaxed">
                     {isRTL
-                      ? 'أنشئ طلبات جديدة، عدّل التفاصيل، ابحث وفلتر حسب الحالة، وتابع كل طلب عبر دورة كاملة من الانتظار حتى التسليم أو الإلغاء.'
+                      ? 'أنشئ طلبات جديدة، عدّل التفاصيل، ابحث وفلتر حسب الحالة، وتابع كل طلب عبر دورة كاملة من الانتظار حتى التوصيل أو الإلغاء.'
                       : 'Create, edit, search, filter, and cancel orders with dedicated detail pages, full customer and item breakdowns, status timelines, and CSV export.'}
                   </p>
                 </div>
@@ -248,17 +250,17 @@ export function FeatureShowcaseSection({
                 {/* Clean Status Lifecycle Text Line (Zero-Pill Discipline) */}
                 <div className="mt-6 pt-4 border-t border-slate-200/80 space-y-2">
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-medium text-slate-700">
-                    <span>Pending</span>
-                    <span aria-hidden="true" className="text-slate-300">→</span>
-                    <span>Confirmed</span>
-                    <span aria-hidden="true" className="text-slate-300">→</span>
-                    <span>Processing</span>
-                    <span aria-hidden="true" className="text-slate-300">→</span>
-                    <span>Shipped</span>
-                    <span aria-hidden="true" className="text-slate-300">→</span>
-                    <span className="text-[#1D63ED] font-semibold">Delivered</span>
+                    <span>{statusLabel('Pending')}</span>
+                    <span aria-hidden="true" className="text-slate-400">{isRTL ? '←' : '→'}</span>
+                    <span>{statusLabel('Confirmed')}</span>
+                    <span aria-hidden="true" className="text-slate-400">{isRTL ? '←' : '→'}</span>
+                    <span>{statusLabel('Processing')}</span>
+                    <span aria-hidden="true" className="text-slate-400">{isRTL ? '←' : '→'}</span>
+                    <span>{statusLabel('Shipped')}</span>
+                    <span aria-hidden="true" className="text-slate-400">{isRTL ? '←' : '→'}</span>
+                    <span className="text-[#1D63ED] font-semibold">{statusLabel('Delivered')}</span>
                   </div>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-slate-600">
                     {isRTL
                       ? 'دورة حالة كاملة مع سجل زمني موثق لكل تعديل'
                       : 'Complete order lifecycle with chronological audit log'}
@@ -293,24 +295,46 @@ export function FeatureShowcaseSection({
 
                 <div className="lg:col-span-5 bg-slate-800/75 border border-slate-700/80 rounded-xl p-5 space-y-3 text-xs">
                   <div className="flex items-center justify-between text-slate-200 pb-2.5 border-b border-slate-700/80">
-                    <span>{isRTL ? '١. لصق رسالة العميل' : '1. Paste customer chat'}</span>
-                    <Search className="w-4 h-4 text-slate-400" />
+                    <span>
+                      {isRTL ? (
+                        <>
+                          <BidiText className="font-mono">01</BidiText> · لصق رسالة العميل
+                        </>
+                      ) : (
+                        <>
+                          <BidiText className="font-mono">01</BidiText> · Paste customer chat
+                        </>
+                      )}
+                    </span>
+                    <Search className="w-4 h-4 text-slate-300" />
                   </div>
                   <div className="flex items-center justify-between text-slate-200 pb-2.5 border-b border-slate-700/80">
                     <span>
-                      {isRTL
-                        ? '٢. استخراج البيانات القابلة للتعديل'
-                        : '2. Review editable extracted fields'}
+                      {isRTL ? (
+                        <>
+                          <BidiText className="font-mono">02</BidiText> · استخراج البيانات القابلة للتعديل
+                        </>
+                      ) : (
+                        <>
+                          <BidiText className="font-mono">02</BidiText> · Review editable extracted fields
+                        </>
+                      )}
                     </span>
-                    <CheckCircle2 className="w-4 h-4 text-blue-400" />
+                    <CheckCircle2 className="w-4 h-4 text-blue-300" />
                   </div>
                   <div className="flex items-center justify-between text-slate-200">
                     <span>
-                      {isRTL
-                        ? '٣. تنبيه الحقول الناقصة قبل الحفظ'
-                        : '3. Missing-field check before saving'}
+                      {isRTL ? (
+                        <>
+                          <BidiText className="font-mono">03</BidiText> · تنبيه الحقول الناقصة قبل الحفظ
+                        </>
+                      ) : (
+                        <>
+                          <BidiText className="font-mono">03</BidiText> · Missing-field check before saving
+                        </>
+                      )}
                     </span>
-                    <AlertTriangle className="w-4 h-4 text-amber-400" />
+                    <AlertTriangle className="w-4 h-4 text-amber-300" />
                   </div>
                 </div>
               </div>
@@ -353,7 +377,7 @@ export function FeatureShowcaseSection({
                     <div className="w-10 h-10 rounded-xl bg-white border border-[#E2E8F0] text-[#1D63ED] flex items-center justify-center">
                       <Package className="w-5 h-5" />
                     </div>
-                    <span className="font-mono text-xs text-amber-700 font-medium">
+                    <span className="font-mono text-xs text-amber-800 font-semibold">
                       {isRTL ? 'تنبيه انخفاض المخزون' : 'Low-stock alerts'}
                     </span>
                   </div>
@@ -425,9 +449,9 @@ export function FeatureShowcaseSection({
                 >
                   <div>
                     <div className="flex items-center justify-between gap-3">
-                      <span className="font-mono text-sm font-bold text-[#1D63ED] tabular-nums">
+                      <BidiText className="font-mono text-sm font-bold text-[#1D63ED] tabular-nums">
                         {step.num}
-                      </span>
+                      </BidiText>
                       <div className="w-9 h-9 rounded-lg bg-blue-50 text-[#1D63ED] flex items-center justify-center">
                         <Icon className="w-4 h-4" />
                       </div>
@@ -529,13 +553,13 @@ export function FeatureShowcaseSection({
                 <button
                   type="button"
                   onClick={
-                    authenticatedUser && onResumeDashboard
+                    authenticatedUser && !authenticatedUser.isDemo && onResumeDashboard
                       ? onResumeDashboard
                       : onOpenLogin
                   }
                   className="px-6 py-3.5 rounded-xl border border-white/30 hover:bg-white/10 text-white text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap"
                 >
-                  {authenticatedUser && onResumeDashboard
+                  {authenticatedUser && !authenticatedUser.isDemo && onResumeDashboard
                     ? isRTL
                       ? 'الذهاب إلى لوحة التحكم'
                       : 'Go to Dashboard'

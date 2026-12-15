@@ -19,7 +19,10 @@ import {
   AlertCircle,
 } from 'lucide-react';
 import { OrderStatus, ScreenRoute } from '../../types';
+import { DEMO_ORDERS, computeStoreMetrics } from '../../data/demoData';
+import { formatItemCount, useLanguage } from '../../i18n/LanguageContext';
 import {
+  BidiText,
   FAST_EASE,
   OrderStatusBadge,
   WaslaLogo,
@@ -28,39 +31,9 @@ import {
 
 type PreviewTab = 'dashboard' | 'tracking' | 'ai-extract';
 
-const PREVIEW_ORDERS: {
-  id: string;
-  customer: string;
-  city: string;
-  itemsCount: number;
-  total: number;
-  status: OrderStatus;
-}[] = [
-  {
-    id: '#WSL-1042',
-    customer: 'Nourhan Adel',
-    city: 'Cairo',
-    itemsCount: 2,
-    total: 440,
-    status: 'Confirmed',
-  },
-  {
-    id: '#WSL-1041',
-    customer: 'Omar El-Sharif',
-    city: 'Alexandria',
-    itemsCount: 1,
-    total: 310,
-    status: 'Processing',
-  },
-  {
-    id: '#WSL-1040',
-    customer: 'Salma Hassan',
-    city: 'Giza',
-    itemsCount: 3,
-    total: 675,
-    status: 'Delivered',
-  },
-];
+const HERO_METRICS = computeStoreMetrics(DEMO_ORDERS);
+const PREVIEW_ORDERS = DEMO_ORDERS.slice(0, 3);
+const FEATURED_TRACKING_ORDER = DEMO_ORDERS[2] || DEMO_ORDERS[0];
 
 const TIMELINE_STEPS: OrderStatus[] = [
   'Pending',
@@ -88,6 +61,7 @@ export function HeroWorkspaceStage({
   onEnterWorkspace: (targetScreen: ScreenRoute, orderId?: string) => void;
 }) {
   const stageRef = useRef<HTMLDivElement>(null);
+  const { lang, statusLabel } = useLanguage();
   const prefersReduced = useReducedMotion();
   const [previewTab, setPreviewTab] = useState<PreviewTab>('dashboard');
   const [previewStatus, setPreviewStatus] = useState<OrderStatus>('Processing');
@@ -133,28 +107,28 @@ export function HeroWorkspaceStage({
 
   const whatsappPreviewByStatus: Record<OrderStatus, { en: string; ar: string }> = {
     Pending: {
-      en: 'Hi Nourhan, we received order #WSL-1042 (EGP 440) and queued it for confirmation.',
-      ar: 'أهلاً نورهان، استلمنا طلبك #WSL-1042 بقيمة 440 ج.م وفي انتظار التأكيد.',
+      en: `Hi Nourhan, we received order ${FEATURED_TRACKING_ORDER.id} (${formatEGP(FEATURED_TRACKING_ORDER.total, 'en')}) and queued it for confirmation.`,
+      ar: `أهلاً نورهان، استلمنا طلبك ${FEATURED_TRACKING_ORDER.id} بقيمة ${formatEGP(FEATURED_TRACKING_ORDER.total, 'ar')} وفي انتظار التأكيد.`,
     },
     Confirmed: {
-      en: 'Hi Nourhan, order #WSL-1042 is confirmed and stock has been reserved.',
-      ar: 'أهلاً نورهان، تم تأكيد طلبك #WSL-1042 وحجز القطع في المخزون.',
+      en: `Hi Nourhan, order ${FEATURED_TRACKING_ORDER.id} is confirmed and stock has been reserved.`,
+      ar: `أهلاً نورهان، تم تأكيد طلبك ${FEATURED_TRACKING_ORDER.id} وحجز القطع في المخزون.`,
     },
     Processing: {
-      en: 'Hi Nourhan, your order #WSL-1042 is being packed for courier handoff to Maadi.',
-      ar: 'أهلاً نورهان، طلبك #WSL-1042 قيد التجهيز والتغليف الآن للتوصيل للمعادي.',
+      en: `Hi Nourhan, your order ${FEATURED_TRACKING_ORDER.id} is being packed for courier handoff to Maadi.`,
+      ar: `أهلاً نورهان، طلبك ${FEATURED_TRACKING_ORDER.id} تم تجهيزه للتغليف والتوصيل إلى المعادي.`,
     },
     Shipped: {
-      en: 'Hi Nourhan, order #WSL-1042 is on its way to Maadi, Cairo with Bosta Express.',
-      ar: 'أهلاً نورهان، تم شحن طلبك #WSL-1042 مع شركة الشحن وفي طريقه إلى المعادي.',
+      en: `Hi Nourhan, order ${FEATURED_TRACKING_ORDER.id} is on its way to Maadi, Cairo with Bosta Express.`,
+      ar: `أهلاً نورهان، تم شحن طلبك ${FEATURED_TRACKING_ORDER.id} مع شركة الشحن وفي طريقه إلى المعادي.`,
     },
     Delivered: {
-      en: 'Hi Nourhan, order #WSL-1042 has been delivered! Thank you for shopping with us.',
-      ar: 'أهلاً نورهان، تم تسليم طلبك #WSL-1042 بنجاح. شكراً لتسوقك معنا!',
+      en: `Hi Nourhan, order ${FEATURED_TRACKING_ORDER.id} has been delivered! Thank you for shopping with us.`,
+      ar: `أهلاً نورهان، تم توصيل طلبك ${FEATURED_TRACKING_ORDER.id} بنجاح. شكراً لتسوقك معنا!`,
     },
     Cancelled: {
-      en: 'Hi Nourhan, order #WSL-1042 has been cancelled.',
-      ar: 'أهلاً نورهان، تم إلغاء الطلب #WSL-1042.',
+      en: `Hi Nourhan, order ${FEATURED_TRACKING_ORDER.id} has been cancelled.`,
+      ar: `أهلاً نورهان، تم إلغاء الطلب ${FEATURED_TRACKING_ORDER.id}.`,
     },
   };
 
@@ -193,7 +167,7 @@ export function HeroWorkspaceStage({
           transition={{ duration: 4.8, repeat: Infinity, ease: 'easeInOut' }}
           className="bg-white/95 backdrop-blur-md border border-[#E2E8F0] rounded-2xl p-3.5 shadow-[0_18px_40px_-15px_rgba(15,23,42,0.18)]"
         >
-          <div className="flex items-center justify-between text-[11px] text-slate-500">
+          <div className="flex items-center justify-between text-[11px] text-slate-600">
             <span className="font-semibold text-slate-800">
               WhatsApp · Instagram · Facebook
             </span>
@@ -201,8 +175,8 @@ export function HeroWorkspaceStage({
           </div>
           <p className="text-xs text-slate-700 mt-2 leading-relaxed">
             {isRTL
-              ? '«عايز 2 قهوة مختصة، سارة محمود 01094821130، مدينة نصر»'
-              : '“2x Specialty Coffee, Sara Mahmoud 01094821130, Nasr City”'}
+              ? <>«عايز 2 قهوة مختصة، سارة محمود <BidiText className="font-mono">010 0000 0099</BidiText>، مدينة نصر»</>
+              : <>“2x Specialty Coffee, Sara Mahmoud <BidiText className="font-mono">010 0000 0099</BidiText>, Nasr City”</>}
           </p>
           <div className="mt-2 pt-2 border-t border-slate-100 flex items-center justify-between text-[11px]">
             <span className="text-[#1D63ED] font-semibold">
@@ -228,19 +202,20 @@ export function HeroWorkspaceStage({
           transition={{ duration: 5.4, repeat: Infinity, ease: 'easeInOut', delay: 0.6 }}
           className="bg-slate-900 text-white border border-slate-800 rounded-2xl p-3.5 shadow-[0_22px_45px_-16px_rgba(15,23,42,0.42)]"
         >
-          <div className="flex items-center justify-between text-[11px] text-slate-400">
+          <div className="flex items-center justify-between text-[11px] text-slate-300">
             <span>{isRTL ? 'تحديث المخزون التلقائي' : 'Auto Stock Deduction'}</span>
             <PackageCheck className="w-3.5 h-3.5 text-emerald-400" />
           </div>
           <div className="mt-2 flex items-baseline justify-between gap-2">
             <p className="text-xs font-semibold text-white truncate">
-              {isRTL ? 'قهوة مختصة · #WSL-1042' : 'Ceramic Carafe · #WSL-1042'}
+              {isRTL ? 'قهوة مختصة · ' : 'Ceramic Carafe · '}
+              <BidiText className="font-mono">{FEATURED_TRACKING_ORDER.id}</BidiText>
             </p>
-            <span className="font-mono text-xs font-semibold text-emerald-400 tabular-nums">
-              -2 units
-            </span>
+            <BidiText className="font-mono text-xs font-semibold text-emerald-400 tabular-nums shrink-0">
+              {isRTL ? '-2 قطعة' : '-2 units'}
+            </BidiText>
           </div>
-          <p className="text-[11px] text-slate-400 mt-1">
+          <p className="text-[11px] text-slate-300 mt-1">
             {isRTL
               ? 'يُخصم تلقائياً عند تأكيد الطلب'
               : 'Reserved automatically on confirmation'}
@@ -269,8 +244,8 @@ export function HeroWorkspaceStage({
         <div className="px-4 sm:px-5 py-3.5 border-b border-[#E2E8F0] bg-[#F8FAFC]/85 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
             <WaslaLogo size="sm" />
-            <span className="text-xs text-slate-300 hidden sm:inline">/</span>
-            <span className="text-xs font-medium text-slate-500 hidden sm:inline items-center gap-1.5">
+            <span className="text-xs text-slate-400 hidden sm:inline">/</span>
+            <span className="text-xs font-medium text-slate-600 hidden sm:inline items-center gap-1.5">
               <span className="inline-flex items-center gap-1.5">
                 <span className="relative flex h-2 w-2">
                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
@@ -284,7 +259,7 @@ export function HeroWorkspaceStage({
           <div
             role="tablist"
             aria-label={isRTL ? 'معاينة مساحة العمل' : 'Workspace preview views'}
-            className="flex items-center gap-1 p-1 bg-slate-100 rounded-xl"
+            className="flex items-center gap-1 p-1 bg-slate-100 rounded-xl max-w-full overflow-x-auto"
           >
             {(
               [
@@ -347,22 +322,22 @@ export function HeroWorkspaceStage({
                   {[
                     {
                       label: isRTL ? 'إجمالي المبيعات' : 'Total Sales',
-                      val: 'EGP 14,820',
+                      val: formatEGP(HERO_METRICS.totalRevenue, lang),
                       highlight: true,
                     },
                     {
                       label: isRTL ? 'إجمالي الطلبات' : 'Total Orders',
-                      val: '42',
+                      val: String(HERO_METRICS.totalOrders),
                       highlight: false,
                     },
                     {
-                      label: isRTL ? 'قيد الانتظار' : 'Pending',
-                      val: '6',
+                      label: statusLabel('Pending'),
+                      val: String(HERO_METRICS.pendingCount),
                       highlight: false,
                     },
                     {
-                      label: isRTL ? 'مكتملة' : 'Completed',
-                      val: '31',
+                      label: statusLabel('Delivered'),
+                      val: String(HERO_METRICS.deliveredCount),
                       highlight: false,
                     },
                   ].map((kpi) => (
@@ -378,13 +353,13 @@ export function HeroWorkspaceStage({
                     >
                       <p
                         className={`text-[11px] font-medium ${
-                          kpi.highlight ? 'text-blue-100' : 'text-slate-500'
+                          kpi.highlight ? 'text-white/90' : 'text-slate-600'
                         }`}
                       >
                         {kpi.label}
                       </p>
                       <p className="font-display text-base sm:text-lg font-bold mt-1 tabular-nums">
-                        {kpi.val}
+                        <BidiText>{kpi.val}</BidiText>
                       </p>
                     </motion.div>
                   ))}
@@ -393,14 +368,14 @@ export function HeroWorkspaceStage({
                 {/* Mini Revenue Trajectory */}
                 <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC]/65 px-4 py-3 flex items-center justify-between gap-4">
                   <div>
-                    <p className="text-[11px] font-medium text-slate-500">
-                      {isRTL ? 'اتجاه المبيعات (آخر ٧ أيام)' : 'Sales Velocity (7D)'}
+                    <p className="text-[11px] font-medium text-slate-600">
+                      {isRTL ? 'اتجاه المبيعات (آخر 7 أيام)' : 'Sales Velocity (7D)'}
                     </p>
                     <p className="text-xs font-semibold text-slate-900 mt-0.5 inline-flex items-center gap-1.5">
                       <TrendingUp className="w-3.5 h-3.5 text-[#1D63ED]" />
                       <span>
                         {isRTL
-                          ? 'محسوب من الطلبات المؤكدة فقط'
+                          ? 'محسوب من الطلبات النشطة (ج.م)'
                           : 'Computed from saved EGP orders'}
                       </span>
                     </p>
@@ -450,38 +425,40 @@ export function HeroWorkspaceStage({
                     <span className="text-xs font-semibold text-slate-700">
                       {isRTL ? 'أحدث الطلبات' : 'Recent Orders'}
                     </span>
-                    <span className="text-[11px] font-mono text-slate-500">
-                      Cairo · Alexandria · Giza
+                    <span className="text-[11px] font-mono text-slate-600">
+                      {isRTL ? 'القاهرة · الإسكندرية · الجيزة' : 'Cairo · Alexandria · Giza'}
                     </span>
                   </div>
                   <div className="divide-y divide-slate-100">
-                    {PREVIEW_ORDERS.map((row) => (
-                      <div
-                        key={row.id}
-                        className="px-4 py-2.5 flex items-center justify-between gap-3 text-xs hover:bg-slate-50/70 transition-colors"
-                      >
-                        <div className="flex items-center gap-3 min-w-0">
-                          <span className="font-mono font-semibold text-[#1D63ED] shrink-0">
-                            {row.id}
-                          </span>
-                          <div className="min-w-0">
-                            <p className="font-medium text-slate-900 truncate">
-                              {row.customer}
-                            </p>
-                            <p className="text-[11px] text-slate-400">
-                              {row.city} · {row.itemsCount}{' '}
-                              {isRTL ? 'منتجات' : 'items'}
-                            </p>
+                    {PREVIEW_ORDERS.map((row) => {
+                      const itemsCount = row.items.reduce((s, item) => s + item.quantity, 0);
+                      return (
+                        <div
+                          key={row.id}
+                          className="px-4 py-2.5 flex items-center justify-between gap-3 text-xs hover:bg-slate-50/70 transition-colors"
+                        >
+                          <div className="flex items-center gap-3 min-w-0">
+                            <BidiText className="font-mono font-semibold text-[#1D63ED] shrink-0">
+                              {row.id}
+                            </BidiText>
+                            <div className="min-w-0">
+                              <p className="font-medium text-slate-900 truncate">
+                                {row.customerName}
+                              </p>
+                              <p className="text-[11px] text-slate-600">
+                                {row.city} · {formatItemCount(itemsCount, lang)}
+                              </p>
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-3 shrink-0">
+                            <BidiText className="font-mono font-semibold text-slate-900 tabular-nums hidden sm:inline">
+                              {formatEGP(row.total, lang)}
+                            </BidiText>
+                            <OrderStatusBadge status={row.status} />
                           </div>
                         </div>
-                        <div className="flex items-center gap-3 shrink-0">
-                          <span className="font-mono font-semibold text-slate-900 tabular-nums hidden sm:inline">
-                            {formatEGP(row.total)}
-                          </span>
-                          <OrderStatusBadge status={row.status} />
-                        </div>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 </div>
               </motion.div>
@@ -498,11 +475,13 @@ export function HeroWorkspaceStage({
               >
                 <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-100">
                   <div>
-                    <p className="font-mono text-sm font-bold text-slate-900">
-                      #WSL-1042 · Nourhan Adel
+                    <p className="text-sm font-bold text-slate-900">
+                      <BidiText className="font-mono">{FEATURED_TRACKING_ORDER.id}</BidiText> ·{' '}
+                      {FEATURED_TRACKING_ORDER.customerName}
                     </p>
-                    <p className="text-xs text-slate-500 mt-0.5 font-mono tabular-nums">
-                      +20 10 8429 1042 · Maadi, Cairo
+                    <p className="text-xs text-slate-600 mt-0.5 tabular-nums">
+                      <BidiText className="font-mono">{FEATURED_TRACKING_ORDER.customerPhone}</BidiText> ·{' '}
+                      {FEATURED_TRACKING_ORDER.city}
                     </p>
                   </div>
                   <OrderStatusBadge status={previewStatus} />
@@ -515,9 +494,9 @@ export function HeroWorkspaceStage({
                         ? 'اضغط لتجربة تحديث حالة الطلب:'
                         : 'Click any stage to preview status sync:'}
                     </span>
-                    <span className="font-mono text-slate-500 tabular-nums">
+                    <BidiText className="font-mono text-slate-600 tabular-nums">
                       {previewStepIndex + 1} / {TIMELINE_STEPS.length}
-                    </span>
+                    </BidiText>
                   </div>
 
                   <div className="flex flex-wrap gap-1.5">
@@ -529,10 +508,10 @@ export function HeroWorkspaceStage({
                         className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
                           previewStatus === st
                             ? 'bg-[#1D63ED] text-white'
-                            : 'bg-white border border-[#E2E8F0] text-slate-600 hover:border-slate-300'
+                            : 'bg-white border border-[#E2E8F0] text-slate-700 hover:border-slate-300'
                         }`}
                       >
-                        {st}
+                        {statusLabel(st)}
                       </button>
                     ))}
                   </div>
@@ -559,7 +538,7 @@ export function HeroWorkspaceStage({
                       <span>WhatsApp</span>
                     </span>
                   </div>
-                  <p className="text-slate-600 leading-relaxed bg-[#F8FAFC] p-2.5 rounded-lg border border-slate-100">
+                  <p className="text-slate-700 leading-relaxed bg-[#F8FAFC] p-2.5 rounded-lg border border-slate-100">
                     {isRTL
                       ? whatsappPreviewByStatus[previewStatus].ar
                       : whatsappPreviewByStatus[previewStatus].en}
@@ -579,7 +558,7 @@ export function HeroWorkspaceStage({
               >
                 <div className="p-3.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] space-y-2">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[11px] font-semibold text-slate-500">
+                    <span className="text-[11px] font-semibold text-slate-600">
                       {isRTL ? 'رسالة العميل المنسوخة' : 'Pasted Customer DM'}
                     </span>
                     <div className="inline-flex items-center gap-1 p-0.5 bg-white border border-[#E2E8F0] rounded-lg">
@@ -589,7 +568,7 @@ export function HeroWorkspaceStage({
                         className={`px-2 py-0.5 text-[11px] font-semibold rounded-md cursor-pointer ${
                           aiSampleLang === 'ar'
                             ? 'bg-[#1D63ED] text-white'
-                            : 'text-slate-500'
+                            : 'text-slate-600'
                         }`}
                       >
                         عربي
@@ -600,7 +579,7 @@ export function HeroWorkspaceStage({
                         className={`px-2 py-0.5 text-[11px] font-semibold rounded-md cursor-pointer ${
                           aiSampleLang === 'en'
                             ? 'bg-[#1D63ED] text-white'
-                            : 'text-slate-500'
+                            : 'text-slate-600'
                         }`}
                       >
                         EN
@@ -613,14 +592,14 @@ export function HeroWorkspaceStage({
                     className="text-xs text-slate-700 leading-relaxed"
                   >
                     {aiSampleLang === 'ar'
-                      ? '«السلام عليكم، عايز أطلب 2 قطعة قهوة مختصة، الاسم سارة محمود، موبايل 01094821130، التوصيل القاهرة مدينة نصر»'
-                      : '“Hi! Can I order 2x Specialty Coffee? Karim El-Masry, +20 10 9341 1208, Alexandria - Smouha.”'}
+                      ? <>«السلام عليكم، عايز أطلب 2 قطعة قهوة مختصة، الاسم سارة محمود، موبايل <BidiText className="font-mono">010 0000 0099</BidiText>، التوصيل القاهرة مدينة نصر»</>
+                      : <>“Hi! Can I order 2x Specialty Coffee? Karim El-Masry, <BidiText className="font-mono">+20 10 0000 0088</BidiText>, Alexandria - Smouha.”</>}
                   </p>
                 </div>
 
                 <div className="grid grid-cols-2 gap-2.5 text-xs">
                   <div className="p-2.5 rounded-lg border border-[#E2E8F0]">
-                    <p className="text-[11px] text-slate-400">
+                    <p className="text-[11px] text-slate-600">
                       {isRTL ? 'اسم العميل' : 'Customer Name'}
                     </p>
                     <p className="font-semibold text-slate-900 mt-0.5">
@@ -628,25 +607,31 @@ export function HeroWorkspaceStage({
                     </p>
                   </div>
                   <div className="p-2.5 rounded-lg border border-[#E2E8F0]">
-                    <p className="text-[11px] text-slate-400">
+                    <p className="text-[11px] text-slate-600">
                       {isRTL ? 'رقم الموبايل' : 'Phone Number'}
                     </p>
                     <p className="font-mono font-semibold text-slate-900 mt-0.5 tabular-nums">
-                      {aiSampleLang === 'ar' ? '01094821130' : '+20 10 9341 1208'}
+                      <BidiText>
+                        {aiSampleLang === 'ar' ? '010 0000 0099' : '+20 10 0000 0088'}
+                      </BidiText>
                     </p>
                   </div>
                   <div className="p-2.5 rounded-lg border border-[#E2E8F0]">
-                    <p className="text-[11px] text-slate-400">
+                    <p className="text-[11px] text-slate-600">
                       {isRTL ? 'المنتج والكمية' : 'Product & Qty'}
                     </p>
                     <p className="font-semibold text-slate-900 mt-0.5">
                       {aiSampleLang === 'ar'
-                        ? 'قهوة مختصة · Qty 2'
-                        : 'Specialty Coffee · Qty 2'}
+                        ? isRTL
+                          ? 'قهوة مختصة · الكمية: 2'
+                          : 'قهوة مختصة · Qty 2'
+                        : isRTL
+                          ? 'Specialty Coffee · الكمية: 2'
+                          : 'Specialty Coffee · Qty 2'}
                     </p>
                   </div>
                   <div className="p-2.5 rounded-lg border border-[#E2E8F0]">
-                    <p className="text-[11px] text-slate-400">
+                    <p className="text-[11px] text-slate-600">
                       {isRTL ? 'العنوان' : 'Delivery Address'}
                     </p>
                     <p className="font-semibold text-slate-900 mt-0.5">
@@ -666,7 +651,7 @@ export function HeroWorkspaceStage({
                         : 'Editable form — saved only after confirmation'}
                     </span>
                   </span>
-                  <span className="inline-flex items-center gap-1 text-amber-700 font-medium">
+                  <span className="inline-flex items-center gap-1 text-amber-800 font-medium">
                     <AlertCircle className="w-3.5 h-3.5" />
                     <span>
                       {isRTL ? 'فحص الحقول الناقصة' : 'Missing-field check'}
@@ -678,10 +663,10 @@ export function HeroWorkspaceStage({
           </AnimatePresence>
 
           {/* Preview Footer Strip */}
-          <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between gap-3 text-xs text-slate-500">
+          <div className="mt-4 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
             <span>
               {isRTL
-                ? 'معاينة فعلية من داخل مساحة عمل وصلة (EGP)'
+                ? 'معاينة فعلية من داخل مساحة عمل وصلة (ج.م)'
                 : 'Actual Wasla workspace interface · EN & AR · EGP'}
             </span>
             <button
@@ -689,7 +674,7 @@ export function HeroWorkspaceStage({
               onClick={() => onEnterWorkspace('dashboard')}
               className="inline-flex items-center gap-1 font-semibold text-[#1D63ED] hover:underline cursor-pointer whitespace-nowrap shrink-0"
             >
-              <span>{isRTL ? 'افتح الديمو التفاعلي' : 'Open live demo'}</span>
+              <span>{isRTL ? 'افتح العرض التفاعلي' : 'Open live demo'}</span>
               <CornerArrow className="w-3.5 h-3.5" />
             </button>
           </div>

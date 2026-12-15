@@ -16,8 +16,8 @@ import {
 } from 'lucide-react';
 import { CustomerRecord, Order, OrderPrefillDraft } from '../types';
 import { buildWhatsAppHref } from '../data/storeData';
-import { useLanguage } from '../i18n/LanguageContext';
-import { FAST_EASE, OrderStatusBadge, formatEGP } from './ui/SharedUI';
+import { formatItemCount, useLanguage } from '../i18n/LanguageContext';
+import { BidiText, FAST_EASE, OrderStatusBadge, formatEGP } from './ui/SharedUI';
 
 interface CustomersScreenProps {
   customers: CustomerRecord[];
@@ -45,7 +45,7 @@ export function CustomersScreen({
   onOpenOrder,
   onCreateOrderForCustomer,
 }: CustomersScreenProps) {
-  const { t, isRTL } = useLanguage();
+  const { lang, t, isRTL } = useLanguage();
   const prefersReduced = useReducedMotion();
   const [search, setSearch] = useState('');
   const [segment, setSegment] = useState<'all' | 'returning'>('all');
@@ -186,7 +186,7 @@ export function CustomersScreen({
           <h1 className="font-display text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
             {t('customers.title')}
           </h1>
-          <p className="text-sm text-slate-500 mt-1">
+          <p className="text-sm text-slate-600 mt-1">
             {t('customers.subtitle')}
           </p>
         </div>
@@ -211,12 +211,12 @@ export function CustomersScreen({
           className="bg-white border border-[#E2E8F0] rounded-2xl p-5 flex items-center justify-between"
         >
           <div>
-            <p className="text-xs font-medium text-slate-500">
+            <p className="text-xs font-medium text-slate-600">
               {isRTL ? 'إجمالي العملاء' : 'Total Customers'}
             </p>
-            <p className="font-display text-2xl font-bold text-slate-900 mt-1 tabular-nums">
+            <BidiText className="font-display text-2xl font-bold text-slate-900 mt-1 tabular-nums block">
               {enrichedCustomers.length}
-            </p>
+            </BidiText>
           </div>
           <div className="w-10 h-10 rounded-xl bg-blue-50 text-[#1D63ED] flex items-center justify-center">
             <Users className="w-5 h-5" />
@@ -229,14 +229,14 @@ export function CustomersScreen({
           className="bg-white border border-[#E2E8F0] rounded-2xl p-5 flex items-center justify-between"
         >
           <div>
-            <p className="text-xs font-medium text-slate-500">
+            <p className="text-xs font-medium text-slate-600">
               {isRTL ? 'العملاء العائدون (طلبان+)' : 'Returning Customers (2+ orders)'}
             </p>
-            <p className="font-display text-2xl font-bold text-slate-900 mt-1 tabular-nums">
+            <BidiText className="font-display text-2xl font-bold text-slate-900 mt-1 tabular-nums block">
               {returningCount}
-            </p>
+            </BidiText>
           </div>
-          <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+          <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center">
             <UserCheck className="w-5 h-5" />
           </div>
         </motion.div>
@@ -247,16 +247,17 @@ export function CustomersScreen({
           className="bg-white border border-[#E2E8F0] rounded-2xl p-5 flex items-center justify-between"
         >
           <div>
-            <p className="text-xs font-medium text-slate-500">
+            <p className="text-xs font-medium text-slate-600">
               {isRTL ? 'إجمالي إنفاق العملاء' : 'Tracked Customer Value'}
             </p>
-            <p className="font-display text-2xl font-bold text-slate-900 mt-1 tabular-nums">
+            <BidiText className="font-display text-2xl font-bold text-slate-900 mt-1 tabular-nums block">
               {formatEGP(
-                enrichedCustomers.reduce((s, c) => s + c.totalSpent, 0)
+                enrichedCustomers.reduce((s, c) => s + c.totalSpent, 0),
+                lang
               )}
-            </p>
+            </BidiText>
           </div>
-          <div className="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+          <div className="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-700 flex items-center justify-center">
             <ShoppingBag className="w-5 h-5" />
           </div>
         </motion.div>
@@ -264,10 +265,10 @@ export function CustomersScreen({
 
       {/* Main Split: Customers Table (Left 7) + Selected Customer Profile & Orders (Right 5) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        <div className="lg:col-span-7 bg-white border border-[#E2E8F0] rounded-2xl overflow-hidden">
+        <div className="lg:col-span-7 bg-white border border-[#E2E8F0] rounded-2xl overflow-hidden min-w-0">
           <div className="p-4 sm:p-5 border-b border-[#E2E8F0] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="relative flex-1">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <div className="relative flex-1 min-w-0">
+              <Search className="w-4 h-4 text-slate-500 absolute start-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
                 value={search}
@@ -277,7 +278,7 @@ export function CustomersScreen({
                     ? 'ابحث بالاسم، رقم الموبايل، أو المدينة...'
                     : 'Search by name, phone, or city...'
                 }
-                className="w-full pl-10 pr-4 py-2 text-sm bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1D63ED]/20 focus:border-[#1D63ED]"
+                className="w-full ps-10 pe-4 py-2 text-sm bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl text-slate-900 placeholder:text-slate-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1D63ED]/20 focus:border-[#1D63ED]"
               />
             </div>
 
@@ -344,26 +345,31 @@ export function CustomersScreen({
                           {cust.name}
                         </p>
                         {cust.isReturning && (
-                          <span className="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200/80 text-[11px] font-medium shrink-0">
+                          <span className="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-800 border border-emerald-200/80 text-[11px] font-medium shrink-0">
                             {isRTL ? 'عميل متكرر' : 'Returning'}
                           </span>
                         )}
                       </div>
-                      <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 mt-1 text-xs text-slate-500">
-                        <span className="font-mono" dir="ltr">
-                          {cust.phone}
-                        </span>
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 mt-1 text-xs text-slate-600">
+                        <BidiText className="font-mono">{cust.phone}</BidiText>
                         <span>·</span>
                         <span>{cust.city}</span>
                       </div>
                     </div>
 
-                    <div className="text-right shrink-0">
-                      <p className="font-mono text-xs font-semibold text-slate-900 tabular-nums">
-                        {formatEGP(cust.totalSpent)}
-                      </p>
-                      <p className="text-[11px] text-slate-400 tabular-nums mt-0.5">
-                        {cust.orderCount} {isRTL ? 'طلبات' : cust.orderCount === 1 ? 'order' : 'orders'}
+                    <div className="text-end shrink-0">
+                      <BidiText className="font-mono text-xs font-semibold text-slate-900 tabular-nums block">
+                        {formatEGP(cust.totalSpent, lang)}
+                      </BidiText>
+                      <p className="text-[11px] text-slate-600 tabular-nums mt-0.5">
+                        {cust.orderCount}{' '}
+                        {isRTL
+                          ? cust.orderCount === 1
+                            ? 'طلب'
+                            : 'طلبات'
+                          : cust.orderCount === 1
+                          ? 'order'
+                          : 'orders'}
                       </p>
                     </div>
                   </motion.div>
@@ -374,7 +380,7 @@ export function CustomersScreen({
         </div>
 
         {/* Right: Customer Detail & Order History */}
-        <div className="lg:col-span-5 bg-white border border-[#E2E8F0] rounded-2xl p-5 sm:p-6">
+        <div className="lg:col-span-5 bg-white border border-[#E2E8F0] rounded-2xl p-5 sm:p-6 min-w-0">
           <AnimatePresence mode="wait">
             {selectedCustomer ? (
               <motion.div
@@ -390,9 +396,15 @@ export function CustomersScreen({
                   <h2 className="font-display text-lg font-bold text-slate-900 truncate">
                     {selectedCustomer.name}
                   </h2>
-                  <p className="text-xs text-slate-500 mt-0.5">
+                  <p className="text-xs text-slate-600 mt-0.5">
                     {selectedCustomer.city} · {selectedCustomer.orderCount}{' '}
-                    {isRTL ? 'طلبات مسجلة' : 'recorded orders'}
+                    {isRTL
+                      ? selectedCustomer.orderCount === 1
+                        ? 'طلب مسجل'
+                        : 'طلبات مسجلة'
+                      : selectedCustomer.orderCount === 1
+                      ? 'recorded order'
+                      : 'recorded orders'}
                   </p>
                 </div>
 
@@ -408,19 +420,17 @@ export function CustomersScreen({
 
               <div className="space-y-2.5 text-xs">
                 <div className="flex items-center gap-2.5 text-slate-700">
-                  <Phone className="w-4 h-4 text-slate-400 shrink-0" />
-                  <span className="font-mono" dir="ltr">
-                    {selectedCustomer.phone}
-                  </span>
+                  <Phone className="w-4 h-4 text-slate-500 shrink-0" />
+                  <BidiText className="font-mono">{selectedCustomer.phone}</BidiText>
                 </div>
                 {selectedCustomer.email && (
                   <div className="flex items-center gap-2.5 text-slate-700">
-                    <Mail className="w-4 h-4 text-slate-400 shrink-0" />
+                    <Mail className="w-4 h-4 text-slate-500 shrink-0" />
                     <span>{selectedCustomer.email}</span>
                   </div>
                 )}
                 <div className="flex items-start gap-2.5 text-slate-700">
-                  <MapPin className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
+                  <MapPin className="w-4 h-4 text-slate-500 shrink-0 mt-0.5" />
                   <span className="leading-relaxed">
                     {selectedCustomer.shippingAddress}
                   </span>
@@ -437,7 +447,7 @@ export function CustomersScreen({
                   )}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200/80 text-emerald-700 text-xs font-semibold transition-colors cursor-pointer"
+                  className="inline-flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200/80 text-emerald-800 text-xs font-semibold transition-colors cursor-pointer"
                 >
                   <MessageCircle className="w-4 h-4" />
                   <span>WhatsApp</span>
@@ -462,50 +472,55 @@ export function CustomersScreen({
               </div>
 
               <div className="pt-4 border-t border-slate-100 space-y-3">
-                <h3 className="font-display text-xs font-bold uppercase tracking-wider text-slate-400">
+                <h3 className="font-display text-xs font-bold uppercase tracking-wider text-slate-600">
                   {isRTL ? 'سجل طلبات العميل' : 'Customer Order History'}
                 </h3>
                 {selectedCustomer.orders.length === 0 ? (
-                  <p className="text-xs text-slate-400">
+                  <p className="text-xs text-slate-600">
                     {isRTL
                       ? 'لا توجد طلبات مسجلة لهذا العميل بعد.'
                       : 'No orders recorded for this customer yet.'}
                   </p>
                 ) : (
                   <div className="space-y-2">
-                    {selectedCustomer.orders.map((ord) => (
-                      <button
-                        key={ord.id}
-                        type="button"
-                        onClick={() => onOpenOrder(ord.id)}
-                        className="w-full p-3 rounded-xl bg-[#F8FAFC] hover:bg-blue-50/40 border border-[#E2E8F0] flex items-center justify-between gap-2 text-left transition-colors cursor-pointer"
-                      >
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-2">
-                            <span className="font-mono text-xs font-bold text-[#1D63ED]">
-                              {ord.id}
-                            </span>
-                            <OrderStatusBadge status={ord.status} />
+                    {selectedCustomer.orders.map((ord) => {
+                      const itemCount = ord.items.reduce(
+                        (s, item) => s + item.quantity,
+                        0
+                      );
+                      return (
+                        <button
+                          key={ord.id}
+                          type="button"
+                          onClick={() => onOpenOrder(ord.id)}
+                          className="w-full p-3 rounded-xl bg-[#F8FAFC] hover:bg-blue-50/40 border border-[#E2E8F0] flex items-center justify-between gap-2 text-start transition-colors cursor-pointer"
+                        >
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2">
+                              <BidiText className="font-mono text-xs font-bold text-[#1552CC]">
+                                {ord.id}
+                              </BidiText>
+                              <OrderStatusBadge status={ord.status} />
+                            </div>
+                            <p className="text-[11px] text-slate-600 mt-1">
+                              {ord.date} · {formatItemCount(itemCount, lang)}
+                            </p>
                           </div>
-                          <p className="text-[11px] text-slate-500 mt-1">
-                            {ord.date} · {ord.items.length}{' '}
-                            {isRTL ? 'منتجات' : 'items'}
-                          </p>
-                        </div>
-                        <div className="flex items-center gap-1.5 shrink-0">
-                          <span className="font-mono text-xs font-semibold text-slate-900 tabular-nums">
-                            {formatEGP(ord.total)}
-                          </span>
-                          <ArrowUpRight className="w-3.5 h-3.5 text-slate-400" />
-                        </div>
-                      </button>
-                    ))}
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <BidiText className="font-mono text-xs font-semibold text-slate-900 tabular-nums">
+                              {formatEGP(ord.total, lang)}
+                            </BidiText>
+                            <ArrowUpRight className="w-3.5 h-3.5 text-slate-500 rtl:-scale-x-100" />
+                          </div>
+                        </button>
+                      );
+                    })}
                   </div>
                 )}
               </div>
               </motion.div>
             ) : (
-              <div className="py-12 text-center text-sm text-slate-400">
+              <div className="py-12 text-center text-sm text-slate-600">
                 {isRTL
                   ? 'اختر عميلاً لعرض التفاصيل وسجل الطلبات.'
                   : 'Select a customer to view profile details and order history.'}

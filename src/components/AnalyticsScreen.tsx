@@ -2,8 +2,9 @@ import React, { useMemo, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { Banknote, ShoppingBag, XCircle, TrendingUp } from 'lucide-react';
 import { Order } from '../types';
+import { computeStoreMetrics } from '../data/demoData';
 import { useLanguage } from '../i18n/LanguageContext';
-import { AnimatedCounter, FAST_EASE, formatEGP } from './ui/SharedUI';
+import { AnimatedCounter, BidiText, FAST_EASE, formatEGP } from './ui/SharedUI';
 
 interface AnalyticsScreenProps {
   orders: Order[];
@@ -12,7 +13,7 @@ interface AnalyticsScreenProps {
 type DateRangeKey = '7D' | '30D' | '90D' | 'All';
 
 export function AnalyticsScreen({ orders }: AnalyticsScreenProps) {
-  const { t, isRTL } = useLanguage();
+  const { lang, t, isRTL } = useLanguage();
   const prefersReduced = useReducedMotion();
   const [range, setRange] = useState<DateRangeKey>('All');
 
@@ -32,11 +33,8 @@ export function AnalyticsScreen({ orders }: AnalyticsScreenProps) {
   }, [orders, range]);
 
   const metrics = useMemo(() => {
+    const store = computeStoreMetrics(filteredOrders);
     const activeOrders = filteredOrders.filter((o) => o.status !== 'Cancelled');
-    const cancelledOrders = filteredOrders.filter((o) => o.status === 'Cancelled');
-    const totalRevenue = activeOrders.reduce((s, o) => s + o.total, 0);
-    const avgOrderValue =
-      activeOrders.length > 0 ? Math.round(totalRevenue / activeOrders.length) : 0;
 
     // Best-selling products calculated directly from order items
     const prodMap = new Map<
@@ -65,20 +63,16 @@ export function AnalyticsScreen({ orders }: AnalyticsScreenProps) {
       (a, b) => b.revenue - a.revenue
     );
 
-    // City breakdown
-    const cityMap = new Map<string, { city: string; count: number; revenue: number }>();
+    const cityCountMap = new Map<string, number>();
     for (const o of activeOrders) {
-      const prev = cityMap.get(o.city);
-      if (prev) {
-        prev.count += 1;
-        prev.revenue += o.total;
-      } else {
-        cityMap.set(o.city, { city: o.city, count: 1, revenue: o.total });
-      }
+      const c = o.city || 'Other';
+      cityCountMap.set(c, (cityCountMap.get(c) || 0) + 1);
     }
-    const cities = Array.from(cityMap.values()).sort(
-      (a, b) => b.revenue - a.revenue
-    );
+    const cities = store.byCity.map(([city, revenue]) => ({
+      city,
+      count: cityCountMap.get(city) || 0,
+      revenue,
+    }));
 
     // Daily trend ascending
     const dateMap = new Map<string, { label: string; value: number }>();
@@ -100,12 +94,13 @@ export function AnalyticsScreen({ orders }: AnalyticsScreenProps) {
     }
 
     return {
-      totalRevenue,
-      totalOrdersCount: filteredOrders.length,
-      cancelledCount: cancelledOrders.length,
-      avgOrderValue,
+      totalRevenue: store.totalRevenue,
+      totalOrdersCount: store.totalOrders,
+      cancelledCount: store.cancelledCount,
+      avgOrderValue: store.aov,
       bestSellers,
       cities,
+      platforms: store.byPlatform,
       trend,
     };
   }, [filteredOrders]);
@@ -157,7 +152,7 @@ export function AnalyticsScreen({ orders }: AnalyticsScreenProps) {
           <h1 className="font-display text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
             {t('analytics.title')}
           </h1>
-          <p className="text-sm text-slate-500 mt-1">{t('analytics.subtitle')}</p>
+          <p className="text-sm text-slate-600 mt-1">{t('analytics.subtitle')}</p>
         </div>
 
         <div className="inline-flex items-center p-1 bg-white border border-[#E2E8F0] rounded-xl self-start sm:self-auto">
@@ -198,13 +193,13 @@ export function AnalyticsScreen({ orders }: AnalyticsScreenProps) {
           className="bg-[#1D63ED] text-white rounded-2xl p-5 shadow-md shadow-[#1D63ED]/20"
         >
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-blue-100">
+            <span className="text-xs font-medium text-white/95">
               {isRTL ? 'إجمالي الإيرادات' : 'Total Revenue'}
             </span>
-            <Banknote className="w-4 h-4 text-blue-100" />
+            <Banknote className="w-4 h-4 text-white/95" />
           </div>
           <p className="font-display text-2xl sm:text-3xl font-bold mt-3 tabular-nums">
-            <AnimatedCounter value={metrics.totalRevenue} prefix="EGP " />
+            <AnimatedCounter value={metrics.totalRevenue} isCurrency />
           </p>
         </motion.div>
 
@@ -216,7 +211,7 @@ export function AnalyticsScreen({ orders }: AnalyticsScreenProps) {
           className="bg-white border border-[#E2E8F0] rounded-2xl p-5"
         >
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-slate-500">
+            <span className="text-xs font-medium text-slate-600">
               {isRTL ? 'عدد الطلبات' : 'Orders in Range'}
             </span>
             <ShoppingBag className="w-4 h-4 text-[#1D63ED]" />
@@ -234,13 +229,13 @@ export function AnalyticsScreen({ orders }: AnalyticsScreenProps) {
           className="bg-white border border-[#E2E8F0] rounded-2xl p-5"
         >
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-slate-500">
+            <span className="text-xs font-medium text-slate-600">
               {isRTL ? 'متوسط قيمة الطلب' : 'Avg. Order Value'}
             </span>
             <TrendingUp className="w-4 h-4 text-emerald-600" />
           </div>
           <p className="font-display text-2xl sm:text-3xl font-bold text-slate-900 mt-3 tabular-nums">
-            <AnimatedCounter value={metrics.avgOrderValue} prefix="EGP " />
+            <AnimatedCounter value={metrics.avgOrderValue} isCurrency />
           </p>
         </motion.div>
 
@@ -252,7 +247,7 @@ export function AnalyticsScreen({ orders }: AnalyticsScreenProps) {
           className="bg-white border border-[#E2E8F0] rounded-2xl p-5"
         >
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-slate-500">
+            <span className="text-xs font-medium text-slate-600">
               {isRTL ? 'الطلبات الملغاة' : 'Cancelled Orders'}
             </span>
             <XCircle className="w-4 h-4 text-rose-600" />
@@ -306,7 +301,7 @@ export function AnalyticsScreen({ orders }: AnalyticsScreenProps) {
                     x={pt.x}
                     y={chartH - 6}
                     textAnchor="middle"
-                    className="text-[10px] fill-slate-400 font-mono"
+                    className="text-[10px] fill-slate-600 font-mono"
                   >
                     {pt.label}
                   </text>
@@ -317,9 +312,9 @@ export function AnalyticsScreen({ orders }: AnalyticsScreenProps) {
         </div>
       </div>
 
-      {/* Best-Selling Products & Cities */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        <div className="lg:col-span-7 bg-white border border-[#E2E8F0] rounded-2xl overflow-hidden">
+      {/* Best-Selling Products, Cities & Platforms */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <div className="lg:col-span-6 bg-white border border-[#E2E8F0] rounded-2xl overflow-hidden">
           <div className="px-5 py-4 border-b border-[#E2E8F0]">
             <h2 className="font-display text-base font-semibold text-slate-900">
               {isRTL ? 'المنتجات الأكثر مبيعاً' : 'Best-Selling Products'}
@@ -327,7 +322,7 @@ export function AnalyticsScreen({ orders }: AnalyticsScreenProps) {
           </div>
           <div className="divide-y divide-slate-100">
             {metrics.bestSellers.length === 0 ? (
-              <div className="px-5 py-10 text-center text-xs text-slate-500">
+              <div className="px-5 py-10 text-center text-xs text-slate-600">
                 {isRTL ? 'لا توجد مبيعات منتجات مسجلة بعد.' : 'No product sales recorded yet.'}
               </div>
             ) : (
@@ -347,15 +342,17 @@ export function AnalyticsScreen({ orders }: AnalyticsScreenProps) {
                       <p className="text-sm font-semibold text-slate-900 truncate">
                         {prod.title}
                       </p>
-                      <p className="text-xs font-mono text-slate-400">{prod.sku}</p>
+                      <p className="text-xs font-mono text-slate-600">
+                        <BidiText>{prod.sku}</BidiText>
+                      </p>
                     </div>
                   </div>
-                  <div className="text-right shrink-0">
+                  <div className="text-end shrink-0">
                     <p className="font-mono text-xs font-bold text-slate-900 tabular-nums">
-                      {formatEGP(prod.revenue)}
+                      <BidiText>{formatEGP(prod.revenue, lang)}</BidiText>
                     </p>
-                    <p className="text-[11px] text-slate-500 tabular-nums">
-                      {prod.units} {isRTL ? 'وحدة' : 'units'}
+                    <p className="text-[11px] text-slate-600 tabular-nums">
+                      {prod.units} {isRTL ? 'قطعة' : prod.units === 1 ? 'unit' : 'units'}
                     </p>
                   </div>
                 </div>
@@ -364,47 +361,87 @@ export function AnalyticsScreen({ orders }: AnalyticsScreenProps) {
           </div>
         </div>
 
-        <div className="lg:col-span-5 bg-white border border-[#E2E8F0] rounded-2xl p-5 space-y-4">
-          <h2 className="font-display text-base font-semibold text-slate-900">
-            {isRTL ? 'المبيعات حسب المدينة' : 'Sales by City'}
-          </h2>
-          <div className="space-y-3">
-            {metrics.cities.length === 0 ? (
-              <div className="py-8 text-center text-xs text-slate-500">
-                {isRTL ? 'لا توجد بيانات مبيعات حسب المدن بعد.' : 'No city sales data recorded yet.'}
-              </div>
-            ) : (
-              metrics.cities.map((c) => {
+        <div className="lg:col-span-6 space-y-5">
+          <div className="bg-white border border-[#E2E8F0] rounded-2xl p-5 space-y-4">
+            <h2 className="font-display text-base font-semibold text-slate-900">
+              {isRTL ? 'المبيعات حسب المدينة' : 'Sales by City'}
+            </h2>
+            <div className="space-y-3">
+              {metrics.cities.length === 0 ? (
+                <div className="py-8 text-center text-xs text-slate-600">
+                  {isRTL ? 'لا توجد بيانات مبيعات حسب المدن بعد.' : 'No city sales data recorded yet.'}
+                </div>
+              ) : (
+                metrics.cities.map((c) => {
+                  const pct =
+                    metrics.totalRevenue > 0
+                      ? Math.round((c.revenue / metrics.totalRevenue) * 100)
+                      : 0;
+                  return (
+                    <div key={c.city} className="space-y-1">
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="font-semibold text-slate-800">
+                          {c.city} ({c.count})
+                        </span>
+                        <BidiText className="font-mono text-slate-700 tabular-nums">
+                          {formatEGP(c.revenue, lang)} · {pct}%
+                        </BidiText>
+                      </div>
+                      <div className="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
+                        <motion.div
+                          key={`${c.city}-${range}`}
+                          initial={prefersReduced ? false : { scaleX: 0 }}
+                          animate={{ scaleX: pct / 100 }}
+                          transition={{ duration: 0.55, ease: FAST_EASE }}
+                          style={{
+                            transformOrigin: isRTL ? 'right' : 'left',
+                          }}
+                          className="h-full w-full rounded-full bg-[#1D63ED] will-change-transform"
+                        />
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          </div>
+
+          <div className="bg-white border border-[#E2E8F0] rounded-2xl p-5 space-y-4">
+            <h2 className="font-display text-base font-semibold text-slate-900">
+              {isRTL ? 'الإيرادات حسب المنصة' : 'Revenue by Platform'}
+            </h2>
+            <div className="space-y-3">
+              {metrics.platforms.map((pl) => {
                 const pct =
                   metrics.totalRevenue > 0
-                    ? Math.round((c.revenue / metrics.totalRevenue) * 100)
+                    ? Math.round((pl.revenue / metrics.totalRevenue) * 100)
                     : 0;
                 return (
-                  <div key={c.city} className="space-y-1">
+                  <div key={pl.platform} className="space-y-1">
                     <div className="flex items-center justify-between text-xs">
                       <span className="font-semibold text-slate-800">
-                        {c.city} ({c.count})
+                        {pl.platform} ({pl.count})
                       </span>
-                      <span className="font-mono text-slate-600 tabular-nums">
-                        {formatEGP(c.revenue)} · {pct}%
-                      </span>
+                      <BidiText className="font-mono text-slate-700 tabular-nums">
+                        {formatEGP(pl.revenue, lang)} · {pct}%
+                      </BidiText>
                     </div>
                     <div className="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
                       <motion.div
-                        key={`${c.city}-${range}`}
+                        key={`${pl.platform}-${range}`}
                         initial={prefersReduced ? false : { scaleX: 0 }}
                         animate={{ scaleX: pct / 100 }}
                         transition={{ duration: 0.55, ease: FAST_EASE }}
                         style={{
                           transformOrigin: isRTL ? 'right' : 'left',
                         }}
-                        className="h-full w-full rounded-full bg-[#1D63ED] will-change-transform"
+                        className="h-full w-full rounded-full bg-indigo-500 will-change-transform"
                       />
                     </div>
                   </div>
                 );
-              })
-            )}
+              })}
+            </div>
           </div>
         </div>
       </div>

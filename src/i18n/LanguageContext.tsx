@@ -16,6 +16,9 @@ const TRANSLATIONS = {
     'nav.settings': 'Settings',
     'nav.backToLanding': 'Back to Landing',
     'nav.logout': 'Logout',
+    'demo.banner': "You're viewing a demo with sample data",
+    'demo.createStore': 'Create your store',
+    'demo.exitDemo': 'Exit demo',
     'header.searchPlaceholder': 'Search orders or customer...',
     'header.aiExtract': 'AI Order Extract',
     'dash.greeting': 'Good morning',
@@ -60,6 +63,9 @@ const TRANSLATIONS = {
     'nav.settings': 'الإعدادات',
     'nav.backToLanding': 'العودة للرئيسية',
     'nav.logout': 'تسجيل الخروج',
+    'demo.banner': 'أنت تشاهد نسخة تجريبية ببيانات نموذجية',
+    'demo.createStore': 'أنشئ متجرك',
+    'demo.exitDemo': 'الخروج من العرض التجريبي',
     'header.searchPlaceholder': 'ابحث برقم الطلب أو اسم العميل...',
     'header.aiExtract': 'استخراج ذكي للطلب',
     'dash.greeting': 'مرحباً',
@@ -99,9 +105,9 @@ export type TranslationKey = keyof typeof TRANSLATIONS.en;
 const STATUS_LABELS_AR: Record<OrderStatus, string> = {
   Pending: 'قيد الانتظار',
   Confirmed: 'مؤكد',
-  Processing: 'قيد التجهيز',
+  Processing: 'تم التجهيز',
   Shipped: 'تم الشحن',
-  Delivered: 'تم التسليم',
+  Delivered: 'تم التوصيل',
   Cancelled: 'ملغي',
 };
 
@@ -110,6 +116,25 @@ const PAYMENT_LABELS_AR: Record<PaymentStatus, string> = {
   Pending: 'قيد الانتظار',
   Refunded: 'مسترد',
 };
+
+export function currencyUnit(lang: AppLanguage): string {
+  return lang === 'ar' ? 'ج.م' : 'EGP';
+}
+
+export function formatCurrency(amount: number, lang: AppLanguage): string {
+  const formatted = amount.toLocaleString('en-US');
+  return lang === 'ar' ? `${formatted} ج.م` : `EGP ${formatted}`;
+}
+
+export function formatItemCount(count: number, lang: AppLanguage): string {
+  if (lang === 'ar') {
+    if (count === 1) return 'قطعة واحدة';
+    if (count === 2) return 'قطعتان';
+    if (count >= 3 && count <= 10) return `${count} قطع`;
+    return `${count} قطعة`;
+  }
+  return count === 1 ? '1 item' : `${count} items`;
+}
 
 interface LanguageContextValue {
   lang: AppLanguage;

@@ -10,13 +10,32 @@ import {
   Info,
   X,
 } from 'lucide-react';
-import { OrderStatus, PaymentStatus, ToastMessage } from '../../types';
-import { useLanguage } from '../../i18n/LanguageContext';
+import { AppLanguage, OrderStatus, PaymentStatus, ToastMessage } from '../../types';
+import { formatCurrency, useLanguage } from '../../i18n/LanguageContext';
 
 export const FAST_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
-export function formatEGP(amount: number): string {
-  return `EGP ${amount.toLocaleString('en-US')}`;
+export function formatEGP(amount: number, lang?: AppLanguage): string {
+  const resolvedLang: AppLanguage =
+    lang ||
+    (typeof document !== 'undefined' && document.documentElement.lang === 'ar'
+      ? 'ar'
+      : 'en');
+  return formatCurrency(amount, resolvedLang);
+}
+
+export function BidiText({
+  children,
+  className = '',
+}: {
+  children: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <span dir="ltr" style={{ unicodeBidi: 'isolate' }} className={className}>
+      {children}
+    </span>
+  );
 }
 
 export function WaslaLogo({
@@ -73,37 +92,37 @@ const STATUS_STYLES: Record<
 > = {
   Pending: {
     bg: 'bg-amber-50',
-    text: 'text-amber-700',
+    text: 'text-amber-800',
     border: 'border-amber-200/80',
     icon: Clock,
   },
   Confirmed: {
     bg: 'bg-sky-50',
-    text: 'text-sky-700',
+    text: 'text-sky-800',
     border: 'border-sky-200/80',
     icon: BadgeCheck,
   },
   Processing: {
     bg: 'bg-blue-50',
-    text: 'text-[#1D63ED]',
+    text: 'text-[#1552CC]',
     border: 'border-blue-200/80',
     icon: PackageCheck,
   },
   Shipped: {
     bg: 'bg-indigo-50',
-    text: 'text-indigo-700',
+    text: 'text-indigo-800',
     border: 'border-indigo-200/80',
     icon: Truck,
   },
   Delivered: {
     bg: 'bg-emerald-50',
-    text: 'text-emerald-700',
+    text: 'text-emerald-800',
     border: 'border-emerald-200/80',
     icon: CheckCircle2,
   },
   Cancelled: {
     bg: 'bg-rose-50',
-    text: 'text-rose-700',
+    text: 'text-rose-800',
     border: 'border-rose-200/80',
     icon: XCircle,
   },
@@ -137,9 +156,9 @@ export function OrderStatusBadge({
 export function PaymentStatusText({ status }: { status: PaymentStatus }) {
   const { paymentLabel } = useLanguage();
   const colorMap: Record<PaymentStatus, string> = {
-    Paid: 'text-emerald-700',
-    Pending: 'text-amber-700',
-    Refunded: 'text-slate-500',
+    Paid: 'text-emerald-800',
+    Pending: 'text-amber-800',
+    Refunded: 'text-slate-600',
   };
 
   return (
@@ -153,13 +172,16 @@ export function AnimatedCounter({
   value,
   prefix = '',
   suffix = '',
+  isCurrency = false,
   duration = 700,
 }: {
   value: number;
   prefix?: string;
   suffix?: string;
+  isCurrency?: boolean;
   duration?: number;
 }) {
+  const { lang } = useLanguage();
   const [displayValue, setDisplayValue] = useState(0);
   const currentRef = React.useRef(0);
 
@@ -185,10 +207,28 @@ export function AnimatedCounter({
     return () => cancelAnimationFrame(frameId);
   }, [value, duration]);
 
+  const formattedNum = displayValue.toLocaleString('en-US');
+
+  if (isCurrency) {
+    return (
+      <span
+        dir="ltr"
+        style={{ unicodeBidi: 'isolate' }}
+        className="tabular-nums inline-block"
+      >
+        {lang === 'ar' ? `${formattedNum} ج.م` : `EGP ${formattedNum}`}
+      </span>
+    );
+  }
+
   return (
-    <span className="tabular-nums">
+    <span
+      dir="ltr"
+      style={{ unicodeBidi: 'isolate' }}
+      className="tabular-nums inline-block"
+    >
       {prefix}
-      {displayValue.toLocaleString('en-US')}
+      {formattedNum}
       {suffix}
     </span>
   );
@@ -263,7 +303,7 @@ export function ToastContainer({
                   {toast.title}
                 </p>
                 {toast.description && (
-                  <p className="text-xs text-slate-500 mt-0.5 leading-relaxed">
+                  <p className="text-xs text-slate-600 mt-0.5 leading-relaxed">
                     {toast.description}
                   </p>
                 )}
@@ -271,7 +311,7 @@ export function ToastContainer({
               <button
                 type="button"
                 onClick={() => onDismiss(toast.id)}
-                className="text-slate-400 hover:text-slate-600 p-1 rounded-md transition-colors shrink-0 cursor-pointer"
+                className="text-slate-500 hover:text-slate-700 p-1 rounded-md transition-colors shrink-0 cursor-pointer"
                 aria-label="Dismiss notification"
               >
                 <X className="w-4 h-4" />

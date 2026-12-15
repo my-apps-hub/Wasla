@@ -29,6 +29,7 @@ import { subscribeToOrderHistory } from '../lib/orderService';
 import { buildWhatsAppHref } from '../data/storeData';
 import { useLanguage } from '../i18n/LanguageContext';
 import {
+  BidiText,
   FAST_EASE,
   OrderStatusBadge,
   PaymentStatusText,
@@ -46,28 +47,28 @@ interface OrderDetailsScreenProps {
 
 const PROGRESS_STEPS: {
   status: Exclude<OrderStatus, 'Cancelled'>;
-  label: string;
-  caption: string;
+  captionEn: string;
+  captionAr: string;
   icon: React.ComponentType<{ className?: string }>;
 }[] = [
-  { status: 'Pending', label: 'Pending', caption: 'Order received', icon: Clock },
+  { status: 'Pending', captionEn: 'Order received', captionAr: 'تم استلام الطلب', icon: Clock },
   {
     status: 'Confirmed',
-    label: 'Confirmed',
-    caption: 'Stock reserved',
+    captionEn: 'Stock reserved',
+    captionAr: 'تم حجز المخزون',
     icon: BadgeCheck,
   },
   {
     status: 'Processing',
-    label: 'Processing',
-    caption: 'Packing items',
+    captionEn: 'Packing items',
+    captionAr: 'جاري التجهيز والتغليف',
     icon: PackageCheck,
   },
-  { status: 'Shipped', label: 'Shipped', caption: 'With courier', icon: Truck },
+  { status: 'Shipped', captionEn: 'With courier', captionAr: 'مع شركة الشحن', icon: Truck },
   {
     status: 'Delivered',
-    label: 'Delivered',
-    caption: 'Buyer signed',
+    captionEn: 'Buyer signed',
+    captionAr: 'تم التوصيل للعميل',
     icon: CheckCircle2,
   },
 ];
@@ -189,7 +190,7 @@ export function OrderDetailsScreen({
 
   const activeCommMessage = (() => {
     const firstName = order.customerName.split(' ')[0] || order.customerName;
-    const amount = formatEGP(order.total);
+    const amount = formatEGP(order.total, msgLang);
     const itemSummary = order.items
       .map((i) => `${i.quantity}x ${i.title}${i.variant ? ` (${i.variant})` : ''}`)
       .join(', ');
@@ -213,13 +214,13 @@ export function OrderDetailsScreen({
         case 'Confirmed':
           return `أهلاً ${firstName}، تم تأكيد طلبك رقم ${order.id} (${amount}) وحجز المنتجات في المخزون تمهيداً للتغليف.`;
         case 'Processing':
-          return `أهلاً ${firstName}، طلبك رقم ${order.id} (${amount}) قيد التجهيز والتغليف الآن وسيتم تسليمه لشركة الشحن قريبًا.`;
+          return `أهلاً ${firstName}، طلبك رقم ${order.id} (${amount}) تم تجهيزه وتغليفه وسيتم تسليمه لشركة الشحن قريباً.`;
         case 'Shipped':
           return `أهلاً ${firstName}، خبر سار! تم شحن طلبك رقم ${order.id} وهو في طريقه إليك في ${order.city}. المبلغ الإجمالي: ${amount}.`;
         case 'Delivered':
-          return `أهلاً ${firstName}، تم تسليم طلبك رقم ${order.id} بنجاح. نتمنى أن ينال إعجابك ويسعدنا تواصلك معنا دائمًا!`;
+          return `أهلاً ${firstName}، تم توصيل طلبك رقم ${order.id} بنجاح. نتمنى أن ينال إعجابك ويسعدنا تواصلك معنا دائماً!`;
         case 'Cancelled':
-          return `أهلاً ${firstName}، تم إلغاء طلبك رقم ${order.id} (${amount}) وفقًا لطلبك. إذا احتجت أي مساعدة تواصل معنا في أي وقت.`;
+          return `أهلاً ${firstName}، تم إلغاء طلبك رقم ${order.id} (${amount}) وفقاً لطلبك. إذا احتجت أي مساعدة تواصل معنا في أي وقت.`;
       }
     }
     switch (order.status) {
@@ -249,21 +250,39 @@ export function OrderDetailsScreen({
   };
 
   const handleCopyFullOrderInfo = async () => {
-    const lines = [
-      `Order: ${order.id} (${order.status})`,
-      `Customer: ${order.customerName}`,
-      `Phone: ${order.customerPhone}`,
-      `City: ${order.city}`,
-      `Address: ${order.shippingAddress}`,
-      `Items:`,
-      ...order.items.map(
-        (i) =>
-          `- ${i.quantity}x ${i.title}${i.variant ? ` [${i.variant}]` : ''} (${formatEGP(
-            i.unitPrice * i.quantity
-          )})`
-      ),
-      `Total: ${formatEGP(order.total)} (${order.paymentMethod} · ${order.paymentStatus})`,
-    ];
+    const lines = isRTL
+      ? [
+          `الطلب: ${order.id} (${statusLabel(order.status)})`,
+          `العميل: ${order.customerName}`,
+          `الموبايل: ${order.customerPhone}`,
+          `المدينة: ${order.city}`,
+          `العنوان: ${order.shippingAddress}`,
+          `المنتجات:`,
+          ...order.items.map(
+            (i) =>
+              `- ${i.quantity}× ${i.title}${i.variant ? ` [${i.variant}]` : ''} (${formatEGP(
+                i.unitPrice * i.quantity,
+                lang
+              )})`
+          ),
+          `الإجمالي: ${formatEGP(order.total, lang)} (${order.paymentMethod} · ${order.paymentStatus})`,
+        ]
+      : [
+          `Order: ${order.id} (${order.status})`,
+          `Customer: ${order.customerName}`,
+          `Phone: ${order.customerPhone}`,
+          `City: ${order.city}`,
+          `Address: ${order.shippingAddress}`,
+          `Items:`,
+          ...order.items.map(
+            (i) =>
+              `- ${i.quantity}x ${i.title}${i.variant ? ` [${i.variant}]` : ''} (${formatEGP(
+                i.unitPrice * i.quantity,
+                lang
+              )})`
+          ),
+          `Total: ${formatEGP(order.total, lang)} (${order.paymentMethod} · ${order.paymentStatus})`,
+        ];
     try {
       await navigator.clipboard.writeText(lines.join('\n'));
       setCopiedInfo(true);
@@ -287,29 +306,35 @@ export function OrderDetailsScreen({
           <button
             type="button"
             onClick={onBackToOrders}
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-500 hover:text-[#1D63ED] transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-[#1D63ED] transition-colors cursor-pointer"
           >
-            <ArrowLeft className="w-4 h-4" />
-            <span>Back to Orders</span>
+            {isRTL ? <ArrowRight className="w-4 h-4" /> : <ArrowLeft className="w-4 h-4" />}
+            <span>{isRTL ? 'العودة إلى الطلبات' : 'Back to Orders'}</span>
           </button>
 
           <div className="flex flex-wrap items-center gap-3">
-            <h1 className="font-display text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight font-mono">
-              Order {order.id}
+            <h1 className="font-display text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
+              {isRTL ? 'طلب' : 'Order'}{' '}
+              <BidiText className="font-mono">{order.id}</BidiText>
             </h1>
             <OrderStatusBadge
               key={pulseKey}
               status={order.status}
               pulse={pulseKey > 0}
             />
-            {isDelayedOrder && (
-              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-700 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-lg">
-                <AlertCircle className="w-3.5 h-3.5" />
-                <span>Needs follow-up</span>
+            {order.platform && (
+              <span className="inline-flex items-center px-2.5 py-1 rounded-lg bg-slate-100 border border-[#E2E8F0] text-xs font-medium text-slate-700">
+                {order.platform}
               </span>
             )}
-            <span className="text-xs text-slate-400 font-medium">
-              Placed on {order.date}
+            {isDelayedOrder && (
+              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-800 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-lg">
+                <AlertCircle className="w-3.5 h-3.5" />
+                <span>{isRTL ? 'يحتاج متابعة' : 'Needs follow-up'}</span>
+              </span>
+            )}
+            <span className="text-xs text-slate-600 font-medium">
+              {isRTL ? `تاريخ الإنشاء: ${order.date}` : `Placed on ${order.date}`}
             </span>
           </div>
         </div>
@@ -323,8 +348,8 @@ export function OrderDetailsScreen({
             onClick={handlePrintInvoice}
             className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-white border border-[#E2E8F0] hover:bg-slate-50 text-slate-700 text-sm font-medium transition-colors cursor-pointer whitespace-nowrap"
           >
-            <Printer className="w-4 h-4 text-slate-500" />
-            <span>Print</span>
+            <Printer className="w-4 h-4 text-slate-600" />
+            <span>{isRTL ? 'طباعة' : 'Print'}</span>
           </motion.button>
 
           {!isTerminal ? (
@@ -336,8 +361,8 @@ export function OrderDetailsScreen({
                 onClick={() => onEditOrder(order)}
                 className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-white border border-[#E2E8F0] hover:bg-slate-50 text-slate-700 text-sm font-medium transition-colors cursor-pointer whitespace-nowrap"
               >
-                <Pencil className="w-4 h-4 text-slate-500" />
-                <span>Edit</span>
+                <Pencil className="w-4 h-4 text-slate-600" />
+                <span>{isRTL ? 'تعديل' : 'Edit'}</span>
               </motion.button>
 
               <motion.button
@@ -345,28 +370,28 @@ export function OrderDetailsScreen({
                 whileHover={{ scale: 1.02 }}
                 whileTap={{ scale: 0.97 }}
                 onClick={() => onRequestCancelOrder(order)}
-                className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-white border border-rose-200 hover:bg-rose-50 text-rose-600 text-sm font-medium transition-colors cursor-pointer whitespace-nowrap"
+                className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-white border border-rose-200 hover:bg-rose-50 text-rose-700 text-sm font-medium transition-colors cursor-pointer whitespace-nowrap"
               >
                 <Ban className="w-4 h-4" />
-                <span>Cancel Order</span>
+                <span>{isRTL ? 'إلغاء الطلب' : 'Cancel Order'}</span>
               </motion.button>
 
               <div className="flex items-center gap-2 bg-white border border-[#E2E8F0] rounded-xl px-3 py-1.5">
                 <label
                   htmlFor="order-status-select"
-                  className="text-xs font-medium text-slate-500 whitespace-nowrap"
+                  className="text-xs font-medium text-slate-600 whitespace-nowrap"
                 >
-                  Status:
+                  {isRTL ? 'الحالة:' : 'Status:'}
                 </label>
                 <select
                   id="order-status-select"
                   value={order.status}
                   onChange={(e) => handleStatusChange(e.target.value as OrderStatus)}
-                  className="text-sm font-semibold text-slate-900 bg-transparent focus:outline-none cursor-pointer pr-1"
+                  className="text-sm font-semibold text-slate-900 bg-transparent focus:outline-none cursor-pointer pe-1"
                 >
                   {NON_CANCELLED_STATUSES.map((statusOption) => (
                     <option key={statusOption} value={statusOption}>
-                      {statusOption}
+                      {statusLabel(statusOption)}
                     </option>
                   ))}
                 </select>
@@ -381,15 +406,23 @@ export function OrderDetailsScreen({
                   onClick={() => handleStatusChange(nextStepStatus)}
                   className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#1D63ED] hover:bg-[#1552CC] text-white text-sm font-semibold shadow-sm shadow-[#1D63ED]/25 transition-colors cursor-pointer whitespace-nowrap"
                 >
-                  <span>Mark as {nextStepStatus}</span>
-                  <ArrowRight className="w-4 h-4" />
+                  <span>
+                    {isRTL
+                      ? `تحديث إلى ${statusLabel(nextStepStatus)}`
+                      : `Mark as ${nextStepStatus}`}
+                  </span>
+                  {isRTL ? <ArrowLeft className="w-4 h-4" /> : <ArrowRight className="w-4 h-4" />}
                 </motion.button>
               )}
             </>
           ) : (
-            <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-100 border border-slate-200 text-xs font-medium text-slate-600">
-              <Lock className="w-3.5 h-3.5 text-slate-400" />
-              <span>Finalized ({order.status})</span>
+            <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-100 border border-slate-200 text-xs font-medium text-slate-700">
+              <Lock className="w-3.5 h-3.5 text-slate-500" />
+              <span>
+                {isRTL
+                  ? `منتهي (${statusLabel(order.status)})`
+                  : `Finalized (${order.status})`}
+              </span>
             </div>
           )}
         </div>
@@ -407,15 +440,23 @@ export function OrderDetailsScreen({
               transition={{ duration: 0.25, ease: FAST_EASE }}
               className="flex items-start gap-3.5 rounded-xl bg-rose-50/70 border border-rose-200/80 p-4"
             >
-              <div className="w-10 h-10 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+              <div className="w-10 h-10 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center shrink-0">
                 <XCircle className="w-5 h-5" />
               </div>
               <div>
                 <h2 className="font-display text-sm font-bold text-rose-900">
-                  Order Cancelled — Audit Locked
+                  {isRTL ? 'تم إلغاء الطلب — سجل مقفل' : 'Order Cancelled — Audit Locked'}
                 </h2>
-                <p className="text-xs text-rose-700 mt-0.5 leading-relaxed">
-                  Fulfillment for {order.id} has been halted and locked for audit integrity. Payment status is marked as {order.paymentStatus}.
+                <p className="text-xs text-rose-800 mt-0.5 leading-relaxed">
+                  {isRTL ? (
+                    <>
+                      تم إيقاف تنفيذ الطلب <BidiText className="font-mono">{order.id}</BidiText> وقفله للمراجعة.
+                    </>
+                  ) : (
+                    <>
+                      Fulfillment for <BidiText className="font-mono">{order.id}</BidiText> has been halted and locked for audit integrity. Payment status is marked as {order.paymentStatus}.
+                    </>
+                  )}
                 </p>
               </div>
             </motion.div>
@@ -430,17 +471,23 @@ export function OrderDetailsScreen({
               <div className="flex items-center justify-between mb-5">
                 <div>
                   <h2 className="font-display text-sm font-semibold text-slate-900">
-                    Fulfillment Progress
+                    {isRTL ? 'مراحل تنفيذ الطلب' : 'Fulfillment Progress'}
                   </h2>
-                  <p className="text-xs text-slate-500 mt-0.5">
+                  <p className="text-xs text-slate-600 mt-0.5">
                     {isDelivered
-                      ? 'Order completed and signed by customer.'
-                      : 'Click any stage below or use the status dropdown to update live progress'}
+                      ? isRTL
+                        ? 'تم توصيل الطلب واستلامه من العميل.'
+                        : 'Order completed and signed by customer.'
+                      : isRTL
+                        ? 'اضغط على أي مرحلة أو استخدم قائمة الحالة للتحديث الفوري'
+                        : 'Click any stage below or use the status dropdown to update live progress'}
                   </p>
                 </div>
-                <span className="font-mono text-xs font-semibold text-[#1D63ED] tabular-nums">
-                  Step {currentStepIndex + 1} of {PROGRESS_STEPS.length}
-                </span>
+                <BidiText className="font-mono text-xs font-semibold text-[#1D63ED] tabular-nums">
+                  {isRTL
+                    ? `${currentStepIndex + 1} / ${PROGRESS_STEPS.length}`
+                    : `Step ${currentStepIndex + 1} of ${PROGRESS_STEPS.length}`}
+                </BidiText>
               </div>
 
               <div className="relative pt-2 pb-1">
@@ -449,7 +496,7 @@ export function OrderDetailsScreen({
                     initial={{ scaleX: 0 }}
                     animate={{ scaleX: progressFraction }}
                     transition={{ duration: 0.5, ease: FAST_EASE }}
-                    style={{ transformOrigin: 'left' }}
+                    style={{ transformOrigin: isRTL ? 'right' : 'left' }}
                     className="h-full w-full bg-[#1D63ED] rounded-full"
                   />
                 </div>
@@ -477,7 +524,7 @@ export function OrderDetailsScreen({
                           className={`w-10 h-10 rounded-xl flex items-center justify-center border transition-colors ${
                             isReached
                               ? 'bg-[#1D63ED] text-white border-[#1D63ED] shadow-sm shadow-[#1D63ED]/25'
-                              : 'bg-white text-slate-400 border-[#E2E8F0] group-hover:border-slate-300 group-hover:text-slate-600'
+                              : 'bg-white text-slate-500 border-[#E2E8F0] group-hover:border-slate-300 group-hover:text-slate-700'
                           }`}
                         >
                           <Icon className="w-5 h-5" />
@@ -490,13 +537,13 @@ export function OrderDetailsScreen({
                                 ? 'text-[#1D63ED]'
                                 : isCompleted
                                 ? 'text-slate-900'
-                                : 'text-slate-400 group-hover:text-slate-600'
+                                : 'text-slate-600 group-hover:text-slate-800'
                             }`}
                           >
                             {statusLabel(step.status)}
                           </p>
-                          <p className="text-[11px] text-slate-400 mt-0.5">
-                            {step.caption}
+                          <p className="text-[11px] text-slate-600 mt-0.5">
+                            {isRTL ? step.captionAr : step.captionEn}
                           </p>
                         </div>
                       </button>
@@ -516,10 +563,11 @@ export function OrderDetailsScreen({
           <div className="bg-white border border-[#E2E8F0] rounded-2xl overflow-hidden">
             <div className="px-5 sm:px-6 py-4 border-b border-[#E2E8F0] flex items-center justify-between">
               <h2 className="font-display text-base font-semibold text-slate-900">
-                Ordered Items
+                {isRTL ? 'المنتجات المطلوبة' : 'Ordered Items'}
               </h2>
-              <span className="text-xs font-medium text-slate-500 tabular-nums">
-                {order.items.reduce((s, i) => s + i.quantity, 0)} total units
+              <span className="text-xs font-medium text-slate-600 tabular-nums">
+                {order.items.reduce((s, i) => s + i.quantity, 0)}{' '}
+                {isRTL ? 'إجمالي القطع' : 'total units'}
               </span>
             </div>
 
@@ -537,8 +585,8 @@ export function OrderDetailsScreen({
                         <p className="text-sm font-semibold text-slate-900 truncate">
                           {item.title}
                         </p>
-                        <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 mt-1">
-                          <span className="font-mono text-slate-400">{item.sku}</span>
+                        <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600 mt-1">
+                          <BidiText className="font-mono text-slate-600">{item.sku}</BidiText>
                           {item.variant && (
                             <>
                               <span aria-hidden="true">·</span>
@@ -548,19 +596,19 @@ export function OrderDetailsScreen({
                             </>
                           )}
                           <span aria-hidden="true">·</span>
-                          <span className="tabular-nums">
-                            {formatEGP(item.unitPrice)} × {item.quantity}
-                          </span>
+                          <BidiText className="tabular-nums">
+                            {formatEGP(item.unitPrice, lang)} × {item.quantity}
+                          </BidiText>
                         </div>
                       </div>
                     </div>
 
-                    <div className="text-right shrink-0">
+                    <div className="text-end shrink-0">
                       <p className="font-mono text-sm font-semibold text-slate-900 tabular-nums">
-                        {formatEGP(lineTotal)}
+                        <BidiText>{formatEGP(lineTotal, lang)}</BidiText>
                       </p>
-                      <p className="text-[11px] text-slate-400 mt-0.5 tabular-nums">
-                        Qty {item.quantity}
+                      <p className="text-[11px] text-slate-600 mt-0.5 tabular-nums">
+                        {isRTL ? `الكمية: ${item.quantity}` : `Qty ${item.quantity}`}
                       </p>
                     </div>
                   </div>
@@ -574,14 +622,16 @@ export function OrderDetailsScreen({
             <div className="flex items-center justify-between mb-5">
               <div>
                 <h2 className="font-display text-base font-semibold text-slate-900">
-                  Order Timeline
+                  {isRTL ? 'السجل الزمني للطلب' : 'Order Timeline'}
                 </h2>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  Chronological audit trail of status transitions and order events
+                <p className="text-xs text-slate-600 mt-0.5">
+                  {isRTL
+                    ? 'سجل زمني موثق لتغييرات الحالة وتحديثات الطلب'
+                    : 'Chronological audit trail of status transitions and order events'}
                 </p>
               </div>
-              <span className="text-xs font-mono text-slate-400 tabular-nums">
-                {timelineEntries.length} events
+              <span className="text-xs font-mono text-slate-600 tabular-nums">
+                {timelineEntries.length} {isRTL ? 'أحداث' : 'events'}
               </span>
             </div>
 
@@ -597,14 +647,14 @@ export function OrderDetailsScreen({
                       animate={{ opacity: 1, y: 0, scale: 1 }}
                       exit={{ opacity: 0, y: 8 }}
                       transition={{ duration: 0.28, ease: FAST_EASE }}
-                      className="relative pl-7"
+                      className="relative ps-7"
                     >
                       {idx !== timelineEntries.length - 1 && (
-                        <div className="absolute left-[9px] top-5 bottom-[-20px] w-px bg-slate-200" />
+                        <div className="absolute start-[9px] top-5 bottom-[-20px] w-px bg-slate-200" />
                       )}
 
                       <div
-                        className={`absolute left-0 top-1 w-[19px] h-[19px] rounded-full border-2 flex items-center justify-center ${
+                        className={`absolute start-0 top-1 w-[19px] h-[19px] rounded-full border-2 flex items-center justify-center ${
                           isLatest
                             ? 'border-[#1D63ED] bg-blue-50'
                             : 'border-slate-300 bg-white'
@@ -612,7 +662,7 @@ export function OrderDetailsScreen({
                       >
                         <div
                           className={`w-2 h-2 rounded-full ${
-                            isLatest ? 'bg-[#1D63ED]' : 'bg-slate-300'
+                            isLatest ? 'bg-[#1D63ED]' : 'bg-slate-400'
                           }`}
                         />
                       </div>
@@ -621,15 +671,16 @@ export function OrderDetailsScreen({
                         <p className="text-sm font-semibold text-slate-900">
                           {entry.title}
                         </p>
-                        <span className="font-mono text-[11px] text-slate-400 tabular-nums">
+                        <BidiText className="font-mono text-[11px] text-slate-600 tabular-nums">
                           {entry.timestamp}
-                        </span>
+                        </BidiText>
                       </div>
-                      <p className="text-xs text-slate-500 mt-1 leading-relaxed">
+                      <p className="text-xs text-slate-600 mt-1 leading-relaxed">
                         {entry.description}
                       </p>
-                      <p className="text-[11px] text-slate-400 mt-1">
-                        Updated by <span className="font-medium text-slate-600">{entry.actor}</span>
+                      <p className="text-[11px] text-slate-600 mt-1">
+                        {isRTL ? 'بواسطة' : 'Updated by'}{' '}
+                        <span className="font-medium text-slate-800">{entry.actor}</span>
                       </p>
                     </motion.div>
                   );
@@ -644,7 +695,7 @@ export function OrderDetailsScreen({
           <div className="bg-white border border-[#E2E8F0] rounded-2xl p-5 sm:p-6">
             <div className="flex items-center justify-between mb-4">
               <h2 className="font-display text-base font-semibold text-slate-900">
-                Payment Summary
+                {isRTL ? 'ملخص الدفع' : 'Payment Summary'}
               </h2>
               <PaymentStatusText status={order.paymentStatus} />
             </div>
@@ -657,30 +708,36 @@ export function OrderDetailsScreen({
                 <p className="text-xs font-semibold text-slate-800 truncate">
                   {order.paymentMethod}
                 </p>
-                <p className="text-[11px] text-slate-400">
-                  14% VAT included in line items
+                <p className="text-[11px] text-slate-600">
+                  {isRTL ? 'الأسعار شاملة الضريبة' : '14% VAT included in line items'}
                 </p>
               </div>
             </div>
 
             <div className="space-y-2.5 text-sm">
               <div className="flex items-center justify-between text-slate-600">
-                <span>Subtotal</span>
-                <span className="font-mono text-slate-900 tabular-nums">
-                  {formatEGP(order.subtotal)}
-                </span>
+                <span>{isRTL ? 'المجموع الفرعي' : 'Subtotal'}</span>
+                <BidiText className="font-mono text-slate-900 tabular-nums">
+                  {formatEGP(order.subtotal, lang)}
+                </BidiText>
               </div>
               <div className="flex items-center justify-between text-slate-600">
-                <span>Shipping</span>
+                <span>{isRTL ? 'الشحن' : 'Shipping'}</span>
                 <span className="font-mono text-slate-900 tabular-nums">
-                  {order.shipping === 0 ? 'Free' : formatEGP(order.shipping)}
+                  {order.shipping === 0 ? (
+                    isRTL ? 'مجاني' : 'Free'
+                  ) : (
+                    <BidiText>{formatEGP(order.shipping, lang)}</BidiText>
+                  )}
                 </span>
               </div>
               <div className="pt-3 mt-3 border-t border-[#E2E8F0] flex items-center justify-between">
-                <span className="font-display font-bold text-slate-900">Total</span>
-                <span className="font-mono text-lg font-bold text-slate-900 tabular-nums">
-                  {formatEGP(order.total)}
+                <span className="font-display font-bold text-slate-900">
+                  {isRTL ? 'الإجمالي' : 'Total'}
                 </span>
+                <BidiText className="font-mono text-lg font-bold text-slate-900 tabular-nums">
+                  {formatEGP(order.total, lang)}
+                </BidiText>
               </div>
             </div>
           </div>
@@ -688,10 +745,10 @@ export function OrderDetailsScreen({
           <div className="bg-white border border-[#E2E8F0] rounded-2xl p-5 sm:p-6 space-y-5">
             <div>
               <h2 className="font-display text-base font-semibold text-slate-900">
-                Customer & Shipping
+                {isRTL ? 'بيانات العميل والشحن' : 'Customer & Shipping'}
               </h2>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Verified recipient & courier destination
+              <p className="text-xs text-slate-600 mt-0.5">
+                {isRTL ? 'المستلم وعنوان التوصيل المعتمد' : 'Verified recipient & courier destination'}
               </p>
             </div>
 
@@ -708,23 +765,25 @@ export function OrderDetailsScreen({
                   <p className="font-semibold text-slate-900 truncate">
                     {order.customerName}
                   </p>
-                  <p className="text-xs text-slate-400">{order.city}, Egypt</p>
+                  <p className="text-xs text-slate-600">
+                    {order.city}, {isRTL ? 'مصر' : 'Egypt'}
+                  </p>
                 </div>
               </div>
 
               <div className="pt-3 border-t border-slate-100 space-y-2.5 text-xs">
                 {order.customerEmail && (
-                  <div className="flex items-center gap-2.5 text-slate-600">
-                    <Mail className="w-4 h-4 text-slate-400 shrink-0" />
-                    <span className="truncate">{order.customerEmail}</span>
+                  <div className="flex items-center gap-2.5 text-slate-700">
+                    <Mail className="w-4 h-4 text-slate-500 shrink-0" />
+                    <BidiText className="truncate">{order.customerEmail}</BidiText>
                   </div>
                 )}
-                <div className="flex items-center gap-2.5 text-slate-600">
-                  <Phone className="w-4 h-4 text-slate-400 shrink-0" />
-                  <span className="font-mono tabular-nums">{order.customerPhone}</span>
+                <div className="flex items-center gap-2.5 text-slate-700">
+                  <Phone className="w-4 h-4 text-slate-500 shrink-0" />
+                  <BidiText className="font-mono tabular-nums">{order.customerPhone}</BidiText>
                 </div>
-                <div className="flex items-start gap-2.5 text-slate-600 pt-1">
-                  <MapPin className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
+                <div className="flex items-start gap-2.5 text-slate-700 pt-1">
+                  <MapPin className="w-4 h-4 text-slate-500 shrink-0 mt-0.5" />
                   <span className="leading-relaxed">{order.shippingAddress}</span>
                 </div>
               </div>

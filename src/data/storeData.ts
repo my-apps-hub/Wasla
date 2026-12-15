@@ -1,18 +1,11 @@
 import { CustomerRecord, Order, StoreSettings } from '../types';
+import { DEMO_STORE_SETTINGS } from './demoData';
 import { INITIAL_ORDERS } from './orders';
 
-const CUSTOMERS_STORAGE_KEY = 'wasla_customers_v1';
-const SETTINGS_STORAGE_KEY = 'wasla_settings_v1';
+const CUSTOMERS_STORAGE_KEY = 'wasla_customers_v2';
+const SETTINGS_STORAGE_KEY = 'wasla_settings_v2';
 
-export const DEFAULT_STORE_SETTINGS: StoreSettings = {
-  storeName: 'Wasla Flagship',
-  ownerName: 'George',
-  phone: '+20 10 0000 4082',
-  defaultCity: 'Cairo',
-  defaultShipping: 50,
-  lowStockThreshold: 6,
-  currency: 'EGP',
-};
+export const DEFAULT_STORE_SETTINGS: StoreSettings = DEMO_STORE_SETTINGS;
 
 function buildInitialCustomersFromOrders(orders: Order[]): CustomerRecord[] {
   const seen = new Map<string, CustomerRecord>();

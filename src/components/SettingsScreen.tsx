@@ -392,7 +392,7 @@ export function SettingsScreen({
         <h1 className="font-display text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
           {t('settings.title')}
         </h1>
-        <p className="text-sm text-slate-500 mt-1">{t('settings.subtitle')}</p>
+        <p className="text-sm text-slate-600 mt-1">{t('settings.subtitle')}</p>
       </div>
 
       {/* Language & Direction Switcher Card */}
@@ -405,7 +405,7 @@ export function SettingsScreen({
             <h2 className="font-display text-base font-semibold text-slate-900">
               {isRTL ? 'لغة الواجهة واتجاه العرض' : 'Workspace Language & Layout Direction'}
             </h2>
-            <p className="text-xs text-slate-500 mt-0.5">
+            <p className="text-xs text-slate-600 mt-0.5">
               {isRTL
                 ? 'التبديل الفوري بين العربية (RTL) والإنجليزية (LTR).'
                 : 'Switch instantly between English (LTR) and Arabic (RTL).'}
@@ -552,20 +552,22 @@ export function SettingsScreen({
             <input
               type="text"
               readOnly
-              value="EGP (Egyptian Pound)"
-              className="w-full px-3.5 py-2.5 text-sm font-mono bg-slate-100 border border-[#E2E8F0] rounded-xl text-slate-500"
+              value={isRTL ? 'ج.م (الجنيه المصري — EGP)' : 'EGP (Egyptian Pound)'}
+              className="w-full px-3.5 py-2.5 text-sm font-mono bg-slate-100 border border-[#E2E8F0] rounded-xl text-slate-600"
             />
           </div>
         </div>
 
         <div className="pt-4 border-t border-slate-100 flex items-center justify-between gap-3">
           {savedFlag ? (
-            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700">
+            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-800">
               <CheckCircle2 className="w-4 h-4" />
               <span>{isRTL ? 'تم حفظ الإعدادات بنجاح' : 'Settings saved'}</span>
             </span>
           ) : (
-            <span className="text-xs text-slate-400">Wasla — Your Business, All Connected</span>
+            <span className="text-xs text-slate-600">
+              {isRTL ? 'وصلة — تجارتك في مكان واحد' : 'Wasla — Your Business, All Connected'}
+            </span>
           )}
 
           <button
@@ -586,7 +588,7 @@ export function SettingsScreen({
               <h2 className="font-display text-base font-semibold text-slate-900">
                 {isRTL ? 'أمان الحساب والمصادقة الثنائية (2FA)' : 'Account Security & Two-Factor Authentication'}
               </h2>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <p className="text-xs text-slate-600 mt-0.5">
                 {isRTL
                   ? 'إدارة كلمة المرور، تطبيق المصادقة 2FA، ورموز التحقق عبر البريد الإلكتروني.'
                   : 'Manage your password, Authenticator App 2FA, and 6-digit email verification codes.'}
@@ -599,8 +601,8 @@ export function SettingsScreen({
               <span
                 className={`px-2.5 py-1 rounded-lg font-medium border ${
                   hasPassword
-                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                    : 'bg-amber-50 text-amber-700 border-amber-200'
+                    ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                    : 'bg-amber-50 text-amber-800 border-amber-200'
                 }`}
               >
                 {hasPassword
@@ -621,10 +623,10 @@ export function SettingsScreen({
         </div>
 
         {isDemo ? (
-          <div className="p-4 rounded-xl bg-slate-50 border border-[#E2E8F0] text-xs text-slate-600">
+          <div className="p-4 rounded-xl bg-slate-50 border border-[#E2E8F0] text-xs text-slate-700">
             {isRTL
-              ? 'إعدادات كلمة المرور والمصادقة الثنائية (2FA) متاحة لحسابات التجار المسجلين فقط وليست نشطة على حساب العرض التجريبي (George).'
-              : 'Password management and 2FA protection apply to registered merchant accounts and are disabled in the public George Demo preview.'}
+              ? 'إعدادات كلمة المرور والمصادقة الثنائية (2FA) متاحة لحسابات التجار المسجلين فقط وليست نشطة على حساب المتجر التجريبي.'
+              : 'Password management and 2FA protection apply to registered merchant accounts and are disabled in the Demo Store preview.'}
           </div>
         ) : (
           <div className="space-y-6">
@@ -651,7 +653,7 @@ export function SettingsScreen({
                   <p className="font-semibold">
                     {isRTL ? 'البريد الإلكتروني غير مؤكد بعد' : 'Email address not verified yet'}
                   </p>
-                  <p className="text-amber-700 mt-0.5">
+                  <p className="text-amber-800 mt-0.5">
                     {isRTL
                       ? 'أكد بريدك الإلكتروني لتتمكن من تفعيل تطبيق المصادقة 2FA وحماية متجرك بالكامل.'
                       : 'Verify your email inbox to unlock Authenticator App 2FA enrollment.'}
@@ -660,7 +662,7 @@ export function SettingsScreen({
                 <button
                   type="button"
                   onClick={handleResendFirebaseEmailVerify}
-                  className="px-3.5 py-2 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold shrink-0 cursor-pointer"
+                  className="px-3.5 py-2 rounded-lg bg-amber-700 hover:bg-amber-800 text-white text-xs font-semibold shrink-0 cursor-pointer"
                 >
                   {isRTL ? 'إعادة إرسال رابط التأكيد' : 'Resend Verification Link'}
                 </button>
@@ -687,7 +689,7 @@ export function SettingsScreen({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-slate-600 mb-1">
+                  <label className="block text-xs font-medium text-slate-700 mb-1">
                     {isRTL ? 'كلمة المرور الجديدة (8 أحرف+)' : 'New Password (min 8 chars)'}
                   </label>
                   <div className="relative">
@@ -698,12 +700,12 @@ export function SettingsScreen({
                       value={newPassword}
                       onChange={(e) => setNewPassword(e.target.value)}
                       placeholder="••••••••"
-                      className="w-full pl-3.5 pr-10 py-2 text-sm bg-white border border-[#E2E8F0] rounded-xl focus:outline-none focus:border-[#1D63ED]"
+                      className="w-full ps-3.5 pe-10 py-2 text-sm bg-white border border-[#E2E8F0] rounded-xl focus:outline-none focus:border-[#1D63ED]"
                     />
                     <button
                       type="button"
                       onClick={() => setShowPass((prev) => !prev)}
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                      className="absolute end-2.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-700 cursor-pointer"
                     >
                       {showPass ? (
                         <EyeOff className="w-4 h-4" />

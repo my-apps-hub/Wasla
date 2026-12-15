@@ -8,6 +8,7 @@ import {
   AlertCircle,
   CheckCircle2,
   ClipboardPaste,
+  ArrowLeft,
   ArrowRight,
 } from 'lucide-react';
 import { LiveProduct, OrderPrefillDraft } from '../types';
@@ -37,11 +38,11 @@ interface ExtractedOrderFields {
 const SAMPLE_MESSAGES = [
   {
     label: 'WhatsApp (AR)',
-    text: 'السلام عليكم، عايز أطلب 2 قطعة Matte Ceramic Pour-Over Set لون أسود مطفي. الاسم: سارة محمود، موبايل 01094821130، التوصيل القاهرة - مدينة نصر شارع عباس العقاد عمارة 22.',
+    text: 'السلام عليكم، عايز أطلب 2 قطعة Matte Ceramic Pour-Over Set لون أسود مطفي. الاسم: سارة محمود، موبايل 010 0000 0099، التوصيل القاهرة - مدينة نصر شارع عباس العقاد عمارة 22.',
   },
   {
     label: 'Instagram DM (EN)',
-    text: 'Hi! Can I order 1 Studio Wireless ANC Earbuds (Midnight Black)? Name: Karim El-Masry, phone +20 10 9341 1208, Alexandria - Smouha, Victor Emmanuel St.',
+    text: 'Hi! Can I order 1 Studio Wireless ANC Earbuds (Midnight Black)? Name: Karim El-Masry, phone +20 10 0000 0088, Alexandria - Smouha, Victor Emmanuel St.',
   },
 ];
 
@@ -63,7 +64,7 @@ export function AIOrderExtractorModal({
   onClose,
   onConfirmDraft,
 }: AIOrderExtractorModalProps) {
-  const { isRTL } = useLanguage();
+  const { lang, isRTL } = useLanguage();
 
   const [rawMessage, setRawMessage] = useState('');
   const [isAnalyzing, setIsAnalyzing] = useState(false);
@@ -316,7 +317,7 @@ export function AIOrderExtractorModal({
                       ? 'استخراج تفاصيل الطلب بالذكاء الاصطناعي'
                       : 'AI Smart Order Extraction'}
                   </h2>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-slate-600">
                     {isRTL
                       ? 'الصق رسالة العميل من واتساب أو إنستغرام لمراجعة البيانات قبل إنشاء الطلب.'
                       : 'Paste a WhatsApp, Instagram, or Facebook customer message and verify before creating.'}
@@ -328,8 +329,8 @@ export function AIOrderExtractorModal({
                 type="button"
                 disabled={isAnalyzing}
                 onClick={onClose}
-                aria-label="Close modal"
-                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer"
+                aria-label={isRTL ? 'إغلاق النافذة' : 'Close modal'}
+                className="p-1.5 rounded-lg text-slate-500 hover:text-slate-700 hover:bg-slate-100 cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -352,7 +353,7 @@ export function AIOrderExtractorModal({
                           setRawMessage(sample.text);
                           setApiError('');
                         }}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#F8FAFC] hover:bg-blue-50/70 border border-[#E2E8F0] text-[11px] font-medium text-slate-600 hover:text-[#1D63ED] cursor-pointer"
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#F8FAFC] hover:bg-blue-50/70 border border-[#E2E8F0] text-[11px] font-medium text-slate-700 hover:text-[#1552CC] cursor-pointer"
                       >
                         <ClipboardPaste className="w-3 h-3" />
                         <span>{sample.label}</span>
@@ -370,14 +371,14 @@ export function AIOrderExtractorModal({
                       ? 'الصق رسالة العميل هنا (الاسم، رقم الموبايل، المنتج، الكمية، العنوان)...'
                       : 'Paste customer message here (e.g. name, phone, product, quantity, address)...'
                   }
-                  className="w-full p-3.5 text-sm bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1D63ED]/20 focus:border-[#1D63ED]"
+                  className="w-full p-3.5 text-sm bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl text-slate-900 placeholder:text-slate-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1D63ED]/20 focus:border-[#1D63ED]"
                 />
 
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <button
                     type="button"
                     onClick={() => setHasExtracted(true)}
-                    className="text-xs font-medium text-slate-500 hover:text-[#1D63ED] cursor-pointer"
+                    className="text-xs font-medium text-slate-600 hover:text-[#1552CC] cursor-pointer"
                   >
                     {isRTL ? 'أو تعبئة الحقول يدوياً' : 'Or fill review fields manually'}
                   </button>
@@ -428,21 +429,21 @@ export function AIOrderExtractorModal({
                           : 'Review & Confirm Extracted Fields'}
                       </h3>
                     </div>
-                    <span className="text-[11px] font-medium text-slate-400">
+                    <span className="text-[11px] font-medium text-slate-600">
                       {isRTL ? 'لن يتم إنشاء الطلب إلا بعد تأكيدك' : 'Requires explicit confirmation'}
                     </span>
                   </div>
 
                   {missingFields.length > 0 && (
                     <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 flex items-start gap-2.5">
-                      <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                      <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
                       <div>
                         <p className="font-semibold">
                           {isRTL
                             ? 'حقول غير مكتملة — يرجى المراجعة قبل التأكيد:'
                             : 'Missing or unverified fields detected — please verify:'}
                         </p>
-                        <p className="text-amber-700 mt-0.5">
+                        <p className="text-amber-800 mt-0.5">
                           {missingFields.join(' · ')}
                         </p>
                       </div>
@@ -476,7 +477,7 @@ export function AIOrderExtractorModal({
                         dir="ltr"
                         value={phoneNumber}
                         onChange={(e) => setPhoneNumber(e.target.value)}
-                        placeholder="+20 1X XXXX XXXX"
+                        placeholder="+20 10 0000 0000"
                         className={`w-full px-3 py-2 text-sm font-mono rounded-xl border focus:outline-none focus:border-[#1D63ED] ${
                           !phoneNumber.trim()
                             ? 'bg-amber-50/50 border-amber-300'
@@ -499,7 +500,15 @@ export function AIOrderExtractorModal({
                         </option>
                         {catalogProducts.map((p) => (
                           <option key={p.id} value={p.sku} disabled={p.stock <= 0}>
-                            {p.title} · {formatEGP(p.unitPrice)} ({p.stock <= 0 ? 'Out of stock' : `${p.stock} left`})
+                            {p.title} · {formatEGP(p.unitPrice, lang)} (
+                            {p.stock <= 0
+                              ? isRTL
+                                ? 'غير متوفر'
+                                : 'Out of stock'
+                              : isRTL
+                              ? `متاح ${p.stock}`
+                              : `${p.stock} left`}
+                            )
                           </option>
                         ))}
                       </select>
@@ -623,7 +632,11 @@ export function AIOrderExtractorModal({
                   <span>
                     {isRTL ? 'تأكيد والمتابعة لإنشاء الطلب' : 'Confirm & Proceed to Order'}
                   </span>
-                  <ArrowRight className="w-3.5 h-3.5" />
+                  {isRTL ? (
+                    <ArrowLeft className="w-3.5 h-3.5" />
+                  ) : (
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  )}
                 </motion.button>
               )}
             </div>

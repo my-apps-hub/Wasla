@@ -16,13 +16,13 @@ import {
   MailCheck,
 } from 'lucide-react';
 import { AuthUser } from '../types';
-import { useLanguage } from '../i18n/LanguageContext';
+import { currencyUnit, useLanguage } from '../i18n/LanguageContext';
 import {
   getEmailOtpStatus,
   linkOrSetAccountPassword,
 } from '../lib/authSecurity';
 import { updateUserEmail2faSetting } from '../lib/orderService';
-import { WaslaLogo, FAST_EASE } from './ui/SharedUI';
+import { WaslaLogo, FAST_EASE, formatEGP, BidiText } from './ui/SharedUI';
 
 interface StoreOnboardingScreenProps {
   user: AuthUser;
@@ -373,7 +373,7 @@ export function StoreOnboardingScreen({
                 ) : (
                   <>
                     <span>{isRTL ? 'حفظ والبدء في إدارة المتجر' : 'Save & Launch Clean Workspace'}</span>
-                    <ArrowRight className="w-4 h-4" />
+                    <ArrowRight className={`w-4 h-4 ${isRTL ? 'rotate-180' : ''}`} />
                   </>
                 )}
               </motion.button>
@@ -381,10 +381,10 @@ export function StoreOnboardingScreen({
           </form>
         </div>
 
-        <div className="flex items-center justify-between text-xs text-slate-400">
-          <span>{user.email}</span>
+        <div className="flex items-center justify-between text-xs text-slate-600">
+          <span dir="ltr">{user.email}</span>
           <span className="inline-flex items-center gap-1.5">
-            <ShieldCheck className="w-3.5 h-3.5 text-slate-400" />
+            <ShieldCheck className="w-3.5 h-3.5 text-slate-500" />
             <span>Wasla Security Protected</span>
           </span>
         </div>
@@ -393,15 +393,15 @@ export function StoreOnboardingScreen({
       {/* Right Column: Royal Blue Preview Card */}
       <div className="lg:col-span-7 relative overflow-hidden bg-gradient-to-br from-[#1D63ED] via-[#1346B5] to-[#0F172A] p-8 sm:p-12 lg:p-16 flex flex-col justify-between min-h-[380px]">
         <div className="relative z-10 max-w-xl">
-          <p className="text-xs font-medium tracking-wide text-blue-100/90 mb-3">
-            {isRTL ? 'بداية نظيفة ١٠٠٪' : 'Fresh Store Start'}
+          <p className="text-xs font-medium tracking-wide text-blue-100/95 mb-3">
+            {isRTL ? 'بداية نظيفة 100%' : 'Fresh Store Start'}
           </p>
           <h2 className="font-display text-3xl sm:text-4xl font-bold text-white tracking-tight leading-[1.15] text-balance">
             {isRTL
               ? 'متجرك يبدأ من الصفر ببياناتك الحقيقية فقط.'
               : 'Your store starts at zero with only your real data.'}
           </h2>
-          <p className="mt-4 text-sm text-blue-100/80 leading-relaxed max-w-md">
+          <p className="mt-4 text-sm text-blue-100/85 leading-relaxed max-w-md">
             {isRTL
               ? 'لا توجد طلبات أو منتجات وهمية. أضف منتجاتك الأولى واستقبل طلباتك الفعلية بكل وضوح.'
               : 'No sample orders or fake numbers. Add your first products and record real customer orders from scratch.'}
@@ -412,40 +412,42 @@ export function StoreOnboardingScreen({
           <div className="bg-white/95 backdrop-blur-md rounded-2xl p-5 shadow-2xl border border-white/60 space-y-4">
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0">
-                <p className="text-xs font-medium text-slate-500">
+                <p className="text-xs font-medium text-slate-600">
                   {isRTL ? 'معاينة المتجر' : 'Store Preview'}
                 </p>
                 <p className="font-display text-lg font-bold text-slate-900 mt-0.5 truncate">
                   {storeName.trim() || (isRTL ? 'اسم متجرك' : 'Your Store Name')}
                 </p>
-                <p className="font-mono text-xs text-slate-500 mt-0.5" dir="ltr">
-                  {phone.trim() || '+20 1X XXXX XXXX'}
+                <p className="font-mono text-xs text-slate-600 mt-0.5">
+                  <BidiText>{phone.trim() || '+20 10 0000 0000'}</BidiText>
                 </p>
               </div>
-              <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+              <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0">
                 <CheckCircle2 className="w-5 h-5" />
               </div>
             </div>
             <div className="grid grid-cols-3 gap-2 pt-3 border-t border-slate-100 text-xs">
               <div>
-                <p className="text-slate-400">{isRTL ? 'الطلبات' : 'Orders'}</p>
+                <p className="text-slate-600">{isRTL ? 'الطلبات' : 'Orders'}</p>
                 <p className="font-mono font-semibold text-slate-900 mt-0.5">0</p>
               </div>
               <div>
-                <p className="text-slate-400">{isRTL ? 'المنتجات' : 'Products'}</p>
+                <p className="text-slate-600">{isRTL ? 'المنتجات' : 'Products'}</p>
                 <p className="font-mono font-semibold text-slate-900 mt-0.5">0</p>
               </div>
               <div>
-                <p className="text-slate-400">{isRTL ? 'المبيعات' : 'Sales'}</p>
-                <p className="font-mono font-semibold text-[#1D63ED] mt-0.5">EGP 0</p>
+                <p className="text-slate-600">{isRTL ? 'المبيعات' : 'Sales'}</p>
+                <p className="font-mono font-semibold text-[#1552CC] mt-0.5">
+                  <BidiText>{formatEGP(0, lang)}</BidiText>
+                </p>
               </div>
             </div>
           </div>
         </div>
 
-        <div className="relative z-10 flex flex-wrap items-center justify-between gap-4 text-xs text-blue-100/80 border-t border-white/15 pt-5">
+        <div className="relative z-10 flex flex-wrap items-center justify-between gap-4 text-xs text-blue-100/90 border-t border-white/15 pt-5">
           <span>Wasla — Your Business, All Connected</span>
-          <span className="font-mono">Currency: EGP</span>
+          <span className="font-mono">Currency: {currencyUnit(lang)}</span>
         </div>
       </div>
     </motion.div>

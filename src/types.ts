@@ -89,6 +89,7 @@ export interface OrderPrefillDraft {
   customerEmail?: string;
   city?: string;
   shippingAddress?: string;
+  platform?: SocialPlatform;
   item?: OrderItem;
   sourceCommentId?: string;
 }
@@ -124,6 +125,7 @@ export interface Order {
   customerPhone: string;
   shippingAddress: string;
   city: string;
+  platform?: SocialPlatform;
   date: string;
   isoDate: string;
   items: OrderItem[];
@@ -143,6 +145,7 @@ export interface OrderFormPayload {
   customerPhone: string;
   shippingAddress: string;
   city: string;
+  platform?: SocialPlatform;
   items: OrderItem[];
   subtotal: number;
   shipping: number;

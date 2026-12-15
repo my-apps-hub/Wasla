@@ -1,7 +1,7 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { AnimatePresence, MotionConfig } from 'motion/react';
 import { onAuthStateChanged, signOut } from 'firebase/auth';
-import { GEORGE_AVATAR } from './data/orders';
+import { DEMO_STORE_USER } from './data/demoData';
 import {
   EMPTY_LIVE_SHOP_STATE,
   loadLiveShopState,
@@ -60,7 +60,6 @@ import {
   updateOrderStatusInFirestore,
 } from './lib/orderService';
 import { LandingScreen } from './components/LandingScreen';
-import { DEMO_GEORGE } from './components/LoginScreen';
 import { AuthPortalScreen } from './components/AuthPortalScreen';
 import { StoreOnboardingScreen } from './components/StoreOnboardingScreen';
 import { AppShell } from './components/AppShell';
@@ -75,11 +74,12 @@ import { SettingsScreen } from './components/SettingsScreen';
 import { CreateEditOrderModal } from './components/CreateEditOrderModal';
 import { AIOrderExtractorModal } from './components/AIOrderExtractorModal';
 import { ConfirmCancelDialog } from './components/ConfirmCancelDialog';
-import { ToastContainer } from './components/ui/SharedUI';
+import { ToastContainer, formatEGP } from './components/ui/SharedUI';
+import { formatItemCount, useLanguage } from './i18n/LanguageContext';
 
 type AppViewMode = 'landing' | 'login' | 'signup' | 'onboarding' | 'workspace';
 
-const DEDUCTED_ORDERS_KEY = 'wasla_deducted_orders_v1';
+const DEDUCTED_ORDERS_KEY = 'wasla_deducted_orders_v2';
 
 function loadDeductedOrderIds(): string[] {
   try {
@@ -119,11 +119,7 @@ function saveUserDeductedOrderIds(uid: string, ids: string[]): void {
   }
 }
 
-const SINGLE_DEMO_USER: AuthUser = {
-  ...DEMO_GEORGE,
-  avatar: GEORGE_AVATAR,
-  isDemo: true,
-};
+const SINGLE_DEMO_USER: AuthUser = DEMO_STORE_USER;
 
 const STATUS_DESCRIPTIONS: Record<OrderStatus, string> = {
   Pending: 'Order status moved back to Pending queue.',
@@ -157,6 +153,7 @@ function getInitialViewMode(): AppViewMode {
 }
 
 export default function App() {
+  const { lang, isRTL } = useLanguage();
   const [viewMode, setViewMode] = useState<AppViewMode>(() => getInitialViewMode());
   const [currentUser, setCurrentUser] = useState<AuthUser>(SINGLE_DEMO_USER);
   const [signedInUser, setSignedInUser] = useState<AuthUser | null>(null);
@@ -164,6 +161,9 @@ export default function App() {
     null
   );
   const [activeScreen, setActiveScreen] = useState<ScreenRoute>('dashboard');
+  const [ordersPlatformFilter, setOrdersPlatformFilter] = useState<
+    'All' | SocialPlatform
+  >('All');
   const [orders, setOrders] = useState<Order[]>(() => loadLocalOrders());
   const [ordersLoading, setOrdersLoading] = useState(false);
   const [liveState, setLiveState] = useState<LiveShopState>(() => loadLiveShopState());
@@ -556,7 +556,7 @@ export default function App() {
         const editLog: ActivityLogEntry = {
           id: `act-${Date.now()}`,
           title: 'Order details updated',
-          description: `Customer info or line items updated (${payload.items.length} item(s), EGP ${payload.total.toLocaleString('en-US')}).`,
+          description: `Customer info or line items updated (${formatItemCount(payload.items.length, lang)}, ${formatEGP(payload.total, lang)}).`,
           timestamp: displayTs,
           actor: actorName,
         };
@@ -571,6 +571,7 @@ export default function App() {
                   customerPhone: payload.customerPhone,
                   shippingAddress: payload.shippingAddress,
                   city: payload.city,
+                  platform: payload.platform || o.platform || 'WhatsApp',
                   items: payload.items,
                   subtotal: payload.subtotal,
                   shipping: payload.shipping,
@@ -589,8 +590,8 @@ export default function App() {
         });
 
         pushToast({
-          title: `Order ${editingOrder.id} updated`,
-          description: 'Changes saved and totals recalculated.',
+          title: isRTL ? `تم تحديث الطلب ${editingOrder.id}` : `Order ${editingOrder.id} updated`,
+          description: isRTL ? 'تم حفظ التعديلات وإعادة حساب الإجمالي.' : 'Changes saved and totals recalculated.',
           variant: 'success',
         });
       } else {
@@ -615,6 +616,7 @@ export default function App() {
             customerPhone: payload.customerPhone,
             shippingAddress: payload.shippingAddress,
             city: payload.city,
+            platform: payload.platform || 'WhatsApp',
             date,
             isoDate,
             items: payload.items,
@@ -628,7 +630,7 @@ export default function App() {
               {
                 id: `act-${Date.now()}`,
                 title: `Order created (${initialStatus})`,
-                description: `${payload.items.length} item(s) totaling EGP ${payload.total.toLocaleString('en-US')}.`,
+                description: `${formatItemCount(payload.items.length, lang)} · ${formatEGP(payload.total, lang)}.`,
                 timestamp: displayTs,
                 actor: actorName,
                 status: initialStatus,
@@ -662,8 +664,8 @@ export default function App() {
         );
 
         pushToast({
-          title: `Order ${nextOrderNum} created`,
-          description: `${payload.customerName} · EGP ${payload.total.toLocaleString('en-US')}`,
+          title: isRTL ? `تم إنشاء الطلب ${nextOrderNum}` : `Order ${nextOrderNum} created`,
+          description: `${payload.customerName} · ${formatEGP(payload.total, lang)}`,
           variant: 'success',
         });
       }
@@ -674,6 +676,8 @@ export default function App() {
       currentUser.uid,
       editingOrder,
       isFirebaseMode,
+      isRTL,
+      lang,
       orders,
       prefillDraft?.sourceCommentId,
       pushToast,
@@ -758,8 +762,12 @@ export default function App() {
       });
 
       pushToast({
-        title: `Order ${orderId} updated to ${newStatus}`,
-        description: `Timeline, inventory & dashboard metrics synced at ${timestamp}.`,
+        title: isRTL
+          ? `تم تحديث الطلب ${orderId}`
+          : `Order ${orderId} updated to ${newStatus}`,
+        description: isRTL
+          ? `تم مزامنة السجل والمخزون ولوحة التحكم (${timestamp}).`
+          : `Timeline, inventory & dashboard metrics synced at ${timestamp}.`,
         variant: 'success',
       });
     },
@@ -807,11 +815,11 @@ export default function App() {
       }));
       pushToast({
         title: `${updated.title} updated`,
-        description: `Stock: ${updated.stock} · EGP ${updated.unitPrice}`,
+        description: `${isRTL ? 'المخزون' : 'Stock'}: ${updated.stock} · ${formatEGP(updated.unitPrice, lang)}`,
         variant: 'success',
       });
     },
-    [pushToast, updateLiveState]
+    [isRTL, lang, pushToast, updateLiveState]
   );
 
   const handleSaveSettings = useCallback(
@@ -842,12 +850,12 @@ export default function App() {
         }));
       }
       pushToast({
-        title: 'Store settings saved',
-        description: `${next.storeName} · Default shipping EGP ${next.defaultShipping}`,
+        title: isRTL ? 'تم حفظ إعدادات المتجر' : 'Store settings saved',
+        description: `${next.storeName} · ${isRTL ? 'الشحن الافتراضي' : 'Default shipping'} ${formatEGP(next.defaultShipping, lang)}`,
         variant: 'success',
       });
     },
-    [currentUser.isDemo, currentUser.uid, isFirebaseMode, pushToast]
+    [currentUser.isDemo, currentUser.uid, isFirebaseMode, isRTL, lang, pushToast]
   );
 
   const handleConfirmCancelOrder = useCallback(
@@ -869,7 +877,8 @@ export default function App() {
 
   const handleEnterWorkspace = (targetScreen: ScreenRoute, orderId?: string) => {
     setCurrentUser(SINGLE_DEMO_USER);
-    setSignedInUser(SINGLE_DEMO_USER);
+    setOrdersPlatformFilter('All');
+    setSearchQuery('');
     setPendingOnboardingUser(null);
     restoreDemoState();
     if (orderId) {
@@ -882,20 +891,24 @@ export default function App() {
 
   const handleAuthSuccess = (user: AuthUser) => {
     setCurrentUser(user);
-    setSignedInUser(user);
+    setOrdersPlatformFilter('All');
     if (user.isDemo) {
+      setSignedInUser(null);
       setPendingOnboardingUser(null);
       restoreDemoState();
       setActiveScreen('dashboard');
       setViewMode('workspace');
       window.scrollTo(0, 0);
       pushToast({
-        title: `Welcome, ${user.name}`,
-        description: 'Signed in with the George demo workspace.',
+        title: isRTL ? 'مرحباً بك في المتجر التجريبي' : `Welcome to ${user.storeName}`,
+        description: isRTL
+          ? 'أنت تشاهد نسخة تجريبية ببيانات نموذجية.'
+          : 'Exploring demo workspace with sample data.',
         variant: 'success',
       });
       return;
     }
+    setSignedInUser(user);
 
     initializeRealUserWorkspace(user);
 
@@ -1043,11 +1056,41 @@ export default function App() {
   };
 
   const handleBackToLanding = () => {
+    if (currentUser.isDemo) {
+      setSignedInUser(null);
+    }
     setViewMode('landing');
     window.scrollTo(0, 0);
   };
 
-  const handleSelectPlatform = useCallback(
+  const handleExitDemo = () => {
+    setSearchQuery('');
+    setOrdersPlatformFilter('All');
+    setPendingOnboardingUser(null);
+    setSignedInUser(null);
+    setCurrentUser(SINGLE_DEMO_USER);
+    restoreDemoState();
+    setViewMode('landing');
+    window.scrollTo(0, 0);
+  };
+
+  const handleCreateStoreFromDemo = () => {
+    setSearchQuery('');
+    setOrdersPlatformFilter('All');
+    setPendingOnboardingUser(null);
+    setSignedInUser(null);
+    setCurrentUser(SINGLE_DEMO_USER);
+    setViewMode('signup');
+    window.scrollTo(0, 0);
+  };
+
+  const handleSelectPlatformForOrders = useCallback((platform: SocialPlatform) => {
+    setOrdersPlatformFilter(platform);
+    setActiveScreen('orders');
+    window.scrollTo(0, 0);
+  }, []);
+
+  const handleChangeLivePlatform = useCallback(
     (platform: SocialPlatform) => {
       const channel =
         PLATFORM_CHANNELS.find((c) => c.id === platform) || PLATFORM_CHANNELS[0];
@@ -1100,11 +1143,11 @@ export default function App() {
       }));
       pushToast({
         title: `${product.title} added`,
-        description: `SKU ${product.sku} · EGP ${product.unitPrice} pinned to Live Shop.`,
+        description: `SKU ${product.sku} · ${formatEGP(product.unitPrice, lang)}`,
         variant: 'success',
       });
     },
-    [pushToast, updateLiveState]
+    [lang, pushToast, updateLiveState]
   );
 
   const handleAddComment = useCallback(
@@ -1167,12 +1210,14 @@ export default function App() {
             key="app-shell"
             currentUser={currentUser}
             isDemo={Boolean(currentUser.isDemo)}
-            productsCount={liveState.products.length}
             activeScreen={activeScreen}
-            activePlatform={liveState.activePlatform}
+            activeOrdersPlatform={ordersPlatformFilter}
             isLiveActive={liveState.isLive}
-            onSelectPlatform={handleSelectPlatform}
+            onSelectPlatform={handleSelectPlatformForOrders}
             onNavigate={(screen) => {
+              if (screen === 'orders') {
+                setOrdersPlatformFilter('All');
+              }
               setActiveScreen(screen);
               window.scrollTo(0, 0);
             }}
@@ -1182,6 +1227,8 @@ export default function App() {
             onOpenOrder={handleOpenOrder}
             onOpenAIExtractor={() => setAiExtractorOpen(true)}
             onBackToLanding={handleBackToLanding}
+            onExitDemo={handleExitDemo}
+            onCreateStoreFromDemo={handleCreateStoreFromDemo}
             onLogout={handleLogout}
           >
             <AnimatePresence mode="wait">
@@ -1192,7 +1239,10 @@ export default function App() {
                   storeName={settings.storeName || currentUser.storeName}
                   orders={orders}
                   isLoading={ordersLoading}
-                  onViewAllOrders={() => setActiveScreen('orders')}
+                  onViewAllOrders={() => {
+                    setOrdersPlatformFilter('All');
+                    setActiveScreen('orders');
+                  }}
                   onOpenOrder={handleOpenOrder}
                   onCreateOrder={handleOpenCreateModal}
                   onOpenAIExtractor={() => setAiExtractorOpen(true)}
@@ -1206,14 +1256,17 @@ export default function App() {
                   orders={orders}
                   isDemo={Boolean(currentUser.isDemo)}
                   onToggleLive={handleToggleLive}
-                  onSelectPlatform={handleSelectPlatform}
+                  onSelectPlatform={handleChangeLivePlatform}
                   onPinProduct={handlePinProduct}
                   onAddProduct={handleAddProduct}
                   onAddComment={handleAddComment}
                   onLikeStream={handleLikeStream}
                   onCreateOrderFromDraft={handleCreateOrderFromDraft}
                   onOpenOrder={handleOpenOrder}
-                  onGoToOrders={() => setActiveScreen('orders')}
+                  onGoToOrders={() => {
+                    setOrdersPlatformFilter('All');
+                    setActiveScreen('orders');
+                  }}
                   onNotify={(title, description) =>
                     pushToast({ title, description, variant: 'info' })
                   }
@@ -1227,6 +1280,8 @@ export default function App() {
                   isLoading={ordersLoading}
                   searchQuery={searchQuery}
                   onSearchChange={setSearchQuery}
+                  platformFilter={ordersPlatformFilter}
+                  onPlatformFilterChange={setOrdersPlatformFilter}
                   onOpenOrder={handleOpenOrder}
                   onCreateOrder={handleOpenCreateModal}
                   onOpenAIExtractor={() => setAiExtractorOpen(true)}

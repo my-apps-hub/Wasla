@@ -12,7 +12,7 @@ import {
 import { LiveProduct, Order, OrderPrefillDraft } from '../types';
 import { PRODUCT_IMAGES } from '../data/orders';
 import { useLanguage } from '../i18n/LanguageContext';
-import { FAST_EASE, formatEGP } from './ui/SharedUI';
+import { BidiText, FAST_EASE, formatEGP } from './ui/SharedUI';
 
 interface ProductsScreenProps {
   products: LiveProduct[];
@@ -39,7 +39,7 @@ export function ProductsScreen({
   onUpdateProduct,
   onCreateOrderForProduct,
 }: ProductsScreenProps) {
-  const { t, isRTL } = useLanguage();
+  const { lang, t, isRTL } = useLanguage();
   const prefersReduced = useReducedMotion();
   const [search, setSearch] = useState('');
   const [stockFilter, setStockFilter] = useState<'all' | 'low' | 'out'>('all');
@@ -197,7 +197,7 @@ export function ProductsScreen({
           <h1 className="font-display text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
             {t('products.title')}
           </h1>
-          <p className="text-sm text-slate-500 mt-1">{t('products.subtitle')}</p>
+          <p className="text-sm text-slate-600 mt-1">{t('products.subtitle')}</p>
         </div>
 
         <motion.button
@@ -228,7 +228,7 @@ export function ProductsScreen({
                   ? `تنبيه المخزون: ${lowStockProducts.length} منتج منخفض المخزون و ${outOfStockProducts.length} نافد`
                   : `Inventory Alert: ${lowStockProducts.length} low-stock and ${outOfStockProducts.length} out-of-stock SKU(s)`}
               </p>
-              <p className="text-xs text-amber-700 mt-0.5">
+              <p className="text-xs text-amber-800 mt-0.5">
                 {isRTL
                   ? 'يتم خصم الكمية تلقائياً عند تأكيد الطلب ومنع بيع المنتجات النافدة.'
                   : 'Stock automatically decreases when orders are confirmed. Out-of-stock SKUs are blocked from new orders.'}
@@ -239,7 +239,7 @@ export function ProductsScreen({
           <button
             type="button"
             onClick={() => setStockFilter('low')}
-            className="px-3.5 py-2 rounded-xl bg-white border border-amber-200 text-xs font-semibold text-amber-800 hover:bg-amber-100/60 cursor-pointer shrink-0 whitespace-nowrap"
+            className="px-3.5 py-2 rounded-xl bg-white border border-amber-200 text-xs font-semibold text-amber-900 hover:bg-amber-100/60 cursor-pointer shrink-0 whitespace-nowrap"
           >
             {isRTL ? 'عرض منخفض المخزون' : 'View Low Stock'}
           </button>
@@ -249,8 +249,8 @@ export function ProductsScreen({
       {/* Search & Filters */}
       <div className="bg-white border border-[#E2E8F0] rounded-2xl overflow-hidden">
         <div className="p-4 sm:p-5 border-b border-[#E2E8F0] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="relative flex-1 max-w-md">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <div className="relative flex-1 max-w-md min-w-0">
+            <Search className="w-4 h-4 text-slate-500 absolute start-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               value={search}
@@ -258,11 +258,11 @@ export function ProductsScreen({
               placeholder={
                 isRTL ? 'ابحث باسم المنتج أو رمز SKU...' : 'Search by product name or SKU...'
               }
-              className="w-full pl-10 pr-4 py-2 text-sm bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1D63ED]/20 focus:border-[#1D63ED]"
+              className="w-full ps-10 pe-4 py-2 text-sm bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl text-slate-900 placeholder:text-slate-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1D63ED]/20 focus:border-[#1D63ED]"
             />
           </div>
 
-          <div className="inline-flex items-center p-1 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl self-start sm:self-auto">
+          <div className="inline-flex items-center p-1 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl self-start sm:self-auto max-w-full overflow-x-auto">
             {[
               { id: 'all', label: isRTL ? 'الكل' : 'All', count: enrichedProducts.length },
               { id: 'low', label: isRTL ? 'منخفض' : 'Low Stock', count: lowStockProducts.length },
@@ -288,7 +288,7 @@ export function ProductsScreen({
                     />
                   )}
                   <span className="relative z-10">
-                    {tab.label} ({tab.count})
+                    {tab.label} (<BidiText>{tab.count}</BidiText>)
                   </span>
                 </button>
               );
@@ -298,16 +298,16 @@ export function ProductsScreen({
 
         {/* Inventory Table */}
         <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
+          <table className="w-full text-start border-collapse">
             <thead>
-              <tr className="border-b border-[#E2E8F0] bg-[#F8FAFC]/80 text-xs font-medium text-slate-500">
-                <th className="py-3.5 px-5">{isRTL ? 'المنتج' : 'Product'}</th>
-                <th className="py-3.5 px-4">{isRTL ? 'الرمز' : 'SKU'}</th>
-                <th className="py-3.5 px-4 text-right">{isRTL ? 'السعر' : 'Price'}</th>
-                <th className="py-3.5 px-4 text-right">{isRTL ? 'الكمية المتوفرة' : 'Available Stock'}</th>
-                <th className="py-3.5 px-4 text-right hidden md:table-cell">{isRTL ? 'المبيعات' : 'Units Sold'}</th>
-                <th className="py-3.5 px-4">{isRTL ? 'الحالة' : 'Status'}</th>
-                <th className="py-3.5 px-5 text-right">{isRTL ? 'إجراءات' : 'Actions'}</th>
+              <tr className="border-b border-[#E2E8F0] bg-[#F8FAFC]/80 text-xs font-medium text-slate-600">
+                <th className="py-3.5 px-5 text-start">{isRTL ? 'المنتج' : 'Product'}</th>
+                <th className="py-3.5 px-4 text-start">{isRTL ? 'الرمز' : 'SKU'}</th>
+                <th className="py-3.5 px-4 text-end">{isRTL ? 'السعر' : 'Price'}</th>
+                <th className="py-3.5 px-4 text-end">{isRTL ? 'الكمية المتوفرة' : 'Available Stock'}</th>
+                <th className="py-3.5 px-4 text-end hidden md:table-cell">{isRTL ? 'المبيعات' : 'Units Sold'}</th>
+                <th className="py-3.5 px-4 text-start">{isRTL ? 'الحالة' : 'Status'}</th>
+                <th className="py-3.5 px-5 text-end">{isRTL ? 'إجراءات' : 'Actions'}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 text-sm">
@@ -366,19 +366,19 @@ export function ProductsScreen({
                             <p className="font-semibold text-slate-900 truncate max-w-[220px]">
                               {prod.title}
                             </p>
-                            <p className="text-xs text-slate-400">
+                            <p className="text-xs text-slate-600">
                               {prod.category || 'Catalog SKU'}
                             </p>
                           </div>
                         </div>
                       </td>
                       <td className="py-3.5 px-4 font-mono text-xs text-slate-600">
-                        {prod.sku}
+                        <BidiText>{prod.sku}</BidiText>
                       </td>
-                      <td className="py-3.5 px-4 text-right font-mono text-xs font-semibold text-slate-900 tabular-nums whitespace-nowrap">
-                        {formatEGP(prod.unitPrice)}
+                      <td className="py-3.5 px-4 text-end font-mono text-xs font-semibold text-slate-900 tabular-nums whitespace-nowrap">
+                        <BidiText>{formatEGP(prod.unitPrice, lang)}</BidiText>
                       </td>
-                      <td className="py-3.5 px-4 text-right">
+                      <td className="py-3.5 px-4 text-end">
                         <div className="inline-flex items-center gap-1.5">
                           <button
                             type="button"
@@ -389,13 +389,13 @@ export function ProductsScreen({
                                 stock: Math.max(0, prod.stock - 1),
                               })
                             }
-                            className="w-6 h-6 rounded-md border border-[#E2E8F0] bg-white hover:bg-slate-50 text-xs font-semibold text-slate-600 disabled:opacity-40 cursor-pointer"
+                            className="w-6 h-6 rounded-md border border-[#E2E8F0] bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 disabled:opacity-40 cursor-pointer"
                           >
                             -
                           </button>
-                          <span className="font-mono text-xs font-bold text-slate-900 w-7 text-center tabular-nums">
+                          <BidiText className="font-mono text-xs font-bold text-slate-900 w-7 text-center tabular-nums">
                             {prod.stock}
-                          </span>
+                          </BidiText>
                           <button
                             type="button"
                             onClick={() =>
@@ -406,36 +406,36 @@ export function ProductsScreen({
                               })
                             }
                             title="Restock +5"
-                            className="px-1.5 h-6 rounded-md border border-[#E2E8F0] bg-white hover:bg-slate-50 text-[11px] font-semibold text-[#1D63ED] cursor-pointer"
+                            className="px-1.5 h-6 rounded-md border border-[#E2E8F0] bg-white hover:bg-slate-50 text-[11px] font-semibold text-[#1552CC] cursor-pointer"
                           >
                             +5
                           </button>
                         </div>
                       </td>
-                      <td className="py-3.5 px-4 text-right hidden md:table-cell font-mono text-xs text-slate-600 tabular-nums">
-                        {prod.unitsSold} ({formatEGP(prod.orderRevenue)})
+                      <td className="py-3.5 px-4 text-end hidden md:table-cell font-mono text-xs text-slate-600 tabular-nums">
+                        <BidiText>{prod.unitsSold}</BidiText> (<BidiText>{formatEGP(prod.orderRevenue, lang)}</BidiText>)
                       </td>
                       <td className="py-3.5 px-4">
                         {isOut ? (
-                          <span className="inline-flex items-center px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 border border-rose-200/80 text-xs font-medium whitespace-nowrap">
+                          <span className="inline-flex items-center px-2.5 py-1 rounded-lg bg-rose-50 text-rose-800 border border-rose-200/80 text-xs font-medium whitespace-nowrap">
                             {isRTL ? 'نافد المخزون' : 'Out of Stock'}
                           </span>
                         ) : isLow ? (
-                          <span className="inline-flex items-center px-2.5 py-1 rounded-lg bg-amber-50 text-amber-700 border border-amber-200/80 text-xs font-medium whitespace-nowrap">
+                          <span className="inline-flex items-center px-2.5 py-1 rounded-lg bg-amber-50 text-amber-800 border border-amber-200/80 text-xs font-medium whitespace-nowrap">
                             {isRTL ? 'مخزون منخفض' : 'Low Stock'}
                           </span>
                         ) : (
-                          <span className="inline-flex items-center px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200/80 text-xs font-medium whitespace-nowrap">
+                          <span className="inline-flex items-center px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200/80 text-xs font-medium whitespace-nowrap">
                             {isRTL ? 'متوفر' : 'In Stock'}
                           </span>
                         )}
                       </td>
-                      <td className="py-3.5 px-5 text-right">
+                      <td className="py-3.5 px-5 text-end">
                         <div className="inline-flex items-center gap-1.5">
                           <button
                             type="button"
                             onClick={() => openEditModal(prod)}
-                            className="p-1.5 rounded-lg border border-[#E2E8F0] bg-white hover:border-[#1D63ED]/40 hover:text-[#1D63ED] text-slate-500 cursor-pointer"
+                            className="p-1.5 rounded-lg border border-[#E2E8F0] bg-white hover:border-[#1D63ED]/40 hover:text-[#1D63ED] text-slate-600 cursor-pointer"
                             aria-label={`Edit ${prod.title}`}
                           >
                             <Pencil className="w-3.5 h-3.5" />

@@ -52,7 +52,7 @@ export function LandingScreen({
     { id: 'home', label: isRTL ? 'الرئيسية' : 'Home' },
     { id: 'features', label: isRTL ? 'المميزات' : 'Features' },
     { id: 'how-it-works', label: isRTL ? 'كيف يعمل' : 'How It Works' },
-    { id: 'about', label: isRTL ? 'عن وصلة' : 'About' },
+    { id: 'about', label: isRTL ? 'لماذا وصلة' : 'Why Wasla' },
   ];
 
   return (
@@ -101,16 +101,16 @@ export function LandingScreen({
               aria-label={isRTL ? 'Switch to English' : 'التبديل إلى العربية'}
               className="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer whitespace-nowrap shrink-0"
             >
-              <Languages className="w-3.5 h-3.5 text-slate-500" />
+              <Languages className="w-3.5 h-3.5 text-slate-600" />
               <span>{lang === 'en' ? 'العربية' : 'EN'}</span>
             </button>
 
-            {authenticatedUser && onResumeDashboard ? (
+            {authenticatedUser && !authenticatedUser.isDemo && onResumeDashboard ? (
               <>
                 <button
                   type="button"
                   onClick={onOpenLogin}
-                  className="px-3 py-2 rounded-lg text-sm font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                  className="px-3 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer whitespace-nowrap shrink-0"
                 >
                   {isRTL ? 'تبديل الحساب' : 'Login'}
                 </button>
@@ -202,9 +202,9 @@ export function LandingScreen({
                 </button>
                 <button
                   type="button"
-                  onClick={() => {
+                    onClick={() => {
                     setMobileNavOpen(false);
-                    if (authenticatedUser && onResumeDashboard) {
+                    if (authenticatedUser && !authenticatedUser.isDemo && onResumeDashboard) {
                       onResumeDashboard();
                     } else {
                       onOpenSignup();
@@ -212,7 +212,7 @@ export function LandingScreen({
                   }}
                   className="flex-1 py-2.5 rounded-xl bg-[#1D63ED] text-white text-sm font-semibold cursor-pointer"
                 >
-                  {authenticatedUser && onResumeDashboard
+                  {authenticatedUser && !authenticatedUser.isDemo && onResumeDashboard
                     ? isRTL
                       ? 'لوحة التحكم'
                       : 'Dashboard'
@@ -305,10 +305,10 @@ export function LandingScreen({
 
                 <button
                   type="button"
-                  onClick={() => scrollToSection('features')}
+                  onClick={() => onEnterWorkspace('dashboard')}
                   className="px-6 py-3 rounded-xl bg-white hover:bg-slate-50 text-slate-800 border border-[#E2E8F0] text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap"
                 >
-                  {isRTL ? 'استكشف المميزات' : 'Explore Features'}
+                  {isRTL ? 'جرّب العرض التفاعلي' : 'Try the live demo'}
                 </button>
               </motion.div>
 
@@ -316,9 +316,9 @@ export function LandingScreen({
                 initial={prefersReduced ? false : { opacity: 0 }}
                 animate={{ opacity: 1 }}
                 transition={{ duration: 0.4, delay: 0.28 }}
-                className="pt-2 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-slate-500"
+                className="pt-2 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-slate-600"
               >
-                {authenticatedUser && onResumeDashboard && (
+                {authenticatedUser && !authenticatedUser.isDemo && onResumeDashboard && (
                   <button
                     type="button"
                     onClick={onResumeDashboard}
@@ -334,11 +334,11 @@ export function LandingScreen({
                 )}
                 <button
                   type="button"
-                  onClick={() => onEnterWorkspace('dashboard')}
+                  onClick={() => scrollToSection('features')}
                   className="font-medium text-slate-600 hover:text-[#1D63ED] transition-colors inline-flex items-center gap-1 cursor-pointer"
                 >
                   <span>
-                    {isRTL ? 'معاينة مساحة العمل التجريبية' : 'Preview interactive demo'}
+                    {isRTL ? 'استكشف المميزات' : 'Explore features'}
                   </span>
                   <DirectionalArrow className="w-3.5 h-3.5" />
                 </button>
@@ -382,7 +382,7 @@ export function LandingScreen({
             </div>
 
             <div className="md:col-span-3 space-y-2.5">
-              <p className="text-xs font-semibold text-slate-400">
+              <p className="text-xs font-semibold text-slate-600">
                 {isRTL ? 'الأقسام' : 'Navigation'}
               </p>
               <ul className="space-y-2 text-sm text-slate-600">
@@ -401,7 +401,7 @@ export function LandingScreen({
             </div>
 
             <div className="md:col-span-4 space-y-2.5">
-              <p className="text-xs font-semibold text-slate-400">
+              <p className="text-xs font-semibold text-slate-600">
                 {isRTL ? 'الحساب والتجربة' : 'Account'}
               </p>
               <ul className="space-y-2 text-sm text-slate-600">
@@ -429,14 +429,14 @@ export function LandingScreen({
                     onClick={() => onEnterWorkspace('dashboard')}
                     className="hover:text-[#1D63ED] cursor-pointer"
                   >
-                    {isRTL ? 'استعراض حساب الديمو' : 'Try Interactive Demo Workspace'}
+                    {isRTL ? 'جرّب العرض التفاعلي' : 'Try the live demo'}
                   </button>
                 </li>
               </ul>
             </div>
           </div>
 
-          <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
+          <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-600">
             <span>
               {isRTL
                 ? '© 2026 وصلة (Wasla). جميع الحقوق محفوظة.'

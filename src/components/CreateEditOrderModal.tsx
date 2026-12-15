@@ -16,9 +16,11 @@ import {
   OrderPrefillDraft,
   OrderStatus,
   PaymentStatus,
+  SocialPlatform,
 } from '../types';
 import { PRODUCT_IMAGES } from '../data/orders';
-import { FAST_EASE, formatEGP } from './ui/SharedUI';
+import { currencyUnit, useLanguage } from '../i18n/LanguageContext';
+import { BidiText, FAST_EASE, formatEGP } from './ui/SharedUI';
 
 interface CreateEditOrderModalProps {
   isOpen: boolean;
@@ -98,6 +100,7 @@ export function CreateEditOrderModal({
   onClose,
   onSubmit,
 }: CreateEditOrderModalProps) {
+  const { lang, isRTL, statusLabel } = useLanguage();
   const isEditing = Boolean(editingOrder);
 
   const availablePresets = useMemo(() => {
@@ -148,6 +151,7 @@ export function CreateEditOrderModal({
   const [customerPhone, setCustomerPhone] = useState('+20 10');
   const [city, setCity] = useState('Cairo');
   const [shippingAddress, setShippingAddress] = useState('');
+  const [platform, setPlatform] = useState<SocialPlatform>('WhatsApp');
   const [paymentMethod, setPaymentMethod] = useState('InstaPay');
   const [paymentStatus, setPaymentStatus] = useState<PaymentStatus>('Paid');
   const [status, setStatus] = useState<OrderStatus>('Pending');
@@ -168,6 +172,7 @@ export function CreateEditOrderModal({
       setCustomerPhone(editingOrder.customerPhone);
       setCity(editingOrder.city);
       setShippingAddress(editingOrder.shippingAddress);
+      setPlatform(editingOrder.platform || 'WhatsApp');
       setPaymentMethod(editingOrder.paymentMethod);
       setPaymentStatus(editingOrder.paymentStatus);
       setStatus(editingOrder.status);
@@ -181,6 +186,7 @@ export function CreateEditOrderModal({
       setCustomerPhone(prefillDraft.customerPhone || '+20 10 ');
       setCity(prefillDraft.city || defaultCity || 'Cairo');
       setShippingAddress(prefillDraft.shippingAddress || '');
+      setPlatform(prefillDraft.platform || 'WhatsApp');
       setPaymentMethod('InstaPay');
       setPaymentStatus('Paid');
       setStatus('Confirmed');
@@ -214,6 +220,7 @@ export function CreateEditOrderModal({
       setCustomerPhone('+20 10 ');
       setCity(defaultCity || 'Cairo');
       setShippingAddress('');
+      setPlatform('WhatsApp');
       setPaymentMethod('InstaPay');
       setPaymentStatus('Paid');
       setStatus('Pending');
@@ -314,23 +321,43 @@ export function CreateEditOrderModal({
     setErrorMsg('');
 
     if (customerName.trim().length < 1 || customerName.trim().length > 120) {
-      setErrorMsg('Customer name is required (max 120 characters).');
+      setErrorMsg(
+        isRTL
+          ? 'اسم العميل مطلوب (بحد أقصى 120 حرفاً).'
+          : 'Customer name is required (max 120 characters).'
+      );
       return;
     }
     if (customerEmail.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail.trim())) {
-      setErrorMsg('Please enter a valid customer email or leave it blank.');
+      setErrorMsg(
+        isRTL
+          ? 'أدخل بريداً إلكترونياً صحيحاً أو اتركه فارغاً.'
+          : 'Please enter a valid customer email or leave it blank.'
+      );
       return;
     }
     if (customerPhone.trim().length < 4 || customerPhone.trim().length > 40) {
-      setErrorMsg('Customer phone number must be at least 4 characters.');
+      setErrorMsg(
+        isRTL
+          ? 'يجب أن يكون رقم الهاتف 4 أرقام على الأقل.'
+          : 'Customer phone number must be at least 4 characters.'
+      );
       return;
     }
     if (shippingAddress.trim().length < 4 || shippingAddress.trim().length > 300) {
-      setErrorMsg('Full shipping address must be at least 4 characters.');
+      setErrorMsg(
+        isRTL
+          ? 'يجب أن يكون عنوان التوصيل 4 أحرف على الأقل.'
+          : 'Full shipping address must be at least 4 characters.'
+      );
       return;
     }
     if (items.length === 0 || items.some((i) => !i.title.trim() || i.quantity < 1 || i.unitPrice < 0)) {
-      setErrorMsg('Every ordered product must have a title, quantity >= 1, and valid EGP price.');
+      setErrorMsg(
+        isRTL
+          ? 'يجب أن يحتوي كل منتج على اسم وكمية لا تقل عن 1 وسعر صحيح.'
+          : 'Every ordered product must have a title, quantity >= 1, and valid EGP price.'
+      );
       return;
     }
 
@@ -346,13 +373,17 @@ export function CreateEditOrderModal({
         if (matched) {
           if (matched.stock <= 0) {
             setErrorMsg(
-              `"${matched.title}" (${matched.sku}) is out of stock (0 available). Restock in Products & Inventory before ordering.`
+              isRTL
+                ? `"${matched.title}" (${matched.sku}) غير متوفر في المخزون حالياً.`
+                : `"${matched.title}" (${matched.sku}) is out of stock (0 available). Restock in Products & Inventory before ordering.`
             );
             return;
           }
           if (reqQty > matched.stock) {
             setErrorMsg(
-              `Requested ${reqQty} of "${matched.title}", but only ${matched.stock} available in inventory.`
+              isRTL
+                ? `الكمية المطلوبة (${reqQty}) من "${matched.title}" تتجاوز المتاح (${matched.stock}).`
+                : `Requested ${reqQty} of "${matched.title}", but only ${matched.stock} available in inventory.`
             );
             return;
           }
@@ -368,6 +399,7 @@ export function CreateEditOrderModal({
         customerPhone: customerPhone.trim(),
         city: city.trim() || 'Cairo',
         shippingAddress: shippingAddress.trim(),
+        platform,
         paymentMethod,
         paymentStatus,
         status: isEditing ? editingOrder?.status : status,
@@ -385,7 +417,11 @@ export function CreateEditOrderModal({
       onClose();
     } catch (err) {
       setErrorMsg(
-        err instanceof Error ? err.message : 'Unable to save order. Please try again.'
+        err instanceof Error
+          ? err.message
+          : isRTL
+          ? 'تعذر حفظ الطلب. حاول مرة أخرى.'
+          : 'Unable to save order. Please try again.'
       );
     } finally {
       setIsSaving(false);
@@ -419,11 +455,24 @@ export function CreateEditOrderModal({
                 </div>
                 <div>
                   <h2 className="font-display text-base font-bold text-slate-900">
-                    {isEditing ? `Edit Order ${editingOrder?.id}` : 'Create New Order'}
+                    {isEditing ? (
+                      <>
+                        {isRTL ? 'تعديل الطلب ' : 'Edit Order '}
+                        <BidiText>{editingOrder?.id}</BidiText>
+                      </>
+                    ) : isRTL ? (
+                      'إنشاء طلب جديد'
+                    ) : (
+                      'Create New Order'
+                    )}
                   </h2>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-slate-600">
                     {isEditing
-                      ? 'Update customer destination, line items, or payment details'
+                      ? isRTL
+                        ? 'تحديث بيانات العميل أو المنتجات أو الدفع'
+                        : 'Update customer destination, line items, or payment details'
+                      : isRTL
+                      ? 'أضف طلباً جديداً إلى قائمة التجهيز المباشرة'
                       : 'Add a new EGP store order to your live fulfillment queue'}
                   </p>
                 </div>
@@ -433,8 +482,8 @@ export function CreateEditOrderModal({
                 type="button"
                 disabled={isSaving}
                 onClick={onClose}
-                aria-label="Close modal"
-                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer"
+                aria-label={isRTL ? 'إغلاق النافذة' : 'Close modal'}
+                className="p-1.5 rounded-lg text-slate-500 hover:text-slate-700 hover:bg-slate-100 cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -449,17 +498,19 @@ export function CreateEditOrderModal({
               {/* Customer & Shipping Section */}
               <div className="space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="font-display text-xs font-bold uppercase tracking-wider text-slate-400">
-                    Customer & Shipping
+                  <h3 className="font-display text-xs font-bold uppercase tracking-wider text-slate-600">
+                    {isRTL ? 'بيانات العميل والشحن' : 'Customer & Shipping'}
                   </h3>
                   {!isEditing && returningCustomers.length > 0 && (
                     <select
-                      aria-label="Quick-fill returning customer"
+                      aria-label={isRTL ? 'اختيار عميل سابق' : 'Quick-fill returning customer'}
                       value={selectedExistingKey}
                       onChange={(e) => handleSelectExistingCustomer(e.target.value)}
-                      className="px-2.5 py-1 text-xs font-medium bg-blue-50/70 border border-blue-200/80 text-[#1D63ED] rounded-lg focus:outline-none cursor-pointer"
+                      className="px-2.5 py-1 text-xs font-medium bg-blue-50/70 border border-blue-200/80 text-[#1552CC] rounded-lg focus:outline-none cursor-pointer"
                     >
-                      <option value="">Autofill returning customer...</option>
+                      <option value="">
+                        {isRTL ? 'تعبئة سريعة لعميل مسجل...' : 'Autofill returning customer...'}
+                      </option>
                       {returningCustomers.map((c, idx) => (
                         <option key={`${c.name}-${idx}`} value={String(idx)}>
                           {c.name} ({c.city})
@@ -471,7 +522,7 @@ export function CreateEditOrderModal({
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                   <div>
                     <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      Customer Name *
+                      {isRTL ? 'اسم العميل *' : 'Customer Name *'}
                     </label>
                     <input
                       type="text"
@@ -479,40 +530,42 @@ export function CreateEditOrderModal({
                       maxLength={120}
                       value={customerName}
                       onChange={(e) => setCustomerName(e.target.value)}
-                      placeholder="e.g. Nourhan Adel"
+                      placeholder={isRTL ? 'مثال: نورهان عادل' : 'e.g. Nourhan Adel'}
                       className="w-full px-3.5 py-2 text-sm bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1D63ED]/20 focus:border-[#1D63ED]"
                     />
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      Phone Number *
+                      {isRTL ? 'رقم الموبايل *' : 'Phone Number *'}
                     </label>
                     <input
                       type="text"
                       required
+                      dir="ltr"
                       maxLength={40}
                       value={customerPhone}
                       onChange={(e) => setCustomerPhone(e.target.value)}
-                      placeholder="+20 10 8429 1042"
+                      placeholder="+20 10 0000 0000"
                       className="w-full px-3.5 py-2 text-sm font-mono bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1D63ED]/20 focus:border-[#1D63ED]"
                     />
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      Customer Email
+                      {isRTL ? 'البريد الإلكتروني للعميل' : 'Customer Email'}
                     </label>
                     <input
                       type="email"
+                      dir="ltr"
                       maxLength={160}
                       value={customerEmail}
                       onChange={(e) => setCustomerEmail(e.target.value)}
-                      placeholder="customer@example.eg"
+                      placeholder="customer@example.com"
                       className="w-full px-3.5 py-2 text-sm bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1D63ED]/20 focus:border-[#1D63ED]"
                     />
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      City *
+                      {isRTL ? 'المدينة *' : 'City *'}
                     </label>
                     <select
                       value={city}
@@ -530,7 +583,7 @@ export function CreateEditOrderModal({
 
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Full Shipping Address *
+                    {isRTL ? 'عنوان التوصيل بالكامل *' : 'Full Shipping Address *'}
                   </label>
                   <input
                     type="text"
@@ -538,7 +591,9 @@ export function CreateEditOrderModal({
                     maxLength={300}
                     value={shippingAddress}
                     onChange={(e) => setShippingAddress(e.target.value)}
-                    placeholder="Villa 14, Road 9, Maadi, Cairo"
+                    placeholder={
+                      isRTL ? 'المعادي، شارع 9، القاهرة' : 'Villa 14, Road 9, Maadi, Cairo'
+                    }
                     className="w-full px-3.5 py-2 text-sm bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1D63ED]/20 focus:border-[#1D63ED]"
                   />
                 </div>
@@ -547,8 +602,8 @@ export function CreateEditOrderModal({
               {/* Ordered Products Section */}
               <div className="space-y-3 pt-4 border-t border-slate-100">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="font-display text-xs font-bold uppercase tracking-wider text-slate-400">
-                    Ordered Products ({items.length})
+                  <h3 className="font-display text-xs font-bold uppercase tracking-wider text-slate-600">
+                    {isRTL ? `المنتجات المطلوبة (${items.length})` : `Ordered Products (${items.length})`}
                   </h3>
                   <div className="flex flex-wrap items-center gap-1.5">
                     {availablePresets.slice(0, 3).map((preset, idx) => {
@@ -559,7 +614,7 @@ export function CreateEditOrderModal({
                           type="button"
                           disabled={out}
                           onClick={() => handleAddPresetItem(idx)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-50/80 hover:bg-blue-50 text-[#1D63ED] text-[11px] font-semibold border border-blue-200/70 transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-50/80 hover:bg-blue-50 text-[#1552CC] text-[11px] font-semibold border border-blue-200/70 transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
                         >
                           <Plus className="w-3 h-3" />
                           <span className="truncate max-w-[120px]">
@@ -574,7 +629,7 @@ export function CreateEditOrderModal({
                       className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white hover:bg-slate-50 text-slate-700 text-[11px] font-semibold border border-[#E2E8F0] transition-colors cursor-pointer"
                     >
                       <Plus className="w-3 h-3 text-[#1D63ED]" />
-                      <span>Add Item</span>
+                      <span>{isRTL ? 'إضافة منتج' : 'Add Item'}</span>
                     </button>
                   </div>
                 </div>
@@ -593,7 +648,7 @@ export function CreateEditOrderModal({
                           onChange={(e) =>
                             handleUpdateItem(idx, { title: e.target.value })
                           }
-                          placeholder="Product name"
+                          placeholder={isRTL ? 'اسم المنتج' : 'Product name'}
                           className="w-full px-2.5 py-1.5 text-xs font-medium bg-white border border-[#E2E8F0] rounded-lg focus:outline-none focus:border-[#1D63ED]"
                         />
                         <input
@@ -602,7 +657,7 @@ export function CreateEditOrderModal({
                           onChange={(e) =>
                             handleUpdateItem(idx, { variant: e.target.value })
                           }
-                          placeholder="Variant / Size (optional)"
+                          placeholder={isRTL ? 'اللون / المقاس (اختياري)' : 'Variant / Size (optional)'}
                           className="w-full px-2.5 py-1 text-[11px] bg-white border border-[#E2E8F0] rounded-lg text-slate-600 focus:outline-none focus:border-[#1D63ED]"
                         />
                       </div>
@@ -617,14 +672,14 @@ export function CreateEditOrderModal({
                               quantity: Math.max(1, Number(e.target.value) || 1),
                             })
                           }
-                          aria-label="Quantity"
+                          aria-label={isRTL ? 'الكمية' : 'Quantity'}
                           className="w-full px-2.5 py-1.5 text-xs font-mono bg-white border border-[#E2E8F0] rounded-lg focus:outline-none focus:border-[#1D63ED] tabular-nums"
                         />
                       </div>
                       <div className="sm:col-span-3">
                         <div className="relative">
-                          <span className="text-[11px] font-mono text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2">
-                            EGP
+                          <span className="text-[11px] font-mono text-slate-600 absolute start-2.5 top-1/2 -translate-y-1/2">
+                            {currencyUnit(lang)}
                           </span>
                           <input
                             type="number"
@@ -636,21 +691,21 @@ export function CreateEditOrderModal({
                                 unitPrice: Math.max(0, Number(e.target.value) || 0),
                               })
                             }
-                            aria-label="Unit price in EGP"
-                            className="w-full pl-10 pr-2 py-1.5 text-xs font-mono bg-white border border-[#E2E8F0] rounded-lg focus:outline-none focus:border-[#1D63ED] tabular-nums"
+                            aria-label={isRTL ? 'سعر الوحدة' : 'Unit price in EGP'}
+                            className="w-full ps-10 pe-2 py-1.5 text-xs font-mono bg-white border border-[#E2E8F0] rounded-lg focus:outline-none focus:border-[#1D63ED] tabular-nums"
                           />
                         </div>
                       </div>
                       <div className="sm:col-span-2 flex items-center justify-between sm:justify-end gap-2">
-                        <span className="font-mono text-xs font-semibold text-slate-800 tabular-nums">
-                          {formatEGP(item.quantity * item.unitPrice)}
-                        </span>
+                        <BidiText className="font-mono text-xs font-semibold text-slate-800 tabular-nums">
+                          {formatEGP(item.quantity * item.unitPrice, lang)}
+                        </BidiText>
                         {items.length > 1 && (
                           <button
                             type="button"
                             onClick={() => handleRemoveItem(idx)}
-                            aria-label="Remove item"
-                            className="p-1 text-slate-400 hover:text-rose-600 rounded cursor-pointer"
+                            aria-label={isRTL ? 'حذف المنتج' : 'Remove item'}
+                            className="p-1 text-slate-500 hover:text-rose-700 rounded cursor-pointer"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
@@ -663,13 +718,13 @@ export function CreateEditOrderModal({
 
               {/* Payment & Totals Section */}
               <div className="space-y-4 pt-4 border-t border-slate-100">
-                <h3 className="font-display text-xs font-bold uppercase tracking-wider text-slate-400">
-                  Payment & Fulfillment
+                <h3 className="font-display text-xs font-bold uppercase tracking-wider text-slate-600">
+                  {isRTL ? 'الدفع والتجهيز' : 'Payment & Fulfillment'}
                 </h3>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
                   <div>
                     <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      Payment Method
+                      {isRTL ? 'طريقة الدفع' : 'Payment Method'}
                     </label>
                     <select
                       value={paymentMethod}
@@ -685,21 +740,21 @@ export function CreateEditOrderModal({
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      Payment Status
+                      {isRTL ? 'حالة الدفع' : 'Payment Status'}
                     </label>
                     <select
                       value={paymentStatus}
                       onChange={(e) => setPaymentStatus(e.target.value as PaymentStatus)}
                       className="w-full px-3 py-2 text-xs font-medium bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl cursor-pointer"
                     >
-                      <option value="Paid">Paid</option>
-                      <option value="Pending">Pending</option>
-                      <option value="Refunded">Refunded</option>
+                      <option value="Paid">{isRTL ? 'مدفوع' : 'Paid'}</option>
+                      <option value="Pending">{isRTL ? 'معلّق' : 'Pending'}</option>
+                      <option value="Refunded">{isRTL ? 'مسترد' : 'Refunded'}</option>
                     </select>
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      Shipping (EGP)
+                      {isRTL ? `الشحن (${currencyUnit(lang)})` : 'Shipping (EGP)'}
                     </label>
                     <input
                       type="number"
@@ -714,27 +769,46 @@ export function CreateEditOrderModal({
                   </div>
                 </div>
 
-                {!isEditing && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                   <div>
                     <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      Initial Order Status
+                      {isRTL ? 'منصة الطلب' : 'Sales Channel'}
                     </label>
                     <select
-                      value={status}
-                      onChange={(e) => setStatus(e.target.value as OrderStatus)}
-                      className="w-full sm:w-48 px-3 py-2 text-xs font-medium bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl cursor-pointer"
+                      value={platform}
+                      onChange={(e) => setPlatform(e.target.value as SocialPlatform)}
+                      className="w-full px-3 py-2 text-xs font-medium bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl cursor-pointer"
                     >
-                      <option value="Pending">Pending</option>
-                      <option value="Confirmed">Confirmed</option>
-                      <option value="Processing">Processing</option>
-                      <option value="Shipped">Shipped</option>
+                      <option value="Instagram">Instagram</option>
+                      <option value="WhatsApp">WhatsApp</option>
+                      <option value="Facebook">Facebook</option>
+                      <option value="TikTok">TikTok</option>
                     </select>
                   </div>
-                )}
+
+                  {!isEditing && (
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">
+                        {isRTL ? 'حالة الطلب الأولية' : 'Initial Order Status'}
+                      </label>
+                      <select
+                        value={status}
+                        onChange={(e) => setStatus(e.target.value as OrderStatus)}
+                        className="w-full px-3 py-2 text-xs font-medium bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl cursor-pointer"
+                      >
+                        {(['Pending', 'Confirmed', 'Processing', 'Shipped'] as const).map((s) => (
+                          <option key={s} value={s}>
+                            {statusLabel(s)}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
+                </div>
               </div>
 
               {errorMsg && (
-                <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700 flex items-center gap-2">
+                <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-800 flex items-center gap-2">
                   <AlertCircle className="w-4 h-4 shrink-0" />
                   <span>{errorMsg}</span>
                 </div>
@@ -743,18 +817,18 @@ export function CreateEditOrderModal({
 
             {/* Footer Summary & Submit */}
             <div className="px-6 py-4 border-t border-[#E2E8F0] bg-[#F8FAFC] flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
-              <div className="flex items-center gap-4 text-xs">
-                <span className="text-slate-500">
-                  Subtotal:{' '}
-                  <span className="font-mono font-semibold text-slate-800 tabular-nums">
-                    {formatEGP(subtotal)}
-                  </span>
+              <div className="flex flex-wrap items-center gap-4 text-xs">
+                <span className="text-slate-600">
+                  {isRTL ? 'المجموع الفرعي:' : 'Subtotal:'}{' '}
+                  <BidiText className="font-mono font-semibold text-slate-900 tabular-nums">
+                    {formatEGP(subtotal, lang)}
+                  </BidiText>
                 </span>
-                <span className="text-slate-500">
-                  Total:{' '}
-                  <span className="font-mono text-sm font-bold text-[#1D63ED] tabular-nums">
-                    {formatEGP(total)}
-                  </span>
+                <span className="text-slate-600">
+                  {isRTL ? 'الإجمالي:' : 'Total:'}{' '}
+                  <BidiText className="font-mono text-sm font-bold text-[#1552CC] tabular-nums">
+                    {formatEGP(total, lang)}
+                  </BidiText>
                 </span>
               </div>
 
@@ -765,7 +839,7 @@ export function CreateEditOrderModal({
                   onClick={onClose}
                   className="px-4 py-2 rounded-xl border border-[#E2E8F0] bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer"
                 >
-                  Cancel
+                  {isRTL ? 'إلغاء' : 'Cancel'}
                 </button>
                 <motion.button
                   type="submit"
@@ -776,7 +850,15 @@ export function CreateEditOrderModal({
                   className="px-5 py-2 rounded-xl bg-[#1D63ED] hover:bg-[#1552CC] text-white text-xs font-semibold shadow-sm shadow-[#1D63ED]/25 inline-flex items-center gap-2 cursor-pointer disabled:opacity-70"
                 >
                   {isSaving && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                  <span>{isEditing ? 'Save Changes' : 'Create Order'}</span>
+                  <span>
+                    {isEditing
+                      ? isRTL
+                        ? 'حفظ التعديلات'
+                        : 'Save Changes'
+                      : isRTL
+                      ? 'إنشاء الطلب'
+                      : 'Create Order'}
+                  </span>
                 </motion.button>
               </div>
             </div>

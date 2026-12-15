@@ -23,18 +23,19 @@ import {
   Share2,
   Sparkles,
   Languages,
+  AlertCircle,
 } from 'lucide-react';
 import { AuthUser, Order, ScreenRoute, SocialPlatform } from '../types';
 import { PLATFORM_CHANNELS } from '../data/liveShop';
+import { computeStoreMetrics } from '../data/demoData';
 import { useLanguage } from '../i18n/LanguageContext';
-import { WaslaLogo, OrderStatusBadge, FAST_EASE, formatEGP } from './ui/SharedUI';
+import { WaslaLogo, OrderStatusBadge, FAST_EASE, formatEGP, BidiText } from './ui/SharedUI';
 
 interface AppShellProps {
   currentUser: AuthUser;
   isDemo?: boolean;
-  productsCount?: number;
   activeScreen: ScreenRoute;
-  activePlatform: SocialPlatform;
+  activeOrdersPlatform?: 'All' | SocialPlatform;
   isLiveActive: boolean;
   onSelectPlatform: (platform: SocialPlatform) => void;
   onNavigate: (screen: ScreenRoute) => void;
@@ -44,6 +45,8 @@ interface AppShellProps {
   onOpenOrder: (orderId: string) => void;
   onOpenAIExtractor: () => void;
   onBackToLanding: () => void;
+  onExitDemo: () => void;
+  onCreateStoreFromDemo: () => void;
   onLogout: () => void;
   children: React.ReactNode;
 }
@@ -86,9 +89,8 @@ const PLATFORM_ICONS: Record<SocialPlatform, React.ComponentType<{ className?: s
 export function AppShell({
   currentUser,
   isDemo = false,
-  productsCount = 0,
   activeScreen,
-  activePlatform,
+  activeOrdersPlatform = 'All',
   isLiveActive,
   onSelectPlatform,
   onNavigate,
@@ -98,11 +100,14 @@ export function AppShell({
   onOpenOrder,
   onOpenAIExtractor,
   onBackToLanding,
+  onExitDemo,
+  onCreateStoreFromDemo,
   onLogout,
   children,
 }: AppShellProps) {
   const { lang, isRTL, toggleLang, t } = useLanguage();
   const prefersReduced = useReducedMotion();
+  const metrics = React.useMemo(() => computeStoreMetrics(orders), [orders]);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
@@ -187,7 +192,7 @@ export function AppShell({
       {/* Primary Navigation */}
       <nav className="flex-1 px-3.5 py-5 space-y-5 overflow-y-auto" aria-label="Sidebar">
         <div className="space-y-1">
-          <p className="px-3.5 pb-1.5 text-[11px] font-semibold tracking-wider uppercase text-slate-400">
+          <p className="px-3.5 pb-1.5 text-[11px] font-semibold tracking-wider uppercase text-slate-600">
             {t('nav.workspace')}
           </p>
           {NAV_ITEMS.map((item) => {
@@ -228,7 +233,7 @@ export function AppShell({
                     className={`relative z-10 text-[10px] font-semibold px-1.5 py-0.5 rounded-md ${
                       isActive
                         ? 'bg-white/20 text-white'
-                        : 'bg-rose-50 text-rose-600'
+                        : 'bg-rose-50 text-rose-700'
                     }`}
                   >
                     Live
@@ -239,15 +244,16 @@ export function AppShell({
           })}
         </div>
 
-        {/* Social Commerce Platforms (switches channel & opens Live Shop) */}
+        {/* Social Commerce Platforms (opens Orders filtered by platform) */}
         <div className="space-y-1 pt-2 border-t border-slate-100">
-          <p className="px-3.5 pb-1.5 text-[11px] font-semibold tracking-wider uppercase text-slate-400">
+          <p className="px-3.5 pb-1.5 text-[11px] font-semibold tracking-wider uppercase text-slate-600">
             {t('nav.platforms')}
           </p>
           {PLATFORM_CHANNELS.map((ch) => {
             const Icon = PLATFORM_ICONS[ch.id];
             const isSelectedChannel =
-              activeScreen === 'live-shop' && activePlatform === ch.id;
+              activeScreen === 'orders' && activeOrdersPlatform === ch.id;
+            const channelOrderCount = metrics.platformCounts[ch.id] ?? 0;
             return (
               <motion.button
                 key={ch.id}
@@ -276,11 +282,11 @@ export function AppShell({
                 <span
                   className={`font-mono text-[11px] tabular-nums px-1.5 py-0.5 rounded-md border ${
                     isSelectedChannel
-                      ? 'border-blue-200 bg-white text-[#1D63ED]'
-                      : 'border-slate-200/80 bg-[#F8FAFC] text-slate-500'
+                      ? 'border-blue-200 bg-white text-[#1552CC]'
+                      : 'border-slate-200/80 bg-[#F8FAFC] text-slate-600'
                   }`}
                 >
-                  {isDemo ? ch.baseItemsCount : productsCount}
+                  {channelOrderCount}
                 </span>
               </motion.button>
             );
@@ -353,7 +359,7 @@ export function AppShell({
       animate={{ opacity: 1, y: 0 }}
       exit={prefersReduced ? undefined : { opacity: 0, y: -10 }}
       transition={{ duration: 0.3, ease: FAST_EASE }}
-      className="min-h-screen bg-[#F8FAFC] flex"
+      className="min-h-screen bg-[#F8FAFC] flex overflow-x-hidden"
     >
       {/* Desktop Persistent Sidebar */}
       <aside className="hidden lg:block w-64 shrink-0 sticky top-0 h-screen">
@@ -387,134 +393,171 @@ export function AppShell({
 
       {/* Main Content Area */}
       <div className="flex-1 min-w-0 flex flex-col">
+        {/* Persistent Demo Banner */}
+        {isDemo && (
+          <div
+            role="status"
+            className="bg-amber-50 border-b border-amber-200/90 px-4 sm:px-6 lg:px-8 py-2.5 flex flex-wrap items-center justify-between gap-2.5"
+          >
+            <div className="flex items-center gap-2 text-xs sm:text-sm font-medium text-slate-900 min-w-0">
+              <AlertCircle className="w-4 h-4 text-amber-800 shrink-0" />
+              <span>{t('demo.banner')}</span>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={onCreateStoreFromDemo}
+                className="px-3 py-1.5 rounded-lg bg-[#1D63ED] hover:bg-[#1552CC] text-white text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
+              >
+                {t('demo.createStore')}
+              </button>
+              <button
+                type="button"
+                onClick={onExitDemo}
+                className="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
+              >
+                {t('demo.exitDemo')}
+              </button>
+            </div>
+          </div>
+        )}
+
         {/* Top Header Bar */}
-        <header className="sticky top-0 z-30 h-16 bg-white/95 backdrop-blur-md border-b border-[#E2E8F0] px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3 flex-1 max-w-md">
+        <header className="sticky top-0 z-30 h-16 bg-white/95 backdrop-blur-md border-b border-[#E2E8F0] px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 flex-1 min-w-0 max-w-md">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
-              className="lg:hidden p-2 rounded-xl border border-[#E2E8F0] text-slate-600 hover:bg-slate-50 cursor-pointer"
+              className="lg:hidden p-2 rounded-xl border border-[#E2E8F0] text-slate-600 hover:bg-slate-50 cursor-pointer shrink-0"
               aria-label="Open navigation"
             >
               <Menu className="w-5 h-5" />
             </button>
 
-            {/* Global Search */}
-            <div ref={searchRef} className="relative flex-1">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <input
-                type="text"
-                value={globalSearch}
-                onFocus={() => setSearchFocused(true)}
-                onChange={(e) => {
-                  onGlobalSearchChange(e.target.value);
-                  setSearchFocused(true);
-                }}
-                onKeyDown={handleSearchKeyDown}
-                placeholder={t('header.searchPlaceholder')}
-                className="w-full pl-10 pr-8 py-2 text-sm bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1D63ED]/20 focus:border-[#1D63ED] transition-all"
-              />
-              {globalSearch && (
-                <button
-                  type="button"
-                  onClick={() => onGlobalSearchChange('')}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-md text-slate-400 hover:text-slate-600 cursor-pointer"
-                  aria-label="Clear search"
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
-              )}
-
-              {/* Quick Search Dropdown */}
-              <AnimatePresence>
-                {searchFocused && globalSearch.trim().length > 0 && (
-                  <motion.div
-                    initial={{ opacity: 0, y: 6 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: 4 }}
-                    transition={{ duration: 0.16, ease: FAST_EASE }}
-                    className="absolute left-0 right-0 mt-2 bg-white border border-[#E2E8F0] rounded-xl shadow-lg shadow-slate-900/8 overflow-hidden z-40"
+            {/* Global Search (hidden on Orders screen to avoid duplicate search input) */}
+            {activeScreen !== 'orders' ? (
+              <div ref={searchRef} className="relative flex-1 min-w-0">
+                <Search className="w-4 h-4 text-slate-500 absolute start-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="text"
+                  value={globalSearch}
+                  onFocus={() => setSearchFocused(true)}
+                  onChange={(e) => {
+                    onGlobalSearchChange(e.target.value);
+                    setSearchFocused(true);
+                  }}
+                  onKeyDown={handleSearchKeyDown}
+                  placeholder={t('header.searchPlaceholder')}
+                  className="w-full ps-10 pe-8 py-2 text-sm bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl text-slate-900 placeholder:text-slate-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1D63ED]/20 focus:border-[#1D63ED] transition-all"
+                />
+                {globalSearch && (
+                  <button
+                    type="button"
+                    onClick={() => onGlobalSearchChange('')}
+                    className="absolute end-2.5 top-1/2 -translate-y-1/2 p-1 rounded-md text-slate-500 hover:text-slate-700 cursor-pointer"
+                    aria-label="Clear search"
                   >
-                    {quickSearchMatches.length > 0 ? (
-                      <div className="py-1.5">
-                        <div className="px-3 py-1.5 text-[11px] font-medium text-slate-400">
-                          {isRTL ? 'الطلبات المطابقة' : 'Matching Orders'}
-                        </div>
-                        {quickSearchMatches.map((order) => (
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+
+                {/* Quick Search Dropdown */}
+                <AnimatePresence>
+                  {searchFocused && globalSearch.trim().length > 0 && (
+                    <motion.div
+                      initial={{ opacity: 0, y: 6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: 4 }}
+                      transition={{ duration: 0.16, ease: FAST_EASE }}
+                      className="absolute start-0 end-0 mt-2 bg-white border border-[#E2E8F0] rounded-xl shadow-lg shadow-slate-900/8 overflow-hidden z-40"
+                    >
+                      {quickSearchMatches.length > 0 ? (
+                        <div className="py-1.5">
+                          <div className="px-3 py-1.5 text-[11px] font-medium text-slate-600">
+                            {isRTL ? 'الطلبات المطابقة' : 'Matching Orders'}
+                          </div>
+                          {quickSearchMatches.map((order) => (
+                            <button
+                              key={order.id}
+                              type="button"
+                              onClick={() => {
+                                setSearchFocused(false);
+                                onOpenOrder(order.id);
+                              }}
+                              className="w-full px-3 py-2 flex items-center justify-between gap-3 hover:bg-slate-50 text-start transition-colors cursor-pointer"
+                            >
+                              <div className="min-w-0">
+                                <div className="flex items-center gap-2">
+                                  <BidiText className="font-mono text-xs font-semibold text-slate-900">
+                                    {order.id}
+                                  </BidiText>
+                                  <span className="text-xs text-slate-600 truncate">
+                                    {order.customerName}
+                                  </span>
+                                </div>
+                                <p className="text-[11px] text-slate-600 tabular-nums">
+                                  <BidiText>{formatEGP(order.total, lang)}</BidiText> · {order.date}
+                                </p>
+                              </div>
+                              <OrderStatusBadge status={order.status} />
+                            </button>
+                          ))}
                           <button
-                            key={order.id}
                             type="button"
                             onClick={() => {
                               setSearchFocused(false);
-                              onOpenOrder(order.id);
+                              onNavigate('orders');
                             }}
-                            className="w-full px-3 py-2 flex items-center justify-between gap-3 hover:bg-slate-50 text-left transition-colors cursor-pointer"
+                            className="w-full px-3 py-2 border-t border-slate-100 text-xs font-medium text-[#1D63ED] hover:bg-blue-50/50 flex items-center justify-center gap-1 cursor-pointer"
                           >
-                            <div className="min-w-0">
-                              <div className="flex items-center gap-2">
-                                <span className="font-mono text-xs font-semibold text-slate-900">
-                                  {order.id}
-                                </span>
-                                <span className="text-xs text-slate-500 truncate">
-                                  {order.customerName}
-                                </span>
-                              </div>
-                              <p className="text-[11px] text-slate-400 tabular-nums">
-                                {formatEGP(order.total)} · {order.date}
-                              </p>
-                            </div>
-                            <OrderStatusBadge status={order.status} />
+                            <span>{isRTL ? 'عرض جميع النتائج في الطلبات' : 'View all results in Orders'}</span>
+                            <ArrowUpRight className="w-3.5 h-3.5" />
                           </button>
-                        ))}
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setSearchFocused(false);
-                            onNavigate('orders');
-                          }}
-                          className="w-full px-3 py-2 border-t border-slate-100 text-xs font-medium text-[#1D63ED] hover:bg-blue-50/50 flex items-center justify-center gap-1 cursor-pointer"
-                        >
-                          <span>{isRTL ? 'عرض جميع النتائج في الطلبات' : 'View all results in Orders'}</span>
-                          <ArrowUpRight className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    ) : (
-                      <div className="p-4 text-center">
-                        <p className="text-xs text-slate-500">
-                          {isRTL ? `لا توجد نتائج مطابقة لـ "${globalSearch}"` : `No quick match for "${globalSearch}"`}
-                        </p>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setSearchFocused(false);
-                            onNavigate('orders');
-                          }}
-                          className="mt-2 text-xs font-medium text-[#1D63ED] hover:underline cursor-pointer"
-                        >
-                          {isRTL ? 'فتح شاشة الطلبات' : 'Open Orders filter view'}
-                        </button>
-                      </div>
-                    )}
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </div>
+                        </div>
+                      ) : (
+                        <div className="p-4 text-center">
+                          <p className="text-xs text-slate-600">
+                            {isRTL ? `لا توجد نتائج مطابقة لـ "${globalSearch}"` : `No quick match for "${globalSearch}"`}
+                          </p>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSearchFocused(false);
+                              onNavigate('orders');
+                            }}
+                            className="mt-2 text-xs font-medium text-[#1D63ED] hover:underline cursor-pointer"
+                          >
+                            {isRTL ? 'فتح شاشة الطلبات' : 'Open Orders filter view'}
+                          </button>
+                        </div>
+                      )}
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+            ) : (
+              <div className="text-sm font-semibold text-slate-800 truncate">
+                {t('nav.orders')}
+              </div>
+            )}
           </div>
 
           {/* Right Header Controls */}
-          <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
-            {/* AI Smart Order Extraction Shortcut */}
-            <motion.button
-              type="button"
-              whileHover={prefersReduced ? undefined : { scale: 1.02 }}
-              whileTap={prefersReduced ? undefined : { scale: 0.97 }}
-              transition={{ duration: 0.16, ease: FAST_EASE }}
-              onClick={onOpenAIExtractor}
-              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-50/90 hover:bg-blue-100/80 border border-blue-200/80 text-[#1D63ED] text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
-            >
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>{t('header.aiExtract')}</span>
-            </motion.button>
+          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+            {/* AI Smart Order Extraction Shortcut (hidden on Orders screen to avoid duplicate button) */}
+            {activeScreen !== 'orders' && (
+              <motion.button
+                type="button"
+                whileHover={prefersReduced ? undefined : { scale: 1.02 }}
+                whileTap={prefersReduced ? undefined : { scale: 0.97 }}
+                transition={{ duration: 0.16, ease: FAST_EASE }}
+                onClick={onOpenAIExtractor}
+                className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-50/90 hover:bg-blue-100/80 border border-blue-200/80 text-[#1552CC] text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>{t('header.aiExtract')}</span>
+              </motion.button>
+            )}
 
             {/* EN / عربي Language Toggle */}
             <button
@@ -549,19 +592,19 @@ export function AppShell({
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: 4, scale: 0.97 }}
                     transition={{ duration: 0.18, ease: FAST_EASE }}
-                    className={`absolute ${isRTL ? 'left-0' : 'right-0'} mt-2 w-72 bg-white border border-[#E2E8F0] rounded-xl shadow-lg shadow-slate-900/8 p-4 z-40`}
+                    className={`absolute ${isRTL ? 'left-0' : 'right-0'} mt-2 w-72 max-w-[calc(100vw-2rem)] bg-white border border-[#E2E8F0] rounded-xl shadow-lg shadow-slate-900/8 p-4 z-40`}
                   >
                     <h3 className="font-display text-sm font-semibold text-slate-900">
                       {isRTL ? 'دليل مساحة عمل وصلة' : 'Wasla Workspace Guide'}
                     </h3>
-                    <p className="text-xs text-slate-500 mt-1.5 leading-relaxed">
+                    <p className="text-xs text-slate-600 mt-1.5 leading-relaxed">
                       {isRTL
                         ? 'اضغط على أي طلب لعرض التفاصيل وتحديث الحالة ونسخ رسائل المتابعة، أو استخدم الاستخراج الذكي لتحويل رسائل العملاء إلى طلبات.'
                         : 'Click any order row to inspect items, customer shipping details, or use AI Order Extract to parse customer DMs.'}
                     </p>
                     {orders.length > 0 && (
                       <div className="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between">
-                        <span className="text-xs text-slate-400">
+                        <span className="text-xs text-slate-600">
                           {isRTL ? 'أحدث طلب' : 'Latest Order'}
                         </span>
                         <button
@@ -572,7 +615,7 @@ export function AppShell({
                           }}
                           className="text-xs font-semibold text-[#1D63ED] hover:underline cursor-pointer font-mono"
                         >
-                          {orders[0].id} →
+                          <BidiText>{orders[0].id}</BidiText>
                         </button>
                       </div>
                     )}
@@ -595,7 +638,7 @@ export function AppShell({
               >
                 <Bell className="w-[18px] h-[18px]" />
                 {orders.length > 0 && (
-                  <span className="absolute top-1.5 right-2 w-2 h-2 rounded-full bg-[#1D63ED]" />
+                  <span className="absolute top-1.5 end-2 w-2 h-2 rounded-full bg-[#1D63ED]" />
                 )}
               </button>
 
@@ -606,19 +649,19 @@ export function AppShell({
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: 4, scale: 0.97 }}
                     transition={{ duration: 0.18, ease: FAST_EASE }}
-                    className={`absolute ${isRTL ? 'left-0' : 'right-0'} mt-2 w-80 bg-white border border-[#E2E8F0] rounded-xl shadow-lg shadow-slate-900/8 overflow-hidden z-40`}
+                    className={`absolute ${isRTL ? 'left-0' : 'right-0'} mt-2 w-80 max-w-[calc(100vw-2rem)] bg-white border border-[#E2E8F0] rounded-xl shadow-lg shadow-slate-900/8 overflow-hidden z-40`}
                   >
                     <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
                       <span className="font-display text-sm font-semibold text-slate-900">
                         {isRTL ? 'تحديثات الطلبات الأخيرة' : 'Recent Order Updates'}
                       </span>
-                      <span className="text-xs text-slate-400 tabular-nums">
+                      <span className="text-xs text-slate-600 tabular-nums">
                         {orders.slice(0, 3).length} {isRTL ? 'أحدث' : 'latest'}
                       </span>
                     </div>
                     <div className="divide-y divide-slate-100">
                       {orders.length === 0 ? (
-                        <div className="px-4 py-6 text-center text-xs text-slate-400">
+                        <div className="px-4 py-6 text-center text-xs text-slate-600">
                           {isRTL ? 'لا توجد تحديثات للطلبات بعد.' : 'No order updates yet.'}
                         </div>
                       ) : (
@@ -630,16 +673,16 @@ export function AppShell({
                               setNotifOpen(false);
                               onOpenOrder(order.id);
                             }}
-                            className="w-full px-4 py-3 text-left hover:bg-slate-50 transition-colors cursor-pointer"
+                            className="w-full px-4 py-3 text-start hover:bg-slate-50 transition-colors cursor-pointer"
                           >
                             <div className="flex items-center justify-between gap-2">
-                              <span className="font-mono text-xs font-semibold text-slate-900">
+                              <BidiText className="font-mono text-xs font-semibold text-slate-900">
                                 {order.id}
-                              </span>
+                              </BidiText>
                               <OrderStatusBadge status={order.status} />
                             </div>
-                            <p className="text-xs text-slate-500 mt-1 truncate">
-                              {order.customerName} · {formatEGP(order.total)}
+                            <p className="text-xs text-slate-600 mt-1 truncate">
+                              {order.customerName} · <BidiText>{formatEGP(order.total, lang)}</BidiText>
                             </p>
                           </button>
                         ))
@@ -670,23 +713,25 @@ export function AppShell({
                   />
                 ) : (
                   <div className="w-8 h-8 rounded-full bg-[#1D63ED] text-white font-display font-bold text-xs flex items-center justify-center shrink-0">
-                    {currentUser.name
-                      .split(' ')
-                      .map((n) => n[0])
-                      .slice(0, 2)
-                      .join('')
-                      .toUpperCase()}
+                    {isDemo
+                      ? 'DS'
+                      : currentUser.name
+                          .split(' ')
+                          .map((n) => n[0])
+                          .slice(0, 2)
+                          .join('')
+                          .toUpperCase()}
                   </div>
                 )}
                 <div className="hidden sm:block text-start">
                   <p className="text-sm font-semibold text-slate-900 leading-tight whitespace-nowrap">
-                    {currentUser.name}
+                    {isDemo ? (isRTL ? 'المتجر التجريبي' : 'Demo Store') : currentUser.name}
                   </p>
-                  <p className="text-[11px] text-slate-500 leading-tight whitespace-nowrap">
-                    {currentUser.role}
+                  <p className="text-[11px] text-slate-600 leading-tight whitespace-nowrap">
+                    {isDemo ? (isRTL ? 'مساحة عمل تجريبية' : 'Demo Workspace') : currentUser.role}
                   </p>
                 </div>
-                <ChevronDown className="w-4 h-4 text-slate-400 hidden sm:block" />
+                <ChevronDown className="w-4 h-4 text-slate-500 hidden sm:block" />
               </button>
 
               <AnimatePresence>
@@ -696,11 +741,15 @@ export function AppShell({
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: 4, scale: 0.97 }}
                     transition={{ duration: 0.18, ease: FAST_EASE }}
-                    className={`absolute ${isRTL ? 'left-0' : 'right-0'} mt-2 w-52 bg-white border border-[#E2E8F0] rounded-xl shadow-lg shadow-slate-900/8 py-1.5 z-40`}
+                    className={`absolute ${isRTL ? 'left-0' : 'right-0'} mt-2 w-52 max-w-[calc(100vw-2rem)] bg-white border border-[#E2E8F0] rounded-xl shadow-lg shadow-slate-900/8 py-1.5 z-40`}
                   >
                     <div className="px-3.5 py-2 border-b border-slate-100">
-                      <p className="text-xs font-semibold text-slate-900">{currentUser.name}</p>
-                      <p className="text-[11px] text-slate-500 truncate">{currentUser.email}</p>
+                      <p className="text-xs font-semibold text-slate-900">
+                        {isDemo ? (isRTL ? 'المتجر التجريبي' : 'Demo Store') : currentUser.name}
+                      </p>
+                      <p className="text-[11px] text-slate-600 truncate" dir="ltr">
+                        {currentUser.email}
+                      </p>
                     </div>
                     <button
                       type="button"
@@ -710,19 +759,20 @@ export function AppShell({
                       }}
                       className="w-full px-3.5 py-2 text-start text-sm text-slate-600 hover:bg-slate-50 hover:text-slate-900 flex items-center gap-2.5 transition-colors cursor-pointer"
                     >
-                      <Settings className="w-4 h-4 text-slate-400" />
+                      <Settings className="w-4 h-4 text-slate-500" />
                       <span>{t('nav.settings')}</span>
                     </button>
                     <button
                       type="button"
                       onClick={() => {
                         setProfileMenuOpen(false);
-                        onLogout();
+                        if (isDemo) onExitDemo();
+                        else onLogout();
                       }}
                       className="w-full px-3.5 py-2 text-start text-sm text-rose-600 hover:bg-rose-50/70 flex items-center gap-2.5 transition-colors cursor-pointer"
                     >
                       <LogOut className="w-4 h-4" />
-                      <span>{t('nav.logout')}</span>
+                      <span>{isDemo ? t('demo.exitDemo') : t('nav.logout')}</span>
                     </button>
                   </motion.div>
                 )}
