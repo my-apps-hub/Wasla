@@ -55,28 +55,21 @@ export function ProductsScreen({
   const [image, setImage] = useState(THUMBNAILS[0].src);
   const [formError, setFormError] = useState('');
 
+  const storeMetrics = useMemo(() => computeStoreMetrics(orders), [orders]);
+
   const enrichedProducts = useMemo(() => {
+    const metricsBySku = new Map(
+      storeMetrics.byProduct.map((m) => [m.sku.trim().toLowerCase(), m])
+    );
     return products.map((prod) => {
-      let unitsSold = 0;
-      let orderRevenue = 0;
-      for (const order of orders) {
-        if (order.status === 'Cancelled') continue;
-        for (const item of order.items) {
-          if (item.sku.toLowerCase() === prod.sku.toLowerCase()) {
-            unitsSold += item.quantity;
-            orderRevenue += item.quantity * item.unitPrice;
-          }
-        }
-      }
+      const m = metricsBySku.get(prod.sku.trim().toLowerCase());
       return {
         ...prod,
-        unitsSold,
-        orderRevenue,
+        unitsSold: m?.unitsSold ?? 0,
+        orderRevenue: m?.revenue ?? 0,
       };
     });
-  }, [products, orders]);
-
-  const storeMetrics = useMemo(() => computeStoreMetrics(orders), [orders]);
+  }, [products, storeMetrics]);
 
   const lowStockProducts = useMemo(
     () =>

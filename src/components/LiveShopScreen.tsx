@@ -89,39 +89,23 @@ export function LiveShopScreen({
 
   const [commentInput, setCommentInput] = useState('');
 
-  // Enrich catalog items with live order counts from actual Wasla orders
+  const storeMetrics = useMemo(() => computeStoreMetrics(orders), [orders]);
+
+  // Enrich catalog items strictly from computed non-cancelled Wasla order metrics
   const productRows = useMemo(() => {
+    const metricsBySku = new Map(
+      storeMetrics.byProduct.map((m) => [m.sku.trim().toLowerCase(), m])
+    );
     return liveState.products.map((prod) => {
-      let liveOrderCount = 0;
-      let livePaidCount = 0;
-      let liveOrderRevenue = 0;
-
-      for (const order of orders) {
-        if (order.status === 'Cancelled') continue;
-        for (const item of order.items) {
-          if (item.sku.toLowerCase() === prod.sku.toLowerCase()) {
-            liveOrderCount += item.quantity;
-            liveOrderRevenue += item.quantity * item.unitPrice;
-            if (order.paymentStatus === 'Paid') {
-              livePaidCount += item.quantity;
-            }
-          }
-        }
-      }
-
-      const totalOrders = prod.baseOrders + liveOrderCount;
-      const totalPaid = prod.basePaid + livePaidCount;
-      const totalRevenue =
-        prod.basePaid * prod.unitPrice + liveOrderRevenue;
-
+      const m = metricsBySku.get(prod.sku.trim().toLowerCase());
       return {
         ...prod,
-        totalOrders,
-        totalPaid,
-        totalRevenue,
+        totalOrders: m?.unitsSold ?? 0,
+        totalPaid: m?.paidUnits ?? 0,
+        totalRevenue: m?.revenue ?? 0,
       };
     });
-  }, [liveState.products, orders]);
+  }, [liveState.products, storeMetrics]);
 
   const filteredProducts = useMemo(() => {
     const q = productQuery.trim().toLowerCase();
@@ -133,14 +117,8 @@ export function LiveShopScreen({
     );
   }, [productRows, productQuery]);
 
-  const storeMetrics = useMemo(() => computeStoreMetrics(orders), [orders]);
-
   const liveMetrics = useMemo(() => {
-    const activeOrders = orders.filter((o) => o.status !== 'Cancelled');
-    const totalUnitSales = activeOrders.reduce(
-      (sum, o) => sum + o.items.reduce((q, item) => q + item.quantity, 0),
-      0
-    );
+    const totalUnitSales = storeMetrics.totalUnitsSold;
     const totalRevenue = storeMetrics.totalRevenue;
     const grossMarginPercent = totalRevenue > 0 ? 34 : 0;
     const avgCtr =

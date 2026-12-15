@@ -352,7 +352,7 @@ export function AppShell({
       animate={{ opacity: 1, y: 0 }}
       exit={prefersReduced ? undefined : { opacity: 0, y: -10 }}
       transition={{ duration: 0.3, ease: FAST_EASE }}
-      className="min-h-screen bg-[#F8FAFC] flex overflow-x-hidden"
+      className="min-h-screen bg-[#F8FAFC] flex overflow-x-clip"
     >
       {/* Desktop Persistent Sidebar */}
       <aside className="hidden lg:block w-64 shrink-0 sticky top-0 h-screen">

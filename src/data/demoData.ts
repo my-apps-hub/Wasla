@@ -749,6 +749,15 @@ export interface CityBreakdownEntry {
   revenue: number;
 }
 
+export interface ProductMetrics {
+  sku: string;
+  title: string;
+  image: string;
+  unitsSold: number;
+  paidUnits: number;
+  revenue: number;
+}
+
 export interface StoreMetrics {
   totalOrders: number;
   activeOrdersCount: number;
@@ -769,6 +778,7 @@ export interface StoreMetrics {
   cityBreakdown: CityBreakdownEntry[];
   byPlatform: { platform: SocialPlatform; count: number; revenue: number }[];
   platformCounts: Record<SocialPlatform, number>;
+  byProduct: ProductMetrics[];
 }
 
 const PLATFORMS_ORDER: SocialPlatform[] = ['Instagram', 'WhatsApp', 'Facebook', 'TikTok'];
@@ -810,6 +820,32 @@ export function computeStoreMetrics(orders: Order[]): StoreMetrics {
   const byCity: [string, number][] = cityBreakdown
     .filter((entry) => entry.revenue > 0)
     .map((entry) => [entry.city, entry.revenue]);
+
+  const prodAgg = new Map<string, ProductMetrics>();
+  for (const o of activeOrders) {
+    const isPaid = o.paymentStatus === 'Paid';
+    for (const item of o.items) {
+      const key = (item.sku || item.title).trim().toLowerCase();
+      const prev = prodAgg.get(key);
+      if (prev) {
+        prev.unitsSold += item.quantity;
+        if (isPaid) prev.paidUnits += item.quantity;
+        prev.revenue += item.quantity * item.unitPrice;
+      } else {
+        prodAgg.set(key, {
+          sku: item.sku,
+          title: item.title,
+          image: item.image,
+          unitsSold: item.quantity,
+          paidUnits: isPaid ? item.quantity : 0,
+          revenue: item.quantity * item.unitPrice,
+        });
+      }
+    }
+  }
+  const byProduct = Array.from(prodAgg.values()).sort(
+    (a, b) => b.revenue - a.revenue
+  );
 
   const platformCounts: Record<SocialPlatform, number> = {
     TikTok: 0,
@@ -859,5 +895,6 @@ export function computeStoreMetrics(orders: Order[]): StoreMetrics {
     cityBreakdown,
     byPlatform,
     platformCounts,
+    byProduct,
   };
 }

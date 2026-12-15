@@ -793,7 +793,8 @@ export function OrderDetailsScreen({
                     {order.customerName}
                   </p>
                   <p className="text-xs text-slate-600">
-                    {localizeCity(order.city, lang)}, {isRTL ? 'مصر' : 'Egypt'}
+                    {localizeCity(order.city, lang)}
+                    {isRTL ? '، مصر' : ', Egypt'}
                   </p>
                 </div>
               </div>

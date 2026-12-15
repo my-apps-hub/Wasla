@@ -144,12 +144,64 @@ function computeNextOrderNumber(orders: Order[], isDemo: boolean): string {
   return `#WSL-${maxNum + 1}`;
 }
 
+const DEMO_SESSION_KEY = 'wasla-demo';
+
+const WORKSPACE_ROUTE_PATHS: Record<string, ScreenRoute> = {
+  '/dashboard': 'dashboard',
+  '/live-shop': 'live-shop',
+  '/orders': 'orders',
+  '/order-details': 'order-details',
+  '/customers': 'customers',
+  '/products': 'products',
+  '/analytics': 'analytics',
+  '/settings': 'settings',
+};
+
+function hasDemoSessionFlag(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    return window.sessionStorage.getItem(DEMO_SESSION_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function setDemoSessionFlag(active: boolean): void {
+  if (typeof window === 'undefined') return;
+  try {
+    if (active) {
+      window.sessionStorage.setItem(DEMO_SESSION_KEY, '1');
+    } else {
+      window.sessionStorage.removeItem(DEMO_SESSION_KEY);
+    }
+  } catch {
+    // Ignore storage restrictions
+  }
+}
+
+function getWorkspaceRouteFromPath(pathname: string): ScreenRoute | null {
+  const normalized = pathname.toLowerCase().replace(/\/+$/, '') || '/';
+  return WORKSPACE_ROUTE_PATHS[normalized] || null;
+}
+
 function getInitialViewMode(): AppViewMode {
   if (typeof window === 'undefined') return 'landing';
-  const path = window.location.pathname.toLowerCase();
+  const path = window.location.pathname.toLowerCase().replace(/\/+$/, '') || '/';
   if (path === '/login') return 'login';
   if (path === '/signup') return 'signup';
+  if (hasDemoSessionFlag() && getWorkspaceRouteFromPath(path)) {
+    return 'workspace';
+  }
   return 'landing';
+}
+
+function getInitialActiveScreen(): ScreenRoute {
+  if (typeof window === 'undefined') return 'dashboard';
+  if (hasDemoSessionFlag()) {
+    const matched = getWorkspaceRouteFromPath(window.location.pathname);
+    if (matched) return matched;
+  }
+  return 'dashboard';
 }
 
 export default function App() {
@@ -160,7 +212,9 @@ export default function App() {
   const [pendingOnboardingUser, setPendingOnboardingUser] = useState<AuthUser | null>(
     null
   );
-  const [activeScreen, setActiveScreen] = useState<ScreenRoute>('dashboard');
+  const [activeScreen, setActiveScreen] = useState<ScreenRoute>(() =>
+    getInitialActiveScreen()
+  );
   const [ordersPlatformFilter, setOrdersPlatformFilter] = useState<
     'All' | SocialPlatform
   >('All');
@@ -196,14 +250,14 @@ export default function App() {
           ? '/signup'
           : viewMode === 'onboarding'
           ? '/onboarding'
-          : '/dashboard';
+          : `/${activeScreen}`;
       if (window.location.pathname !== targetPath) {
         window.history.replaceState(null, '', targetPath);
       }
     } catch {
       // Ignore history errors in restricted frames
     }
-  }, [viewMode]);
+  }, [viewMode, activeScreen]);
 
   const isFirebaseMode = Boolean(
     isFirebaseConfigured &&
@@ -313,6 +367,7 @@ export default function App() {
 
         setSignedInUser(nextUser);
         if (mode !== 'workspace' && mode !== 'onboarding') return;
+        if (hasDemoSessionFlag()) return;
 
         setCurrentUser((prev) => (prev.isDemo ? prev : nextUser));
         if (nextUser.needsOnboarding && mode === 'workspace') {
@@ -866,16 +921,19 @@ export default function App() {
   );
 
   const handleOpenLogin = () => {
+    setDemoSessionFlag(false);
     setViewMode('login');
     window.scrollTo(0, 0);
   };
 
   const handleOpenSignup = () => {
+    setDemoSessionFlag(false);
     setViewMode('signup');
     window.scrollTo(0, 0);
   };
 
   const handleEnterWorkspace = (targetScreen: ScreenRoute, orderId?: string) => {
+    setDemoSessionFlag(true);
     setCurrentUser(SINGLE_DEMO_USER);
     setOrdersPlatformFilter('All');
     setSearchQuery('');
@@ -893,6 +951,7 @@ export default function App() {
     setCurrentUser(user);
     setOrdersPlatformFilter('All');
     if (user.isDemo) {
+      setDemoSessionFlag(true);
       setSignedInUser(null);
       setPendingOnboardingUser(null);
       restoreDemoState();
@@ -908,6 +967,7 @@ export default function App() {
       });
       return;
     }
+    setDemoSessionFlag(false);
     setSignedInUser(user);
 
     initializeRealUserWorkspace(user);
@@ -1031,6 +1091,7 @@ export default function App() {
   };
 
   const handleLogout = async () => {
+    setDemoSessionFlag(false);
     const uidToClear = currentUser.uid || signedInUser?.uid;
     if (uidToClear) {
       try {
@@ -1064,6 +1125,7 @@ export default function App() {
   };
 
   const handleExitDemo = () => {
+    setDemoSessionFlag(false);
     setSearchQuery('');
     setOrdersPlatformFilter('All');
     setPendingOnboardingUser(null);
@@ -1075,6 +1137,7 @@ export default function App() {
   };
 
   const handleCreateStoreFromDemo = () => {
+    setDemoSessionFlag(false);
     setSearchQuery('');
     setOrdersPlatformFilter('All');
     setPendingOnboardingUser(null);

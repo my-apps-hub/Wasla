@@ -36,32 +36,13 @@ export function AnalyticsScreen({ orders }: AnalyticsScreenProps) {
     const store = computeStoreMetrics(filteredOrders);
     const activeOrders = filteredOrders.filter((o) => o.status !== 'Cancelled');
 
-    // Best-selling products calculated directly from order items
-    const prodMap = new Map<
-      string,
-      { title: string; sku: string; units: number; revenue: number; image: string }
-    >();
-    for (const o of activeOrders) {
-      for (const item of o.items) {
-        const key = item.sku || item.title;
-        const prev = prodMap.get(key);
-        if (prev) {
-          prev.units += item.quantity;
-          prev.revenue += item.quantity * item.unitPrice;
-        } else {
-          prodMap.set(key, {
-            title: item.title,
-            sku: item.sku,
-            units: item.quantity,
-            revenue: item.quantity * item.unitPrice,
-            image: item.image,
-          });
-        }
-      }
-    }
-    const bestSellers = Array.from(prodMap.values()).sort(
-      (a, b) => b.revenue - a.revenue
-    );
+    const bestSellers = store.byProduct.map((p) => ({
+      title: p.title,
+      sku: p.sku,
+      units: p.unitsSold,
+      revenue: p.revenue,
+      image: p.image,
+    }));
 
     // Daily trend ascending
     const dateMap = new Map<string, { label: string; value: number }>();
