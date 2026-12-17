@@ -16,6 +16,20 @@
   h1, h2, h3, h4, .font-display {
     font-family: var(--font-display);
   }
+
+  html[lang="ar"] body,
+  html[lang="ar"] h1,
+  html[lang="ar"] h2,
+  html[lang="ar"] h3,
+  html[lang="ar"] h4,
+  html[lang="ar"] .font-display {
+    font-family: "IBM Plex Sans Arabic", "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  }
+
+  [dir="rtl"] [class*="tracking-"]:not([dir="ltr"]):not([dir="ltr"] *),
+  [dir="rtl"][class*="tracking-"] {
+    letter-spacing: normal !important;
+  }
 }
 
 @media (prefers-reduced-motion: no-preference) {

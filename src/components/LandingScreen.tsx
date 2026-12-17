@@ -258,7 +258,9 @@ export function LandingScreen({
                   ? 'تجارتك الإلكترونية، متصلة في مكان واحد.'
                   : 'Your Online Business, All Connected.'
               }
-              className="font-display text-3xl sm:text-5xl lg:text-[3.5rem] font-bold text-slate-900 tracking-tight leading-[1.1] text-balance"
+              className={`font-display text-3xl sm:text-5xl lg:text-[3.5rem] font-bold text-slate-900 ${
+                isRTL ? 'leading-[1.22]' : 'tracking-tight leading-[1.1]'
+              } text-balance`}
             />
 
             <motion.p
@@ -426,13 +428,13 @@ export function LandingScreen({
           </div>
         </div>
 
-        {/* Full-Width Oversized Wasla-Blue Wordmark (LTR locked, zero horizontal overflow) */}
+        {/* Full-Width Oversized Wasla-Blue Wordmark (LTR locked, generous bottom clearance so never clipped) */}
         <div
           dir="ltr"
           aria-hidden="true"
-          className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 pt-2 pb-4 select-none overflow-hidden"
+          className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-8 sm:pb-12 select-none overflow-hidden"
         >
-          <p className="font-display font-extrabold tracking-tighter text-center text-[#1D63ED]/15 leading-[0.86] text-[clamp(4rem,22vw,13.5rem)] whitespace-nowrap">
+          <p className="font-display font-extrabold tracking-tighter text-center text-[#1D63ED]/15 leading-[1.08] text-[clamp(3.75rem,18vw,11.75rem)] whitespace-nowrap">
             WASLA
           </p>
         </div>

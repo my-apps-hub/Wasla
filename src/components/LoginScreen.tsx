@@ -434,19 +434,19 @@ export function LoginFormPanel({
   return (
     <div
       dir={dir}
-      className="w-full min-h-full flex flex-col justify-center px-5 py-5 sm:py-7 sm:px-8 lg:px-11 bg-white"
+      className="w-full min-h-full flex flex-col justify-center px-5 py-4 md:py-5 sm:px-8 lg:px-10 bg-white"
     >
-      <div className="w-full max-w-[392px] mx-auto my-auto">
+      <div className="w-full max-w-[388px] mx-auto my-auto">
         {/* Centered Wasla Brand Mark (desktop, compact mobile header already displays logo) */}
-        <div className="hidden md:flex justify-center mb-4">
+        <div className="hidden md:flex justify-center mb-3">
           <button
             type="button"
             onClick={onBackToLanding}
             title={isRTL ? 'العودة للرئيسية' : 'Back to home'}
             aria-label={isRTL ? 'العودة إلى الصفحة الرئيسية' : 'Back to landing page'}
-            className="rounded-xl p-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D63ED] cursor-pointer"
+            className="rounded-xl p-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D63ED] cursor-pointer"
           >
-            <WaslaLogo size="md" showText={false} />
+            <WaslaLogo size="sm" showText={false} />
           </button>
         </div>
 
@@ -672,11 +672,14 @@ export function LoginFormPanel({
               <h1
                 ref={headingRef}
                 tabIndex={-1}
-                className="font-display text-2xl sm:text-[26px] font-bold text-slate-900 tracking-tight leading-snug focus:outline-none"
+                className={`font-display text-2xl sm:text-[26px] font-bold text-slate-900 ${
+                  isRTL ? 'leading-snug' : 'tracking-tight leading-snug'
+                } focus:outline-none`}
               >
                 {isRTL ? (
                   <>
-                    مرحباً بعودتك إلى <span className="text-[#1D63ED]">وصلة</span>
+                    <span>مرحباً بعودتك إلى </span>
+                    <span className="text-[#1D63ED]">وصلة</span>
                   </>
                 ) : (
                   <>

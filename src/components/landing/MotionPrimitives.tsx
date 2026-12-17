@@ -41,7 +41,7 @@ export function KineticTextReveal({
       {words.map((word, idx) => (
         <span
           key={`${word}-${idx}`}
-          className="inline-block overflow-hidden align-bottom me-[0.26em] last:me-0"
+          className="inline-block overflow-hidden align-bottom me-[0.28em] last:me-0"
         >
           <motion.span
             className="inline-block will-change-transform"

@@ -100,22 +100,22 @@ export function PlatformsBeamSection({ isRTL }: { isRTL: boolean }) {
           <div className="lg:col-span-5 space-y-5">
             <SpatialReveal>
               <p className="text-xs font-semibold tracking-wide text-[#1D63ED]">
-                {isRTL ? 'كل قنوات البيع في مكان واحد' : 'All Sales Channels, Organized'}
+                {isRTL ? 'طلباتك من كل المنصات' : 'Orders From Every Channel'}
               </p>
               <KineticTextReveal
                 as="h2"
                 onScroll
                 text={
                   isRTL
-                    ? 'طلباتك من كل المنصات في مساحة عمل واحدة.'
-                    : 'Every customer chat turned into one clean order queue.'
+                    ? 'طلباتك من كل القنوات، منظمة في مكان واحد.'
+                    : 'Orders from all your channels, organized in one place.'
                 }
-                className="font-display text-2xl sm:text-4xl font-bold text-slate-900 tracking-tight leading-[1.15] mt-2 text-balance"
+                className="font-display text-2xl sm:text-4xl font-bold text-slate-900 tracking-tight leading-[1.2] mt-2 text-balance"
               />
               <p className="text-sm sm:text-base text-slate-600 mt-4 leading-relaxed">
                 {isRTL
-                  ? 'لا تدع تفاصيل العملاء وعناوين التوصيل تضيع بين عشرات الرسائل في واتساب وإنستغرام وفيسبوك وتيك توك. الصق الرسالة أو سجّل الطلب في وصلة لتتبع التجهيز والشحن والمخزون من شاشة واحدة.'
-                  : 'Stop losing names, phone numbers, and shipping addresses inside WhatsApp, Instagram, Facebook, and TikTok chat threads. Paste or log incoming orders into Wasla so fulfillment, inventory, and revenue stay organized in one workspace.'}
+                  ? 'سواء جاءت الطلبات عبر واتساب أو إنستغرام أو فيسبوك أو تيك توك، انسخ رسالة العميل أو سجّل الطلب في وصلة لتنظيم بيانات العملاء والتجهيز والمبيعات في مكان واحد—بدون أي تعقيد أو ربط خارجي.'
+                  : 'Whether orders arrive through WhatsApp, Instagram, Facebook, or TikTok, paste customer messages or log orders manually in Wasla so buyer details, fulfillment, and revenue stay organized in one place—no complex integrations needed.'}
               </p>
             </SpatialReveal>
 
@@ -123,22 +123,22 @@ export function PlatformsBeamSection({ isRTL }: { isRTL: boolean }) {
               <div className="grid grid-cols-2 gap-3 pt-1 text-xs">
                 <div className="p-3.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0]">
                   <p className="font-semibold text-slate-900">
-                    {isRTL ? 'لصق واستخراج ذكي' : 'Smart Chat Extraction'}
+                    {isRTL ? 'لصق الرسالة لاستخراج مسودة' : 'Paste & Extract Draft'}
                   </p>
                   <p className="text-slate-600 mt-1 leading-relaxed">
                     {isRTL
-                      ? 'يدعم العربية والإنجليزية للمراجعة الفورية قبل الحفظ'
-                      : 'Parses Arabic & English DMs into an editable draft'}
+                      ? 'الصق نص الرسالة بالعربية أو الإنجليزية للمراجعة الفورية قبل الحفظ'
+                      : 'Paste Arabic or English DMs into an editable draft before saving'}
                   </p>
                 </div>
                 <div className="p-3.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0]">
                   <p className="font-semibold text-slate-900">
-                    {isRTL ? 'تسجيل القناة والعميل' : 'Channel & Buyer History'}
+                    {isRTL ? 'تحديد مصدر كل طلب' : 'Channel Tagging'}
                   </p>
                   <p className="text-slate-600 mt-1 leading-relaxed">
                     {isRTL
-                      ? 'احتفظ بمصدر كل طلب وسجل طلبات العميل'
-                      : 'Track which platform each order came from'}
+                      ? 'صنّف كل طلب حسب المنصة لتتابع مصدر مبيعاتك وسجل العميل'
+                      : 'Tag each order by channel so you know where sales come from'}
                   </p>
                 </div>
               </div>
@@ -243,7 +243,7 @@ export function PlatformsBeamSection({ isRTL }: { isRTL: boolean }) {
                   <div className="relative p-4 sm:p-5 rounded-3xl bg-white border-2 border-[#1D63ED]/30 shadow-[0_20px_50px_-15px_rgba(29,99,237,0.3)] flex flex-col items-center gap-2">
                     <WaslaLogo size="md" />
                     <span className="text-[11px] font-semibold text-[#1D63ED] whitespace-nowrap">
-                      {isRTL ? 'مساحة عمل واحدة' : '1 Workspace'}
+                      {isRTL ? 'قائمة طلبات منظمة' : 'Organized Queue'}
                     </span>
                   </div>
                 </div>
