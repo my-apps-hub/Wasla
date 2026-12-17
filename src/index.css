@@ -102,6 +102,77 @@
   animation: wasla-play-pulse 1.4s cubic-bezier(0.22, 1, 0.36, 1) 0.45s 1 both;
 }
 
+@keyframes wasla-card-float-front {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(0, -13px, 0) rotate(0.7deg);
+  }
+}
+
+@keyframes wasla-card-float-mid {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(0, -9px, 0) rotate(-0.5deg);
+  }
+}
+
+@keyframes wasla-card-float-back {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(0, -6.5px, 0) rotate(0.35deg);
+  }
+}
+
+@keyframes wasla-card-float-mobile {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -4px, 0);
+  }
+}
+
+@keyframes wasla-pill-soft-pulse {
+  0%, 78%, 100% {
+    transform: scale(1);
+    opacity: 0;
+  }
+  84% {
+    transform: scale(1.06);
+    opacity: 0.7;
+  }
+  98% {
+    transform: scale(1.32);
+    opacity: 0;
+  }
+}
+
+.wasla-auth-float-front {
+  animation: wasla-card-float-front 5.4s ease-in-out infinite;
+}
+
+.wasla-auth-float-mid {
+  animation: wasla-card-float-mid 6.2s ease-in-out -0.35s infinite;
+}
+
+.wasla-auth-float-back {
+  animation: wasla-card-float-back 6.8s ease-in-out 0.25s infinite;
+}
+
+.wasla-auth-float-mobile {
+  animation: wasla-card-float-mobile 5.8s ease-in-out infinite;
+}
+
+.wasla-auth-pill-pulse {
+  animation: wasla-pill-soft-pulse 6.2s ease-out 1.2s infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
@@ -110,7 +181,12 @@
   }
   .wasla-shimmer-bar,
   .wasla-play-once,
-  .wasla-border-beam {
+  .wasla-border-beam,
+  .wasla-auth-float-front,
+  .wasla-auth-float-mid,
+  .wasla-auth-float-back,
+  .wasla-auth-float-mobile,
+  .wasla-auth-pill-pulse {
     animation: none !important;
   }
 }

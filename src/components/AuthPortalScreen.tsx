@@ -5,7 +5,6 @@ import {
   useMotionValue,
   useReducedMotion,
   useSpring,
-  useTransform,
 } from 'motion/react';
 import {
   BarChart3,
@@ -79,30 +78,28 @@ export function AuthPortalScreen({
     if (signupEl) signupEl.inert = !isSignup;
   }, [isSignup]);
 
-  // Detect fine desktop pointer (parallax & hover disabled on touch/mobile viewports)
-  const [isDesktopPointer, setIsDesktopPointer] = useState<boolean>(() => {
-    if (typeof window === 'undefined') return false;
-    return window.matchMedia('(hover: hover) and (pointer: fine) and (min-width: 768px)').matches;
+  // Detect desktop viewport width (>= 768px) cleanly like HeroWorkspaceStage
+  const [isDesktopViewport, setIsDesktopViewport] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return true;
+    return window.matchMedia('(min-width: 768px)').matches;
   });
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    const mq = window.matchMedia('(hover: hover) and (pointer: fine) and (min-width: 768px)');
-    const sync = () => setIsDesktopPointer(mq.matches);
+    const mq = window.matchMedia('(min-width: 768px)');
+    const sync = () => setIsDesktopViewport(mq.matches);
     sync();
     mq.addEventListener('change', sync);
     return () => mq.removeEventListener('change', sync);
   }, []);
 
-  // Pause idle float & hover during the login/signup panel slide so cards travel cleanly with 60ms stagger
+  // Pause idle float & hover ONLY on actual Login <-> Signup transitions (StrictMode-safe)
   const [isSliding, setIsSliding] = useState(false);
-  const isFirstModeRender = useRef(true);
+  const prevSlideModeRef = useRef<'login' | 'signup'>(mode);
 
   useEffect(() => {
-    if (isFirstModeRender.current) {
-      isFirstModeRender.current = false;
-      return;
-    }
+    if (prevSlideModeRef.current === mode) return;
+    prevSlideModeRef.current = mode;
     if (prefersReduced) {
       setIsSliding(false);
       return;
@@ -110,7 +107,7 @@ export function AuthPortalScreen({
     setIsSliding(true);
     const timer = window.setTimeout(() => {
       setIsSliding(false);
-    }, 980);
+    }, 950);
     return () => window.clearTimeout(timer);
   }, [mode, prefersReduced]);
 
@@ -185,18 +182,13 @@ export function AuthPortalScreen({
             </div>
 
             {/* Single compact real-data preview card on mobile header (smaller 4px idle float only, no hover/parallax) */}
-            <motion.div
-              animate={
-                prefersReduced || isSliding
-                  ? { y: 0 }
-                  : { y: [0, -2, 0, 2, 0] }
-              }
-              transition={
-                prefersReduced || isSliding
-                  ? { duration: 0.2, ease: 'easeOut' }
-                  : { duration: 5.8, ease: 'easeInOut', repeat: Infinity }
-              }
-              className="mt-3 rounded-2xl bg-white/12 backdrop-blur-md border border-white/20 px-3.5 py-2.5 flex items-center justify-between gap-3 transform-gpu will-change-transform"
+            <div
+              style={{
+                animationPlayState: isSliding ? 'paused' : 'running',
+              }}
+              className={`mt-3 rounded-2xl bg-white/12 backdrop-blur-md border border-white/20 px-3.5 py-2.5 flex items-center justify-between gap-3 will-change-transform ${
+                prefersReduced ? '' : 'wasla-auth-float-mobile'
+              }`}
             >
               {isSignup ? (
                 <>
@@ -234,7 +226,7 @@ export function AuthPortalScreen({
                   </span>
                 </>
               )}
-            </motion.div>
+            </div>
           </div>
 
           <div className="flex-1 flex flex-col justify-start pt-1 pb-6">
@@ -366,7 +358,7 @@ export function AuthPortalScreen({
           <AuthVisualPanel
             isSignup={isSignup}
             isSliding={isSliding}
-            isDesktopPointer={isDesktopPointer}
+            isDesktopViewport={isDesktopViewport}
             prefersReduced={Boolean(prefersReduced)}
             dirSign={dirSign}
             panelSlideX={panelSlideX}
@@ -387,7 +379,7 @@ type CardId = 'analytics' | 'order' | 'dashboard';
 interface AuthVisualPanelProps {
   isSignup: boolean;
   isSliding: boolean;
-  isDesktopPointer: boolean;
+  isDesktopViewport: boolean;
   prefersReduced: boolean;
   dirSign: 1 | -1;
   panelSlideX: string;
@@ -401,7 +393,7 @@ interface AuthVisualPanelProps {
 function AuthVisualPanel({
   isSignup,
   isSliding,
-  isDesktopPointer,
+  isDesktopViewport,
   prefersReduced,
   dirSign,
   panelSlideX,
@@ -412,93 +404,93 @@ function AuthVisualPanel({
   statusLabel,
 }: AuthVisualPanelProps) {
   const panelSurfaceRef = useRef<HTMLDivElement>(null);
+  const lastTouchTimeRef = useRef(0);
   const [hoveredCard, setHoveredCard] = useState<CardId | null>(null);
 
-  const allowInteractiveMotion = isDesktopPointer && !prefersReduced && !isSliding;
+  const allowInteractiveMotion = isDesktopViewport && !prefersReduced && !isSliding;
 
-  // Cursor normalized coordinates (-1..1) & subtle cursor-following glow (compositor only)
-  const rawPointerX = useMotionValue(0);
-  const rawPointerY = useMotionValue(0);
+  // Always-bound per-card parallax springs (front: 12px, middle: 7px, back: -4px)
+  // Using dedicated springs keeps MotionValue bindings active from mount with zero restarts
+  const springConfig = { stiffness: 130, damping: 22, mass: 0.6 };
+  const rawAnalyticsX = useMotionValue(0);
+  const rawAnalyticsY = useMotionValue(0);
+  const rawOrderX = useMotionValue(0);
+  const rawOrderY = useMotionValue(0);
+  const rawDashboardX = useMotionValue(0);
+  const rawDashboardY = useMotionValue(0);
+
+  const analyticsParallaxX = useSpring(rawAnalyticsX, springConfig);
+  const analyticsParallaxY = useSpring(rawAnalyticsY, springConfig);
+  const orderParallaxX = useSpring(rawOrderX, springConfig);
+  const orderParallaxY = useSpring(rawOrderY, springConfig);
+  const dashboardParallaxX = useSpring(rawDashboardX, springConfig);
+  const dashboardParallaxY = useSpring(rawDashboardY, springConfig);
+
+  // Subtle cursor-following soft light inside the blue panel
   const rawGlowX = useMotionValue(0);
   const rawGlowY = useMotionValue(0);
   const rawGlowOpacity = useMotionValue(0);
-
-  const springConfig = { stiffness: 125, damping: 22, mass: 0.65 };
-  const smoothPointerX = useSpring(rawPointerX, springConfig);
-  const smoothPointerY = useSpring(rawPointerY, springConfig);
-  const smoothGlowX = useSpring(rawGlowX, { stiffness: 160, damping: 24, mass: 0.5 });
-  const smoothGlowY = useSpring(rawGlowY, { stiffness: 160, damping: 24, mass: 0.5 });
+  const smoothGlowX = useSpring(rawGlowX, { stiffness: 165, damping: 24, mass: 0.5 });
+  const smoothGlowY = useSpring(rawGlowY, { stiffness: 165, damping: 24, mass: 0.5 });
   const smoothGlowOpacity = useSpring(rawGlowOpacity, { stiffness: 180, damping: 26 });
 
-  // Depth weights smoothly adapt when front/middle roles swap between Login & Signup
-  const orderDepthTarget = isSignup ? 12 : 7;
-  const dashboardDepthTarget = isSignup ? 7 : 12;
-  const orderDepth = useSpring(orderDepthTarget, { stiffness: 120, damping: 22 });
-  const dashboardDepth = useSpring(dashboardDepthTarget, { stiffness: 120, damping: 22 });
-  const analyticsDepth = -4; // Back card moves slightly away for crisp 3D depth separation
+  const resetPointerMotion = () => {
+    setHoveredCard(null);
+    rawAnalyticsX.set(0);
+    rawAnalyticsY.set(0);
+    rawOrderX.set(0);
+    rawOrderY.set(0);
+    rawDashboardX.set(0);
+    rawDashboardY.set(0);
+    rawGlowOpacity.set(0);
+  };
 
-  useEffect(() => {
-    orderDepth.set(orderDepthTarget);
-    dashboardDepth.set(dashboardDepthTarget);
-  }, [orderDepth, orderDepthTarget, dashboardDepth, dashboardDepthTarget]);
-
-  // Clear hover & return parallax to rest whenever panel slides or interactive motion turns off
+  // Clear hover & spring parallax back to rest whenever sliding starts or reduced motion toggles
   useEffect(() => {
     if (!allowInteractiveMotion) {
-      setHoveredCard(null);
-      rawPointerX.set(0);
-      rawPointerY.set(0);
-      rawGlowOpacity.set(0);
+      resetPointerMotion();
     }
-  }, [allowInteractiveMotion, rawPointerX, rawPointerY, rawGlowOpacity]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [allowInteractiveMotion]);
 
-  const analyticsParallaxX = useTransform(smoothPointerX, (vx) => vx * analyticsDepth);
-  const analyticsParallaxY = useTransform(smoothPointerY, (vy) => vy * analyticsDepth);
+  const isRecentTouch = () => Date.now() - lastTouchTimeRef.current < 800;
 
-  const orderParallaxX = useTransform(
-    [smoothPointerX, orderDepth],
-    ([vx, d]) => (vx as number) * (d as number)
-  );
-  const orderParallaxY = useTransform(
-    [smoothPointerY, orderDepth],
-    ([vy, d]) => (vy as number) * (d as number)
-  );
+  const handlePanelTouchStart = () => {
+    lastTouchTimeRef.current = Date.now();
+    resetPointerMotion();
+  };
 
-  const dashboardParallaxX = useTransform(
-    [smoothPointerX, dashboardDepth],
-    ([vx, d]) => (vx as number) * (d as number)
-  );
-  const dashboardParallaxY = useTransform(
-    [smoothPointerY, dashboardDepth],
-    ([vy, d]) => (vy as number) * (d as number)
-  );
-
-  const handlePanelPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!allowInteractiveMotion || e.pointerType === 'touch') return;
+  const handlePanelMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (!allowInteractiveMotion || isRecentTouch()) return;
     const rect = panelSurfaceRef.current?.getBoundingClientRect();
     if (!rect || rect.width === 0 || rect.height === 0) return;
 
     const relX = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
     const relY = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
-    const normX = (relX - 0.5) * 2;
-    const normY = (relY - 0.5) * 2;
+    const normX = (relX - 0.5) * 2; // -1 .. +1
+    const normY = (relY - 0.5) * 2; // -1 .. +1
 
-    rawPointerX.set(normX);
-    rawPointerY.set(normY);
+    const orderDepth = isSignup ? 12 : 7;
+    const dashboardDepth = isSignup ? 7 : 12;
+
+    rawAnalyticsX.set(normX * -4);
+    rawAnalyticsY.set(normY * -4);
+    rawOrderX.set(normX * orderDepth);
+    rawOrderY.set(normY * orderDepth);
+    rawDashboardX.set(normX * dashboardDepth);
+    rawDashboardY.set(normY * dashboardDepth);
+
     rawGlowX.set(e.clientX - rect.left - 160);
     rawGlowY.set(e.clientY - rect.top - 160);
     rawGlowOpacity.set(1);
   };
 
-  const handlePanelPointerLeave = () => {
-    setHoveredCard(null);
-    rawPointerX.set(0);
-    rawPointerY.set(0);
-    rawGlowOpacity.set(0);
+  const handlePanelMouseLeave = () => {
+    resetPointerMotion();
   };
 
   const cardHoverEnter = (id: CardId) => {
-    if (!allowInteractiveMotion) return;
+    if (!allowInteractiveMotion || isRecentTouch()) return;
     setHoveredCard(id);
   };
 
@@ -521,11 +513,9 @@ function AuthVisualPanel({
   const orderHover = getHoverState('order');
   const dashboardHover = getHoverState('dashboard');
 
-  // Idle float amplitudes: front card moves slightly more (10px), middle (8px), back (6px)
-  // Mobile/coarse pointer (non-desktop): compact 4px idle float only
-  const analyticsIdleAmp = isDesktopPointer ? 3 : 2;
-  const orderIdleAmp = isDesktopPointer ? (isSignup ? 5 : 4) : 2;
-  const dashboardIdleAmp = isDesktopPointer ? (isSignup ? 4 : 5) : 2;
+  const floatPlayState: React.CSSProperties = {
+    animationPlayState: isSliding ? 'paused' : 'running',
+  };
 
   return (
     <motion.div
@@ -541,8 +531,9 @@ function AuthVisualPanel({
     >
       <div
         ref={panelSurfaceRef}
-        onPointerMove={handlePanelPointerMove}
-        onPointerLeave={handlePanelPointerLeave}
+        onTouchStart={handlePanelTouchStart}
+        onMouseMove={handlePanelMouseMove}
+        onMouseLeave={handlePanelMouseLeave}
         className="relative h-full w-full rounded-[32px] overflow-hidden bg-gradient-to-br from-[#1D63ED] via-[#1346B5] to-[#0B1736] p-6 lg:p-7 flex flex-col justify-between gap-2 shadow-[0_24px_65px_-20px_rgba(15,23,42,0.45)]"
       >
         {/* Crisp subtle geometric grid + depth radials (no blur filter during GPU slide) */}
@@ -570,14 +561,14 @@ function AuthVisualPanel({
         <div className="absolute -bottom-28 -start-20 w-96 h-96 rounded-full pointer-events-none bg-[radial-gradient(circle,rgba(99,102,241,0.36)_0%,transparent_70%)]" />
 
         {/* Subtle desktop cursor-following soft panel glow (transform & opacity only) */}
-        {isDesktopPointer && !prefersReduced && (
+        {isDesktopViewport && !prefersReduced && (
           <motion.div
             style={{
               x: smoothGlowX,
               y: smoothGlowY,
               opacity: smoothGlowOpacity,
             }}
-            className="pointer-events-none absolute top-0 left-0 w-[320px] h-[320px] rounded-full bg-[radial-gradient(circle,rgba(147,197,253,0.22)_0%,rgba(56,189,248,0.09)_42%,transparent_72%)] transform-gpu will-change-transform"
+            className="pointer-events-none absolute top-0 left-0 w-[320px] h-[320px] rounded-full bg-[radial-gradient(circle,rgba(147,197,253,0.24)_0%,rgba(56,189,248,0.1)_42%,transparent_72%)] transform-gpu will-change-transform"
           />
         )}
 
@@ -644,71 +635,54 @@ function AuthVisualPanel({
           </div>
         </div>
 
-        {/* 3 Stacked Floating Cards (pointer events strictly on the card faces themselves) */}
+        {/* 3 Stacked Floating Cards (strictly 1 transform job per wrapper) */}
         <div className="relative z-10 my-auto shrink-0 flex items-center justify-center pointer-events-none">
           <div className="relative w-full max-w-[380px] h-[228px] lg:h-[244px] scale-[0.84] lg:scale-[0.93] origin-center pointer-events-none">
             {/* =================================================================
                 CARD 1: Analytics Card (Back Layer — 180ms behind panel)
                 ================================================================= */}
+            {/* Outer Wrapper: Position + Restack zIndex + Slide Stagger */}
             <motion.div
               initial={false}
               animate={
                 prefersReduced
                   ? {
-                      x: -32 * dirSign,
-                      y: -12,
+                      x: -34 * dirSign,
+                      y: -16,
                       scale: 0.9,
                       rotate: -7 * dirSign,
-                      zIndex: 10,
                     }
                   : {
-                      x: (isSignup ? -36 : -30) * dirSign,
-                      y: isSignup ? -14 : -8,
+                      x: (isSignup ? -38 : -34) * dirSign,
+                      y: isSignup ? -20 : -14,
                       scale: isSignup ? 0.91 : 0.89,
                       rotate: (isSignup ? -8 : -6) * dirSign,
-                      zIndex: analyticsHover.isHovered ? 45 : 10,
                     }
               }
               transition={
                 prefersReduced
                   ? { duration: 0.01 }
-                  : {
-                      duration: 0.82,
-                      delay: 0.18,
-                      ease: PANEL_SLIDE_EASE,
-                      zIndex: { delay: analyticsHover.isHovered ? 0 : 0.14 },
-                    }
+                  : { duration: 0.82, delay: 0.18, ease: PANEL_SLIDE_EASE }
               }
+              style={{ zIndex: analyticsHover.isHovered ? 45 : 10 }}
               className="absolute inset-x-8 top-0 pointer-events-none transform-gpu will-change-transform"
             >
+              {/* Middle Wrapper: Mouse Parallax */}
               <motion.div
-                style={{
-                  x: allowInteractiveMotion ? analyticsParallaxX : 0,
-                  y: allowInteractiveMotion ? analyticsParallaxY : 0,
-                }}
+                style={{ x: analyticsParallaxX, y: analyticsParallaxY }}
                 className="pointer-events-none transform-gpu will-change-transform"
               >
-                <motion.div
-                  animate={
-                    prefersReduced || isSliding
-                      ? { y: 0, rotate: 0 }
-                      : {
-                          y: [0, -analyticsIdleAmp * 0.6, analyticsIdleAmp, -analyticsIdleAmp, 0],
-                          rotate: isDesktopPointer
-                            ? [0, 0.25 * dirSign, -0.3 * dirSign, 0.2 * dirSign, 0]
-                            : 0,
-                        }
-                  }
-                  transition={
-                    prefersReduced || isSliding
-                      ? { duration: 0.22, ease: 'easeOut' }
-                      : { duration: 6.8, delay: 0.35, ease: 'easeInOut', repeat: Infinity }
-                  }
-                  className="pointer-events-none transform-gpu will-change-transform"
+                {/* Inner Wrapper: CSS Idle Float */}
+                <div
+                  style={floatPlayState}
+                  className={`pointer-events-none will-change-transform ${
+                    prefersReduced ? '' : 'wasla-auth-float-back'
+                  }`}
                 >
+                  {/* Card Face: Hover Scale, Opacity Dimming & Deep Shadow */}
                   <motion.div
-                    onPointerEnter={() => cardHoverEnter('analytics')}
-                    onPointerLeave={() => cardHoverLeave('analytics')}
+                    onMouseEnter={() => cardHoverEnter('analytics')}
+                    onMouseLeave={() => cardHoverLeave('analytics')}
                     animate={
                       prefersReduced
                         ? { scale: 1, opacity: 1, y: 0 }
@@ -718,10 +692,9 @@ function AuthVisualPanel({
                             y: analyticsHover.y,
                           }
                     }
-                    transition={{ duration: 0.24, ease: FAST_EASE }}
+                    transition={{ duration: 0.22, ease: FAST_EASE }}
                     className="relative pointer-events-auto cursor-default bg-slate-900 text-white rounded-2xl p-3.5 border border-white/15 shadow-[0_20px_45px_-16px_rgba(15,23,42,0.65)] transform-gpu will-change-transform"
                   >
-                    {/* Compositor-only deeper shadow layer on hover */}
                     <div
                       aria-hidden="true"
                       className={`pointer-events-none absolute -inset-px rounded-2xl shadow-[0_34px_75px_-12px_rgba(8,14,34,0.82)] transition-opacity duration-200 ${
@@ -756,7 +729,7 @@ function AuthVisualPanel({
                       </div>
                     </div>
                   </motion.div>
-                </motion.div>
+                </div>
               </motion.div>
             </motion.div>
 
@@ -772,56 +745,39 @@ function AuthVisualPanel({
                       y: isSignup ? 36 : 4,
                       scale: isSignup ? 1 : 0.93,
                       rotate: isSignup ? 0 : 7 * dirSign,
-                      zIndex: isSignup ? 30 : 20,
                     }
                   : {
                       x: isSignup ? 0 : 36 * dirSign,
                       y: isSignup ? 36 : 12,
                       scale: isSignup ? 1 : 0.93,
                       rotate: isSignup ? -1 * dirSign : 7 * dirSign,
-                      zIndex: orderHover.isHovered ? 45 : isSignup ? 30 : 20,
                     }
               }
               transition={
                 prefersReduced
                   ? { duration: 0.01 }
-                  : {
-                      duration: 0.82,
-                      delay: 0.12,
-                      ease: PANEL_SLIDE_EASE,
-                      zIndex: { delay: orderHover.isHovered ? 0 : 0.14 },
-                    }
+                  : { duration: 0.82, delay: 0.12, ease: PANEL_SLIDE_EASE }
               }
+              style={{ zIndex: orderHover.isHovered ? 45 : isSignup ? 30 : 20 }}
               className="absolute inset-x-6 top-2 pointer-events-none transform-gpu will-change-transform"
             >
               <motion.div
-                style={{
-                  x: allowInteractiveMotion ? orderParallaxX : 0,
-                  y: allowInteractiveMotion ? orderParallaxY : 0,
-                }}
+                style={{ x: orderParallaxX, y: orderParallaxY }}
                 className="pointer-events-none transform-gpu will-change-transform"
               >
-                <motion.div
-                  animate={
-                    prefersReduced || isSliding
-                      ? { y: 0, rotate: 0 }
-                      : {
-                          y: [0, orderIdleAmp, 0, -orderIdleAmp, 0],
-                          rotate: isDesktopPointer
-                            ? [0, -0.42 * dirSign, 0, 0.42 * dirSign, 0]
-                            : 0,
-                        }
-                  }
-                  transition={
-                    prefersReduced || isSliding
-                      ? { duration: 0.22, ease: 'easeOut' }
-                      : { duration: 6.1, ease: 'easeInOut', repeat: Infinity }
-                  }
-                  className="pointer-events-none transform-gpu will-change-transform"
+                <div
+                  style={floatPlayState}
+                  className={`pointer-events-none will-change-transform ${
+                    prefersReduced
+                      ? ''
+                      : isSignup
+                      ? 'wasla-auth-float-front'
+                      : 'wasla-auth-float-mid'
+                  }`}
                 >
                   <motion.div
-                    onPointerEnter={() => cardHoverEnter('order')}
-                    onPointerLeave={() => cardHoverLeave('order')}
+                    onMouseEnter={() => cardHoverEnter('order')}
+                    onMouseLeave={() => cardHoverLeave('order')}
                     animate={
                       prefersReduced
                         ? { scale: 1, opacity: 1, y: 0 }
@@ -831,10 +787,9 @@ function AuthVisualPanel({
                             y: orderHover.y,
                           }
                     }
-                    transition={{ duration: 0.24, ease: FAST_EASE }}
+                    transition={{ duration: 0.22, ease: FAST_EASE }}
                     className="relative pointer-events-auto cursor-default bg-[#F8FAFF] rounded-2xl p-3.5 lg:p-4 border-2 border-white shadow-[0_24px_55px_-18px_rgba(15,23,42,0.5)] transform-gpu will-change-transform"
                   >
-                    {/* Compositor-only deeper shadow layer on hover */}
                     <div
                       aria-hidden="true"
                       className={`pointer-events-none absolute -inset-px rounded-2xl shadow-[0_36px_80px_-14px_rgba(15,23,42,0.68)] transition-opacity duration-200 ${
@@ -845,18 +800,9 @@ function AuthVisualPanel({
                       <div className="inline-flex items-center gap-1.5 min-w-0">
                         <span className="relative inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-blue-50 text-[#1552CC] border border-blue-200/80 text-[11px] font-bold shrink-0">
                           {!prefersReduced && (
-                            <motion.span
+                            <span
                               aria-hidden="true"
-                              initial={{ scale: 1, opacity: 0 }}
-                              animate={{ scale: [1, 1.3], opacity: [0.65, 0] }}
-                              transition={{
-                                duration: 1.2,
-                                delay: 1.4,
-                                repeat: Infinity,
-                                repeatDelay: 4.9,
-                                ease: 'easeOut',
-                              }}
-                              className="pointer-events-none absolute -inset-0.5 rounded-full border border-[#1D63ED]/55 bg-[#1D63ED]/15 transform-gpu will-change-transform"
+                              className="pointer-events-none absolute -inset-0.5 rounded-full border border-[#1D63ED]/55 bg-[#1D63ED]/15 wasla-auth-pill-pulse transform-gpu will-change-transform"
                             />
                           )}
                           <Sparkles className="relative z-10 w-3 h-3" />
@@ -897,7 +843,7 @@ function AuthVisualPanel({
                       </span>
                     </div>
                   </motion.div>
-                </motion.div>
+                </div>
               </motion.div>
             </motion.div>
 
@@ -913,56 +859,39 @@ function AuthVisualPanel({
                       y: isSignup ? 10 : 44,
                       scale: isSignup ? 0.93 : 1,
                       rotate: isSignup ? -5 * dirSign : 0,
-                      zIndex: isSignup ? 20 : 30,
                     }
                   : {
                       x: isSignup ? -24 * dirSign : 0,
                       y: isSignup ? 2 : 44,
                       scale: isSignup ? 0.93 : 1,
                       rotate: isSignup ? -5 * dirSign : 1 * dirSign,
-                      zIndex: dashboardHover.isHovered ? 45 : isSignup ? 20 : 30,
                     }
               }
               transition={
                 prefersReduced
                   ? { duration: 0.01 }
-                  : {
-                      duration: 0.82,
-                      delay: 0.06,
-                      ease: PANEL_SLIDE_EASE,
-                      zIndex: { delay: dashboardHover.isHovered ? 0 : 0.14 },
-                    }
+                  : { duration: 0.82, delay: 0.06, ease: PANEL_SLIDE_EASE }
               }
+              style={{ zIndex: dashboardHover.isHovered ? 45 : isSignup ? 20 : 30 }}
               className="absolute inset-x-6 top-2 pointer-events-none transform-gpu will-change-transform"
             >
               <motion.div
-                style={{
-                  x: allowInteractiveMotion ? dashboardParallaxX : 0,
-                  y: allowInteractiveMotion ? dashboardParallaxY : 0,
-                }}
+                style={{ x: dashboardParallaxX, y: dashboardParallaxY }}
                 className="pointer-events-none transform-gpu will-change-transform"
               >
-                <motion.div
-                  animate={
-                    prefersReduced || isSliding
-                      ? { y: 0, rotate: 0 }
-                      : {
-                          y: [0, -dashboardIdleAmp, 0, dashboardIdleAmp, 0],
-                          rotate: isDesktopPointer
-                            ? [0, 0.52 * dirSign, 0, -0.52 * dirSign, 0]
-                            : 0,
-                        }
-                  }
-                  transition={
-                    prefersReduced || isSliding
-                      ? { duration: 0.22, ease: 'easeOut' }
-                      : { duration: 5.2, ease: 'easeInOut', repeat: Infinity }
-                  }
-                  className="pointer-events-none transform-gpu will-change-transform"
+                <div
+                  style={floatPlayState}
+                  className={`pointer-events-none will-change-transform ${
+                    prefersReduced
+                      ? ''
+                      : isSignup
+                      ? 'wasla-auth-float-mid'
+                      : 'wasla-auth-float-front'
+                  }`}
                 >
                   <motion.div
-                    onPointerEnter={() => cardHoverEnter('dashboard')}
-                    onPointerLeave={() => cardHoverLeave('dashboard')}
+                    onMouseEnter={() => cardHoverEnter('dashboard')}
+                    onMouseLeave={() => cardHoverLeave('dashboard')}
                     animate={
                       prefersReduced
                         ? { scale: 1, opacity: 1, y: 0 }
@@ -972,10 +901,9 @@ function AuthVisualPanel({
                             y: dashboardHover.y,
                           }
                     }
-                    transition={{ duration: 0.24, ease: FAST_EASE }}
+                    transition={{ duration: 0.22, ease: FAST_EASE }}
                     className="relative pointer-events-auto cursor-default bg-white rounded-2xl p-3.5 lg:p-4 border-2 border-white shadow-[0_26px_60px_-18px_rgba(15,23,42,0.55)] transform-gpu will-change-transform"
                   >
-                    {/* Compositor-only deeper shadow layer on hover */}
                     <div
                       aria-hidden="true"
                       className={`pointer-events-none absolute -inset-px rounded-2xl shadow-[0_38px_82px_-14px_rgba(15,23,42,0.72)] transition-opacity duration-200 ${
@@ -1060,7 +988,7 @@ function AuthVisualPanel({
                       </span>
                     </div>
                   </motion.div>
-                </motion.div>
+                </div>
               </motion.div>
             </motion.div>
           </div>
