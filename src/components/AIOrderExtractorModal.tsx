@@ -1,9 +1,8 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
+import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import {
   X,
   Sparkles,
-  Loader2,
   AlertTriangle,
   AlertCircle,
   CheckCircle2,
@@ -15,6 +14,7 @@ import { LiveProduct, OrderPrefillDraft } from '../types';
 import { PRODUCT_IMAGES } from '../data/orders';
 import { useLanguage } from '../i18n/LanguageContext';
 import { FAST_EASE, formatEGP } from './ui/SharedUI';
+import { Button } from './ui/Button';
 
 interface AIOrderExtractorModalProps {
   isOpen: boolean;
@@ -65,6 +65,7 @@ export function AIOrderExtractorModal({
   onConfirmDraft,
 }: AIOrderExtractorModalProps) {
   const { lang, isRTL } = useLanguage();
+  const prefersReduced = useReducedMotion();
 
   const [rawMessage, setRawMessage] = useState('');
   const [isAnalyzing, setIsAnalyzing] = useState(false);
@@ -299,14 +300,14 @@ export function AIOrderExtractorModal({
           />
 
           <motion.div
-            initial={{ opacity: 0, y: 18, scale: 0.98 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 10, scale: 0.98 }}
-            transition={{ duration: 0.22, ease: FAST_EASE }}
-            className="fixed inset-x-3 sm:inset-x-6 top-6 bottom-6 max-w-2xl mx-auto bg-white border border-[#E2E8F0] rounded-2xl shadow-2xl flex flex-col overflow-hidden z-50"
+            initial={prefersReduced ? false : { opacity: 0, scale: 0.96, y: 10 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={prefersReduced ? undefined : { opacity: 0, scale: 0.96, y: 8 }}
+            transition={{ duration: prefersReduced ? 0.01 : 0.2, ease: FAST_EASE }}
+            className="fixed inset-x-3 sm:inset-x-6 top-4 bottom-4 sm:top-6 sm:bottom-6 max-w-2xl mx-auto bg-white border border-[#E2E8F0] rounded-2xl shadow-2xl flex flex-col overflow-hidden z-50"
           >
             {/* Header */}
-            <div className="px-6 py-4 border-b border-[#E2E8F0] flex items-center justify-between shrink-0">
+            <div className="px-4 sm:px-6 py-4 border-b border-[#E2E8F0] flex items-center justify-between shrink-0">
               <div className="flex items-center gap-3">
                 <div className="w-9 h-9 rounded-xl bg-blue-50 text-[#1D63ED] flex items-center justify-center">
                   <Sparkles className="w-4 h-4" />
@@ -325,19 +326,17 @@ export function AIOrderExtractorModal({
                 </div>
               </div>
 
-              <button
-                type="button"
+              <Button
+                variant="icon"
                 disabled={isAnalyzing}
                 onClick={onClose}
                 aria-label={isRTL ? 'إغلاق النافذة' : 'Close modal'}
-                className="p-1.5 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100 cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
+                icon={<X className="w-4 h-4" />}
+              />
             </div>
 
             {/* Body */}
-            <div className="flex-1 overflow-y-auto p-6 space-y-5">
+            <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5">
               {/* Message Paste Input */}
               <div className="space-y-2.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -353,7 +352,7 @@ export function AIOrderExtractorModal({
                           setRawMessage(sample.text);
                           setApiError('');
                         }}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#F8FAFC] hover:bg-blue-50/70 border border-[#E2E8F0] text-[11px] font-medium text-slate-700 hover:text-[#1552CC] cursor-pointer"
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 sm:py-1 min-h-[36px] sm:min-h-0 rounded-lg bg-[#F8FAFC] hover:bg-blue-50/70 border border-[#E2E8F0] text-[11px] font-medium text-slate-700 hover:text-[#1552CC] cursor-pointer"
                       >
                         <ClipboardPaste className="w-3 h-3" />
                         <span>{sample.label}</span>
@@ -375,34 +374,29 @@ export function AIOrderExtractorModal({
                 />
 
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <button
-                    type="button"
+                  <Button
+                    variant="ghost"
+                    size="sm"
                     onClick={() => setHasExtracted(true)}
-                    className="text-xs font-medium text-slate-600 hover:text-[#1552CC] cursor-pointer"
                   >
                     {isRTL ? 'أو تعبئة الحقول يدوياً' : 'Or fill review fields manually'}
-                  </button>
+                  </Button>
 
-                  <motion.button
-                    type="button"
-                    whileHover={{ scale: 1.02 }}
-                    whileTap={{ scale: 0.97 }}
-                    disabled={isAnalyzing}
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    loading={isAnalyzing}
                     onClick={handleAnalyze}
-                    className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#1D63ED] hover:bg-[#1552CC] text-white text-xs font-semibold shadow-sm shadow-[#1D63ED]/25 cursor-pointer disabled:opacity-70"
+                    icon={<Sparkles className="w-3.5 h-3.5" />}
                   >
-                    {isAnalyzing ? (
-                      <>
-                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                        <span>{isRTL ? 'جاري التحليل...' : 'Extracting details...'}</span>
-                      </>
-                    ) : (
-                      <>
-                        <Sparkles className="w-3.5 h-3.5" />
-                        <span>{isRTL ? 'تحليل الرسالة' : 'Extract Order Details'}</span>
-                      </>
-                    )}
-                  </motion.button>
+                    {isAnalyzing
+                      ? isRTL
+                        ? 'جاري التحليل...'
+                        : 'Extracting details...'
+                      : isRTL
+                      ? 'تحليل الرسالة'
+                      : 'Extract Order Details'}
+                  </Button>
                 </div>
 
                 {apiError && (
@@ -611,33 +605,32 @@ export function AIOrderExtractorModal({
             </div>
 
             {/* Footer */}
-            <div className="px-6 py-4 border-t border-[#E2E8F0] bg-[#F8FAFC] flex items-center justify-between gap-3 shrink-0">
-              <button
-                type="button"
+            <div className="px-4 sm:px-6 py-4 border-t border-[#E2E8F0] bg-[#F8FAFC] flex items-center justify-between gap-3 shrink-0">
+              <Button
+                variant="secondary"
+                size="sm"
                 disabled={isAnalyzing}
                 onClick={onClose}
-                className="px-4 py-2 rounded-xl border border-[#E2E8F0] bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer"
               >
                 {isRTL ? 'إلغاء' : 'Cancel'}
-              </button>
+              </Button>
 
               {hasExtracted && (
-                <motion.button
+                <Button
                   type="submit"
                   form="ai-review-form"
-                  whileHover={{ scale: 1.02 }}
-                  whileTap={{ scale: 0.97 }}
-                  className="inline-flex items-center gap-2 px-5 py-2 rounded-xl bg-[#1D63ED] hover:bg-[#1552CC] text-white text-xs font-semibold shadow-sm shadow-[#1D63ED]/25 cursor-pointer"
+                  variant="primary"
+                  size="sm"
+                  trailingIcon={
+                    isRTL ? (
+                      <ArrowLeft className="w-3.5 h-3.5" />
+                    ) : (
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    )
+                  }
                 >
-                  <span>
-                    {isRTL ? 'تأكيد والمتابعة لإنشاء الطلب' : 'Confirm & Proceed to Order'}
-                  </span>
-                  {isRTL ? (
-                    <ArrowLeft className="w-3.5 h-3.5" />
-                  ) : (
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  )}
-                </motion.button>
+                  {isRTL ? 'تأكيد والمتابعة لإنشاء الطلب' : 'Confirm & Proceed to Order'}
+                </Button>
               )}
             </div>
           </motion.div>

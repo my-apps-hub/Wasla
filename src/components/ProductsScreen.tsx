@@ -13,7 +13,8 @@ import { LiveProduct, Order, OrderPrefillDraft } from '../types';
 import { computeStoreMetrics } from '../data/demoData';
 import { PRODUCT_IMAGES } from '../data/orders';
 import { useLanguage } from '../i18n/LanguageContext';
-import { BidiText, FAST_EASE, formatEGP } from './ui/SharedUI';
+import { BidiText, CurrencyText, FAST_EASE } from './ui/SharedUI';
+import { Button } from './ui/Button';
 
 interface ProductsScreenProps {
   products: LiveProduct[];
@@ -181,10 +182,10 @@ export function ProductsScreen({
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 14, scale: 0.992 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      exit={{ opacity: 0, y: -10, scale: 0.992 }}
-      transition={{ duration: 0.3, ease: FAST_EASE }}
+      initial={prefersReduced ? false : { opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={prefersReduced ? undefined : { opacity: 0, y: -8 }}
+      transition={{ duration: 0.2, ease: FAST_EASE }}
       className="space-y-6"
     >
       {/* Header */}
@@ -196,16 +197,15 @@ export function ProductsScreen({
           <p className="text-sm text-slate-600 mt-1">{t('products.subtitle')}</p>
         </div>
 
-        <motion.button
-          type="button"
-          whileHover={{ scale: 1.02 }}
-          whileTap={{ scale: 0.97 }}
+        <Button
+          variant="primary"
+          size="sm"
+          rotateIconOnHover
           onClick={openAddModal}
-          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#1D63ED] hover:bg-[#1552CC] text-white text-sm font-semibold shadow-sm shadow-[#1D63ED]/25 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+          icon={<Plus className="w-4 h-4" />}
         >
-          <Plus className="w-4 h-4" />
-          <span>{t('products.addProduct')}</span>
-        </motion.button>
+          {t('products.addProduct')}
+        </Button>
       </div>
 
       {/* Low Stock & Out-of-Stock Alert Banner */}
@@ -213,7 +213,7 @@ export function ProductsScreen({
         <motion.div
           initial={prefersReduced ? false : { opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.25, ease: FAST_EASE }}
+          transition={{ duration: 0.22, ease: FAST_EASE }}
           className="rounded-2xl bg-amber-50/90 border border-amber-200 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
         >
           <div className="flex items-start gap-3">
@@ -235,7 +235,7 @@ export function ProductsScreen({
           <button
             type="button"
             onClick={() => setStockFilter('low')}
-            className="px-3.5 py-2 rounded-xl bg-white border border-amber-200 text-xs font-semibold text-amber-900 hover:bg-amber-100/60 cursor-pointer shrink-0 whitespace-nowrap"
+            className="px-3.5 py-2 min-h-[44px] sm:min-h-0 rounded-xl bg-white border border-amber-200 text-xs font-semibold text-amber-900 hover:bg-amber-100/60 cursor-pointer shrink-0 whitespace-nowrap"
           >
             {isRTL ? 'عرض منخفض المخزون' : 'View Low Stock'}
           </button>
@@ -254,7 +254,7 @@ export function ProductsScreen({
               placeholder={
                 isRTL ? 'ابحث باسم المنتج أو رمز SKU...' : 'Search by product name or SKU...'
               }
-              className="w-full ps-10 pe-4 py-2 text-sm bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl text-slate-900 placeholder:text-slate-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1D63ED]/20 focus:border-[#1D63ED]"
+              className="w-full ps-10 pe-4 py-2 min-h-[44px] sm:min-h-0 text-sm bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl text-slate-900 placeholder:text-slate-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1D63ED]/20 focus:border-[#1D63ED]"
             />
           </div>
 
@@ -270,7 +270,7 @@ export function ProductsScreen({
                   key={tab.id}
                   type="button"
                   onClick={() => setStockFilter(tab.id as 'all' | 'low' | 'out')}
-                  className={`relative px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition-colors whitespace-nowrap ${
+                  className={`relative px-3 py-1.5 min-h-[40px] sm:min-h-0 rounded-lg text-xs font-semibold cursor-pointer transition-colors whitespace-nowrap ${
                     isSelected
                       ? 'text-white'
                       : 'text-slate-600 hover:text-slate-900'
@@ -293,8 +293,161 @@ export function ProductsScreen({
           </div>
         </div>
 
-        {/* Inventory Table */}
-        <div className="overflow-x-auto">
+        {/* Mobile Stacked Product Cards (< md) */}
+        <div className="md:hidden divide-y divide-slate-100">
+          {filteredProducts.length === 0 ? (
+            <div className="py-12 px-6 text-center text-slate-600">
+              <Package className="w-8 h-8 text-slate-400 mx-auto mb-2.5" />
+              <p className="font-semibold text-slate-800">
+                {enrichedProducts.length === 0
+                  ? isRTL
+                    ? 'لا توجد منتجات في متجرك حتى الآن'
+                    : 'No products in your store yet'
+                  : isRTL
+                  ? 'لا توجد منتجات مطابقة.'
+                  : 'No matching products.'}
+              </p>
+              {enrichedProducts.length === 0 && (
+                <div className="mt-4">
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    rotateIconOnHover
+                    onClick={openAddModal}
+                    icon={<Plus className="w-4 h-4" />}
+                  >
+                    {t('products.addProduct')}
+                  </Button>
+                </div>
+              )}
+            </div>
+          ) : (
+            filteredProducts.map((prod) => {
+              const isOut = prod.stock <= 0;
+              const isLow = prod.stock > 0 && prod.stock <= lowStockThreshold;
+              return (
+                <div key={`m-${prod.id}`} className="p-4 space-y-3">
+                  <div className="flex items-start gap-3">
+                    <img
+                      src={prod.image}
+                      alt={prod.title}
+                      referrerPolicy="no-referrer"
+                      className="w-14 h-14 rounded-xl object-cover border border-[#E2E8F0] bg-slate-100 shrink-0"
+                    />
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-semibold text-slate-900 leading-snug break-words">
+                        {prod.title}
+                      </p>
+                      <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-600">
+                        <BidiText className="font-mono">{prod.sku}</BidiText>
+                        <span>·</span>
+                        <span>{prod.category || 'Catalog SKU'}</span>
+                      </div>
+                      <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-sm font-bold text-slate-900">
+                          <CurrencyText amount={prod.unitPrice} />
+                        </span>
+                        {isOut ? (
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-rose-50 text-rose-800 border border-rose-200/80 text-[11px] font-medium whitespace-nowrap">
+                            {isRTL ? 'نافد المخزون' : 'Out of Stock'}
+                          </span>
+                        ) : isLow ? (
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 border border-amber-200/80 text-[11px] font-medium whitespace-nowrap">
+                            {isRTL ? 'مخزون منخفض' : 'Low Stock'}
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-800 border border-emerald-200/80 text-[11px] font-medium whitespace-nowrap">
+                            {isRTL ? 'متوفر' : 'In Stock'}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 text-xs text-slate-600">
+                    <span className="inline-flex items-center gap-1.5">
+                      <span>{isRTL ? 'المبيعات:' : 'Units sold:'}</span>
+                      <BidiText className="font-mono font-semibold text-slate-900">
+                        {prod.unitsSold}
+                      </BidiText>
+                      <span>·</span>
+                      <CurrencyText amount={prod.orderRevenue} className="font-semibold text-slate-900" />
+                    </span>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="inline-flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        disabled={prod.stock <= 0}
+                        onClick={() =>
+                          onUpdateProduct({
+                            ...prod,
+                            stock: Math.max(0, prod.stock - 1),
+                          })
+                        }
+                        aria-label={isRTL ? 'إنقاص المخزون' : 'Decrease stock'}
+                        className="min-w-[44px] min-h-[44px] rounded-xl border border-[#E2E8F0] bg-white hover:bg-slate-50 text-sm font-semibold text-slate-700 disabled:opacity-40 cursor-pointer flex items-center justify-center"
+                      >
+                        -
+                      </button>
+                      <BidiText className="font-mono text-sm font-bold text-slate-900 w-8 text-center tabular-nums">
+                        {prod.stock}
+                      </BidiText>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onUpdateProduct({
+                            ...prod,
+                            stock: prod.stock + 5,
+                            maxStock: Math.max(prod.maxStock, prod.stock + 5),
+                          })
+                        }
+                        title="Restock +5"
+                        className="min-w-[44px] min-h-[44px] px-2.5 rounded-xl border border-[#E2E8F0] bg-white hover:bg-slate-50 text-xs font-semibold text-[#1552CC] cursor-pointer flex items-center justify-center"
+                      >
+                        +5
+                      </button>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      <Button
+                        variant="icon"
+                        tooltip={isRTL ? 'تعديل المنتج' : 'Edit product'}
+                        aria-label={`Edit ${prod.title}`}
+                        icon={<Pencil className="w-4 h-4" />}
+                        onClick={() => openEditModal(prod)}
+                      />
+                      <Button
+                        variant="primary"
+                        size="xs"
+                        disabled={isOut}
+                        icon={<ShoppingBag className="w-4 h-4" />}
+                        onClick={() =>
+                          onCreateOrderForProduct({
+                            item: {
+                              id: `item-${Date.now()}`,
+                              title: prod.title,
+                              sku: prod.sku,
+                              quantity: 1,
+                              unitPrice: prod.unitPrice,
+                              image: prod.image,
+                            },
+                          })
+                        }
+                      >
+                        {isOut ? (isRTL ? 'غير متاح' : 'Unavailable') : (isRTL ? 'طلب' : 'Order')}
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </div>
+
+        {/* Desktop Inventory Table (>= md) */}
+        <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-start border-collapse">
             <thead>
               <tr className="border-b border-[#E2E8F0] bg-[#F8FAFC]/80 text-xs font-medium text-slate-600">
@@ -322,15 +475,16 @@ export function ProductsScreen({
                         : 'No matching products.'}
                     </p>
                     {enrichedProducts.length === 0 && (
-                      <div className="mt-4">
-                        <button
-                          type="button"
+                      <div className="mt-4 flex justify-center">
+                        <Button
+                          variant="primary"
+                          size="xs"
+                          rotateIconOnHover
                           onClick={openAddModal}
-                          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#1D63ED] hover:bg-[#1552CC] text-white text-xs font-semibold shadow-sm shadow-[#1D63ED]/20 cursor-pointer"
+                          icon={<Plus className="w-3.5 h-3.5" />}
                         >
-                          <Plus className="w-3.5 h-3.5" />
-                          <span>{t('products.addProduct')}</span>
-                        </button>
+                          {t('products.addProduct')}
+                        </Button>
                       </div>
                     )}
                   </td>
@@ -372,8 +526,8 @@ export function ProductsScreen({
                       <td className="py-3.5 px-4 font-mono text-xs text-slate-600">
                         <BidiText>{prod.sku}</BidiText>
                       </td>
-                      <td className="py-3.5 px-4 text-end font-mono text-xs font-semibold text-slate-900 tabular-nums whitespace-nowrap">
-                        <BidiText>{formatEGP(prod.unitPrice, lang)}</BidiText>
+                      <td className="py-3.5 px-4 text-end text-xs font-semibold text-slate-900 tabular-nums whitespace-nowrap">
+                        <CurrencyText amount={prod.unitPrice} />
                       </td>
                       <td className="py-3.5 px-4 text-end">
                         <div className="inline-flex items-center gap-1.5">
@@ -410,7 +564,7 @@ export function ProductsScreen({
                         </div>
                       </td>
                       <td className="py-3.5 px-4 text-end hidden md:table-cell font-mono text-xs text-slate-600 tabular-nums">
-                        <BidiText>{prod.unitsSold}</BidiText> (<BidiText>{formatEGP(prod.orderRevenue, lang)}</BidiText>)
+                        <BidiText>{prod.unitsSold}</BidiText> (<CurrencyText amount={prod.orderRevenue} />)
                       </td>
                       <td className="py-3.5 px-4">
                         {isOut ? (
@@ -429,17 +583,18 @@ export function ProductsScreen({
                       </td>
                       <td className="py-3.5 px-5 text-end">
                         <div className="inline-flex items-center gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => openEditModal(prod)}
-                            className="p-1.5 rounded-lg border border-[#E2E8F0] bg-white hover:border-[#1D63ED]/40 hover:text-[#1D63ED] text-slate-600 cursor-pointer"
+                          <Button
+                            variant="icon"
+                            tooltip={isRTL ? 'تعديل المنتج' : 'Edit product'}
                             aria-label={`Edit ${prod.title}`}
-                          >
-                            <Pencil className="w-3.5 h-3.5" />
-                          </button>
-                          <button
-                            type="button"
+                            icon={<Pencil className="w-3.5 h-3.5" />}
+                            onClick={() => openEditModal(prod)}
+                          />
+                          <Button
+                            variant="primary"
+                            size="xs"
                             disabled={isOut}
+                            icon={<ShoppingBag className="w-3.5 h-3.5" />}
                             onClick={() =>
                               onCreateOrderForProduct({
                                 item: {
@@ -452,11 +607,9 @@ export function ProductsScreen({
                                 },
                               })
                             }
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#1D63ED] hover:bg-[#1552CC] text-white text-xs font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap"
                           >
-                            <ShoppingBag className="w-3.5 h-3.5" />
-                            <span>{isOut ? (isRTL ? 'غير متاح' : 'Unavailable') : (isRTL ? 'طلب' : 'Order')}</span>
-                          </button>
+                            {isOut ? (isRTL ? 'غير متاح' : 'Unavailable') : (isRTL ? 'طلب' : 'Order')}
+                          </Button>
                         </div>
                       </td>
                     </motion.tr>
@@ -477,21 +630,15 @@ export function ProductsScreen({
             <div className="flex flex-wrap items-center gap-3 sm:gap-4">
               <span className="inline-flex items-center gap-1.5">
                 <span>{isRTL ? 'مبيعات المنتجات:' : 'Product sales:'}</span>
-                <BidiText className="font-mono font-semibold text-slate-900 tabular-nums">
-                  {formatEGP(storeMetrics.totalItemRevenue, lang)}
-                </BidiText>
+                <CurrencyText amount={storeMetrics.totalItemRevenue} className="font-semibold text-slate-900" />
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <span>{isRTL ? 'رسوم التوصيل:' : 'Delivery fees:'}</span>
-                <BidiText className="font-mono font-semibold text-slate-900 tabular-nums">
-                  {formatEGP(storeMetrics.totalShippingFees, lang)}
-                </BidiText>
+                <CurrencyText amount={storeMetrics.totalShippingFees} className="font-semibold text-slate-900" />
               </span>
               <span className="inline-flex items-center gap-1.5 font-semibold text-slate-900">
                 <span>{isRTL ? 'إجمالي الطلبات:' : 'Total order revenue:'}</span>
-                <BidiText className="font-mono text-[#1D63ED] tabular-nums">
-                  {formatEGP(storeMetrics.totalRevenue, lang)}
-                </BidiText>
+                <CurrencyText amount={storeMetrics.totalRevenue} className="text-[#1D63ED]" />
               </span>
             </div>
           </div>
@@ -510,11 +657,11 @@ export function ProductsScreen({
               className="fixed inset-0 bg-slate-900/45 backdrop-blur-xs z-50"
             />
             <motion.div
-              initial={{ opacity: 0, y: 16, scale: 0.98 }}
+              initial={prefersReduced ? { opacity: 0 } : { opacity: 0, y: 12, scale: 0.96 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 10, scale: 0.98 }}
+              exit={prefersReduced ? { opacity: 0 } : { opacity: 0, y: 8, scale: 0.96 }}
               transition={{ duration: 0.2, ease: FAST_EASE }}
-              className="fixed inset-x-4 top-1/2 -translate-y-1/2 max-w-lg mx-auto bg-white border border-[#E2E8F0] rounded-2xl shadow-2xl overflow-hidden z-50"
+              className="fixed inset-x-4 top-1/2 -translate-y-1/2 max-w-lg mx-auto bg-white border border-[#E2E8F0] rounded-2xl shadow-2xl overflow-hidden z-50 max-h-[90vh] overflow-y-auto"
             >
               <div className="px-6 py-4 border-b border-[#E2E8F0] flex items-center justify-between">
                 <h2 className="font-display text-base font-bold text-slate-900">
@@ -526,13 +673,12 @@ export function ProductsScreen({
                     ? 'إضافة منتج جديد'
                     : 'Add Product'}
                 </h2>
-                <button
-                  type="button"
+                <Button
+                  variant="icon"
                   onClick={() => setModalOpen(false)}
-                  className="p-1.5 rounded-lg text-slate-600 hover:text-slate-900 cursor-pointer"
-                >
-                  <X className="w-4 h-4" />
-                </button>
+                  aria-label={isRTL ? 'إغلاق' : 'Close'}
+                  icon={<X className="w-4 h-4" />}
+                />
               </div>
 
               <form onSubmit={handleSave} className="p-6 space-y-4">
@@ -615,19 +761,16 @@ export function ProductsScreen({
                 {formError && <p className="text-xs text-rose-600">{formError}</p>}
 
                 <div className="pt-2 flex items-center justify-end gap-2.5">
-                  <button
-                    type="button"
+                  <Button
+                    variant="secondary"
+                    size="sm"
                     onClick={() => setModalOpen(false)}
-                    className="px-4 py-2 rounded-xl border border-[#E2E8F0] text-xs font-semibold text-slate-700 cursor-pointer"
                   >
                     {isRTL ? 'إلغاء' : 'Cancel'}
-                  </button>
-                  <button
-                    type="submit"
-                    className="px-4 py-2 rounded-xl bg-[#1D63ED] hover:bg-[#1552CC] text-white text-xs font-semibold cursor-pointer"
-                  >
+                  </Button>
+                  <Button type="submit" variant="primary" size="sm">
                     {isRTL ? 'حفظ المنتج' : 'Save Product'}
-                  </button>
+                  </Button>
                 </div>
               </form>
             </motion.div>

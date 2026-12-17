@@ -4,9 +4,10 @@ import { ArrowRight, ArrowLeft, Languages, Menu, X } from 'lucide-react';
 import { AuthUser, ScreenRoute } from '../types';
 import { useLanguage } from '../i18n/LanguageContext';
 import { FAST_EASE, WaslaLogo } from './ui/SharedUI';
+import { Button } from './ui/Button';
 import { KineticTextReveal, ScrollProgressRail } from './landing/MotionPrimitives';
 import { HeroWorkspaceStage } from './landing/HeroWorkspaceStage';
-import { StickyStorySection } from './landing/StickyStorySection';
+import { PlatformsBeamSection } from './landing/PlatformsBeamSection';
 import { FeatureShowcaseSection } from './landing/FeatureShowcaseSection';
 
 interface LandingScreenProps {
@@ -50,23 +51,24 @@ export function LandingScreen({
 
   const navLinks = [
     { id: 'home', label: isRTL ? 'الرئيسية' : 'Home' },
+    { id: 'about', label: isRTL ? 'القنوات' : 'Channels' },
     { id: 'features', label: isRTL ? 'المميزات' : 'Features' },
     { id: 'how-it-works', label: isRTL ? 'كيف يعمل' : 'How It Works' },
-    { id: 'about', label: isRTL ? 'لماذا وصلة' : 'Why Wasla' },
+    { id: 'why-wasla', label: isRTL ? 'لماذا وصلة' : 'Why Wasla' },
   ];
 
   return (
     <motion.div
       dir={isRTL ? 'rtl' : 'ltr'}
-      initial={prefersReduced ? false : { opacity: 0, y: 12 }}
+      initial={prefersReduced ? false : { opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
-      exit={prefersReduced ? undefined : { opacity: 0, y: -12 }}
-      transition={{ duration: 0.3, ease: FAST_EASE }}
+      exit={prefersReduced ? undefined : { opacity: 0, y: -6 }}
+      transition={{ duration: prefersReduced ? 0.01 : 0.2, ease: FAST_EASE }}
       className="min-h-screen bg-[#F8FAFC] text-slate-900 overflow-x-clip"
     >
       {/* Navigation Bar — Clean 3-zone Top Bar + Scroll Progress Rail */}
       <header className="sticky top-0 z-40 bg-white/92 backdrop-blur-md border-b border-[#E2E8F0]">
-        <div className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-6">
+        <div className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4 sm:gap-6">
           {/* Zone 1: Brand */}
           <button
             type="button"
@@ -79,7 +81,7 @@ export function LandingScreen({
           {/* Zone 2: Single-Line Navigation Links */}
           <nav
             aria-label={isRTL ? 'التنقل الرئيسي' : 'Primary navigation'}
-            className="hidden md:flex items-center gap-7 text-sm font-medium text-slate-600"
+            className="hidden lg:flex items-center gap-6 text-sm font-medium text-slate-600"
           >
             {navLinks.map((link) => (
               <button
@@ -95,72 +97,58 @@ export function LandingScreen({
 
           {/* Zone 3: Language Switcher + Auth Actions */}
           <div className="hidden md:flex items-center gap-2.5 shrink-0">
-            <button
-              type="button"
+            <Button
+              variant="ghost"
+              size="sm"
               onClick={toggleLang}
               aria-label={isRTL ? 'Switch to English' : 'التبديل إلى العربية'}
-              className="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              icon={<Languages className="w-3.5 h-3.5 text-slate-600" />}
             >
-              <Languages className="w-3.5 h-3.5 text-slate-600" />
-              <span>{lang === 'en' ? 'العربية' : 'EN'}</span>
-            </button>
+              {lang === 'en' ? 'العربية' : 'EN'}
+            </Button>
 
             {authenticatedUser && !authenticatedUser.isDemo && onResumeDashboard ? (
               <>
-                <button
-                  type="button"
-                  onClick={onOpenLogin}
-                  className="px-3 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer whitespace-nowrap shrink-0"
-                >
+                <Button variant="ghost" size="sm" onClick={onOpenLogin}>
                   {isRTL ? 'تبديل الحساب' : 'Login'}
-                </button>
-                <button
-                  type="button"
+                </Button>
+                <Button
+                  variant="primary"
+                  size="sm"
                   onClick={onResumeDashboard}
-                  className="px-4 py-2 rounded-xl text-sm font-semibold text-white bg-[#1D63ED] hover:bg-[#1552CC] shadow-sm shadow-[#1D63ED]/20 transition-colors cursor-pointer whitespace-nowrap shrink-0 inline-flex items-center gap-1.5"
+                  trailingIcon={<DirectionalArrow className="w-4 h-4" />}
                 >
-                  <span>{isRTL ? 'لوحة التحكم' : 'Dashboard'}</span>
-                  <DirectionalArrow className="w-4 h-4" />
-                </button>
+                  {isRTL ? 'لوحة التحكم' : 'Dashboard'}
+                </Button>
               </>
             ) : (
               <>
-                <button
-                  type="button"
-                  onClick={onOpenLogin}
-                  className="px-3.5 py-2 rounded-xl text-sm font-semibold text-slate-700 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer whitespace-nowrap shrink-0"
-                >
+                <Button variant="ghost" size="sm" onClick={onOpenLogin}>
                   {isRTL ? 'تسجيل الدخول' : 'Login'}
-                </button>
-                <button
-                  type="button"
-                  onClick={onOpenSignup}
-                  className="px-4 py-2 rounded-xl text-sm font-semibold text-white bg-[#1D63ED] hover:bg-[#1552CC] shadow-sm shadow-[#1D63ED]/20 transition-colors cursor-pointer whitespace-nowrap shrink-0"
-                >
+                </Button>
+                <Button variant="primary" size="sm" onClick={onOpenSignup}>
                   {isRTL ? 'ابدأ الآن' : 'Get Started'}
-                </button>
+                </Button>
               </>
             )}
           </div>
 
           {/* Mobile Compact Controls */}
           <div className="flex md:hidden items-center gap-2 shrink-0">
-            <button
-              type="button"
+            <Button
+              variant="secondary"
+              size="xs"
               onClick={toggleLang}
               aria-label={isRTL ? 'Switch to English' : 'التبديل إلى العربية'}
-              className="px-2.5 py-2 rounded-lg text-xs font-semibold text-slate-700 bg-slate-100 cursor-pointer whitespace-nowrap"
             >
               {lang === 'en' ? 'AR' : 'EN'}
-            </button>
-            <button
-              type="button"
+            </Button>
+            <Button
+              variant="icon"
               onClick={() => setMobileNavOpen((prev) => !prev)}
               aria-label={isRTL ? 'القائمة' : 'Toggle menu'}
-              className="p-2 rounded-xl border border-[#E2E8F0] text-slate-700 bg-white cursor-pointer"
-            >
-              {mobileNavOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-            </button>
+              icon={mobileNavOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            />
           </div>
         </div>
 
@@ -183,26 +171,27 @@ export function LandingScreen({
                     key={link.id}
                     type="button"
                     onClick={() => scrollToSection(link.id)}
-                    className="px-3 py-2.5 rounded-lg bg-[#F8FAFC] text-start hover:text-[#1D63ED] cursor-pointer"
+                    className="min-h-[44px] px-3 py-2.5 rounded-lg bg-[#F8FAFC] text-start hover:text-[#1D63ED] cursor-pointer"
                   >
                     {link.label}
                   </button>
                 ))}
               </div>
               <div className="flex items-center gap-2.5 pt-2 border-t border-slate-100">
-                <button
-                  type="button"
+                <Button
+                  variant="secondary"
+                  className="flex-1"
                   onClick={() => {
                     setMobileNavOpen(false);
                     onOpenLogin();
                   }}
-                  className="flex-1 py-2.5 rounded-xl border border-[#E2E8F0] text-sm font-semibold text-slate-700 cursor-pointer"
                 >
                   {isRTL ? 'تسجيل الدخول' : 'Login'}
-                </button>
-                <button
-                  type="button"
-                    onClick={() => {
+                </Button>
+                <Button
+                  variant="primary"
+                  className="flex-1"
+                  onClick={() => {
                     setMobileNavOpen(false);
                     if (authenticatedUser && !authenticatedUser.isDemo && onResumeDashboard) {
                       onResumeDashboard();
@@ -210,7 +199,6 @@ export function LandingScreen({
                       onOpenSignup();
                     }
                   }}
-                  className="flex-1 py-2.5 rounded-xl bg-[#1D63ED] text-white text-sm font-semibold cursor-pointer"
                 >
                   {authenticatedUser && !authenticatedUser.isDemo && onResumeDashboard
                     ? isRTL
@@ -219,16 +207,16 @@ export function LandingScreen({
                     : isRTL
                       ? 'ابدأ الآن'
                       : 'Get Started'}
-                </button>
+                </Button>
               </div>
             </motion.div>
           )}
         </AnimatePresence>
       </header>
 
-      {/* Section 1: Spatial Hero Section (#home) */}
+      {/* Section 1: Hero Section (#home) — Clean Above-the-Fold Copy + Container Scroll 3D Preview */}
       <section id="home" className="relative overflow-hidden">
-        {/* Subtle Spatial Architectural Canvas Grid */}
+        {/* Subtle Architectural Grid Backdrop */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 opacity-[0.45]"
@@ -247,137 +235,122 @@ export function LandingScreen({
           animate={
             prefersReduced
               ? undefined
-              : { scale: [1, 1.08, 1], opacity: [0.45, 0.85, 0.45] }
+              : { scale: [1, 1.07, 1], opacity: [0.45, 0.85, 0.45] }
           }
           transition={{ duration: 8, repeat: Infinity, ease: 'easeInOut' }}
-          className="pointer-events-none absolute -top-28 right-1/4 w-[28rem] h-[28rem] rounded-full bg-[radial-gradient(circle,rgba(29,99,237,0.14)_0%,transparent_70%)]"
+          className="pointer-events-none absolute -top-24 start-1/2 -translate-x-1/2 rtl:translate-x-1/2 w-[32rem] h-[26rem] rounded-full bg-[radial-gradient(circle,rgba(29,99,237,0.14)_0%,transparent_70%)]"
         />
 
-        <div className="relative z-10 max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 pt-12 sm:pt-16 lg:pt-20 pb-20 sm:pb-24">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-            {/* Hero Copy */}
-            <div className="lg:col-span-5 space-y-6">
-              <p className="text-xs font-semibold tracking-wide text-[#1D63ED]">
-                {isRTL
-                  ? 'منصة إدارة متاجر السوشيال ميديا · إنستغرام · فيسبوك · واتساب'
-                  : 'For Instagram, Facebook & WhatsApp Sellers'}
-              </p>
+        <div className="relative z-10 max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 pt-10 sm:pt-14 lg:pt-16 pb-16 sm:pb-24 space-y-10 sm:space-y-12">
+          {/* Hero Copy Block — Crisp Above-the-Fold on Desktop & 360px Mobile */}
+          <div className="max-w-3xl mx-auto text-center space-y-5">
+            <p className="text-xs sm:text-sm font-semibold tracking-wide text-[#1D63ED]">
+              {isRTL
+                ? 'منصة إدارة متاجر السوشيال ميديا · واتساب · إنستغرام · فيسبوك · تيك توك'
+                : 'For WhatsApp, Instagram, Facebook & TikTok Sellers'}
+            </p>
 
-              <KineticTextReveal
-                key={`hero-headline-${lang}`}
-                as="h1"
-                text={
-                  isRTL
-                    ? 'تجارتك الإلكترونية، متصلة في مكان واحد.'
-                    : 'Your Online Business, All Connected.'
-                }
-                className="font-display text-3xl sm:text-4xl lg:text-[3.15rem] font-bold text-slate-900 tracking-tight leading-[1.12] text-balance"
-              />
+            <KineticTextReveal
+              key={`hero-headline-${lang}`}
+              as="h1"
+              text={
+                isRTL
+                  ? 'تجارتك الإلكترونية، متصلة في مكان واحد.'
+                  : 'Your Online Business, All Connected.'
+              }
+              className="font-display text-3xl sm:text-5xl lg:text-[3.5rem] font-bold text-slate-900 tracking-tight leading-[1.1] text-balance"
+            />
 
-              <motion.p
-                initial={prefersReduced ? false : { opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.45, delay: 0.16, ease: FAST_EASE }}
-                className="text-base sm:text-lg text-slate-600 leading-relaxed max-w-xl"
+            <motion.p
+              initial={prefersReduced ? false : { opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.45, delay: 0.14, ease: FAST_EASE }}
+              className="text-sm sm:text-lg text-slate-600 leading-relaxed max-w-2xl mx-auto"
+            >
+              {isRTL
+                ? 'أدر طلباتك وعملاءك ومنتجاتك من مكان واحد. اقضِ وقتاً أقل في التنظيم ووقتاً أكبر في تنمية متجرك.'
+                : 'Manage your orders, customers, and products from one place. Spend less time organizing your business and more time growing it.'}
+            </motion.p>
+
+            {/* Landing CTAs: Only ONE Shimmer button on the entire screen + Clean Glass Demo button */}
+            <motion.div
+              initial={prefersReduced ? false : { opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.45, delay: 0.2, ease: FAST_EASE }}
+              className="flex flex-wrap items-center justify-center gap-3 pt-1"
+            >
+              <Button
+                variant="shimmer"
+                size="lg"
+                slideArrowOnHover
+                onClick={onOpenSignup}
+                trailingIcon={<DirectionalArrow className="w-4 h-4" />}
               >
-                {isRTL
-                  ? 'أدر طلباتك وعملاءك ومنتجاتك من مكان واحد. اقضِ وقتاً أقل في التنظيم ووقتاً أكبر في تنمية متجرك.'
-                  : 'Manage your orders, customers, and products from one place. Spend less time organizing your business and more time growing it.'}
-              </motion.p>
+                {isRTL ? 'ابدأ الآن' : 'Get Started'}
+              </Button>
 
-              <motion.div
-                initial={prefersReduced ? false : { opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.45, delay: 0.22, ease: FAST_EASE }}
-                className="flex flex-wrap items-center gap-3 pt-1"
+              <Button
+                variant="demo-glass"
+                size="lg"
+                onClick={() => onEnterWorkspace('dashboard')}
               >
-                <motion.button
-                  type="button"
-                  whileHover={prefersReduced ? undefined : { scale: 1.02 }}
-                  whileTap={prefersReduced ? undefined : { scale: 0.98 }}
-                  transition={{ duration: 0.15, ease: FAST_EASE }}
-                  onClick={onOpenSignup}
-                  className="px-6 py-3 rounded-xl bg-[#1D63ED] hover:bg-[#1552CC] text-white text-sm font-semibold shadow-sm shadow-[#1D63ED]/25 inline-flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
-                >
-                  <span>{isRTL ? 'ابدأ الآن' : 'Get Started'}</span>
-                  <DirectionalArrow className="w-4 h-4" />
-                </motion.button>
+                {isRTL ? 'جرّب العرض التفاعلي' : 'Watch Demo'}
+              </Button>
+            </motion.div>
 
-                <button
-                  type="button"
-                  onClick={() => onEnterWorkspace('dashboard')}
-                  className="px-6 py-3 rounded-xl bg-white hover:bg-slate-50 text-slate-800 border border-[#E2E8F0] text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap"
+            {authenticatedUser && !authenticatedUser.isDemo && onResumeDashboard && (
+              <div className="pt-1">
+                <Button
+                  variant="ghost"
+                  size="xs"
+                  onClick={onResumeDashboard}
+                  trailingIcon={<DirectionalArrow className="w-3.5 h-3.5" />}
+                  className="!text-[#1D63ED] hover:!bg-blue-50"
                 >
-                  {isRTL ? 'جرّب العرض التفاعلي' : 'Try the live demo'}
-                </button>
-              </motion.div>
-
-              <motion.div
-                initial={prefersReduced ? false : { opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ duration: 0.4, delay: 0.28 }}
-                className="pt-2 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-slate-600"
-              >
-                {authenticatedUser && !authenticatedUser.isDemo && onResumeDashboard && (
-                  <button
-                    type="button"
-                    onClick={onResumeDashboard}
-                    className="font-semibold text-[#1D63ED] hover:underline inline-flex items-center gap-1 cursor-pointer"
-                  >
-                    <span>
-                      {isRTL
-                        ? `متابعة إلى لوحة تحكم ${authenticatedUser.storeName}`
-                        : `Open ${authenticatedUser.storeName} Dashboard`}
-                    </span>
-                    <DirectionalArrow className="w-3.5 h-3.5" />
-                  </button>
-                )}
-                <button
-                  type="button"
-                  onClick={() => scrollToSection('features')}
-                  className="font-medium text-slate-600 hover:text-[#1D63ED] transition-colors inline-flex items-center gap-1 cursor-pointer"
-                >
-                  <span>
-                    {isRTL ? 'استكشف المميزات' : 'Explore features'}
-                  </span>
-                  <DirectionalArrow className="w-3.5 h-3.5" />
-                </button>
-              </motion.div>
-            </div>
-
-            {/* Interactive Spatial Workspace Visual */}
-            <div className="lg:col-span-7">
-              <HeroWorkspaceStage
-                isRTL={isRTL}
-                onEnterWorkspace={onEnterWorkspace}
-              />
-            </div>
+                  {isRTL
+                    ? `متابعة إلى لوحة تحكم ${authenticatedUser.storeName}`
+                    : `Open ${authenticatedUser.storeName} Dashboard`}
+                </Button>
+              </div>
+            )}
           </div>
+
+          {/* Container Scroll 3D Browser-Framed Workspace Preview */}
+          <HeroWorkspaceStage
+            isRTL={isRTL}
+            onEnterWorkspace={onEnterWorkspace}
+          />
         </div>
       </section>
 
-      {/* Sections 2 & 3: The Problem (#about) & Our Solution */}
-      <StickyStorySection isRTL={isRTL} />
+      {/* Section 2: Platforms Animated Beam */}
+      <PlatformsBeamSection isRTL={isRTL} />
 
-      {/* Sections 4, 5, 6 & 7: Core Features (#features), How It Works (#how-it-works), Why Wasla, CTA */}
+      {/* Sections 3, 4, 5 & 6: Features Bento (#features), How It Works (#how-it-works), Circular Showcase (#why-wasla), Final CTA */}
       <FeatureShowcaseSection
         isRTL={isRTL}
         authenticatedUser={authenticatedUser}
         onOpenSignup={onOpenSignup}
         onOpenLogin={onOpenLogin}
         onResumeDashboard={onResumeDashboard}
+        onEnterWorkspace={onEnterWorkspace}
       />
 
-      {/* Quiet Footer */}
-      <footer className="bg-white border-t border-[#E2E8F0]">
-        <div className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 py-12">
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-8 pb-8 border-b border-slate-100">
+      {/* Footer with Arabic Motto + Oversized Full-Width Wasla Wordmark */}
+      <footer className="bg-white border-t border-[#E2E8F0] overflow-hidden">
+        <div className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-8">
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-8 pb-10 border-b border-slate-100">
             <div className="md:col-span-5 space-y-3">
               <WaslaLogo size="md" />
+              <p className="text-sm font-semibold text-slate-900 pt-1">
+                {isRTL
+                  ? 'أعمالك متصلة في مكان واحد'
+                  : 'Your Online Business, All Connected'}
+              </p>
               <p className="text-sm text-slate-600 max-w-sm leading-relaxed">
                 {isRTL
-                  ? 'أعمالك متصلة في مكان واحد — منصة متكاملة للتجار الصغار عبر إنستغرام وفيسبوك وواتساب.'
-                  : 'Your Business, All Connected — built for small online sellers managing orders, customers, and inventory.'}
+                  ? 'منصة متكاملة للتجار عبر واتساب وإنستغرام وفيسبوك وتيك توك لإدارة الطلبات والعملاء والمخزون بالجنيه المصري.'
+                  : 'A calm workspace for online sellers managing orders, customers, and EGP inventory across social channels.'}
               </p>
             </div>
 
@@ -385,13 +358,13 @@ export function LandingScreen({
               <p className="text-xs font-semibold text-slate-600">
                 {isRTL ? 'الأقسام' : 'Navigation'}
               </p>
-              <ul className="space-y-2 text-sm text-slate-600">
+              <ul className="space-y-1 sm:space-y-2 text-sm text-slate-600">
                 {navLinks.map((link) => (
                   <li key={link.id}>
                     <button
                       type="button"
                       onClick={() => scrollToSection(link.id)}
-                      className="hover:text-[#1D63ED] cursor-pointer"
+                      className="min-h-[44px] sm:min-h-0 inline-flex items-center hover:text-[#1D63ED] cursor-pointer"
                     >
                       {link.label}
                     </button>
@@ -404,12 +377,12 @@ export function LandingScreen({
               <p className="text-xs font-semibold text-slate-600">
                 {isRTL ? 'الحساب والتجربة' : 'Account'}
               </p>
-              <ul className="space-y-2 text-sm text-slate-600">
+              <ul className="space-y-1 sm:space-y-2 text-sm text-slate-600">
                 <li>
                   <button
                     type="button"
                     onClick={onOpenSignup}
-                    className="hover:text-[#1D63ED] cursor-pointer"
+                    className="min-h-[44px] sm:min-h-0 inline-flex items-center hover:text-[#1D63ED] cursor-pointer"
                   >
                     {isRTL ? 'إنشاء حساب متجر (ابدأ الآن)' : 'Get Started (Create Store)'}
                   </button>
@@ -418,7 +391,7 @@ export function LandingScreen({
                   <button
                     type="button"
                     onClick={onOpenLogin}
-                    className="hover:text-[#1D63ED] cursor-pointer"
+                    className="min-h-[44px] sm:min-h-0 inline-flex items-center hover:text-[#1D63ED] cursor-pointer"
                   >
                     {isRTL ? 'تسجيل الدخول' : 'Login'}
                   </button>
@@ -427,9 +400,9 @@ export function LandingScreen({
                   <button
                     type="button"
                     onClick={() => onEnterWorkspace('dashboard')}
-                    className="hover:text-[#1D63ED] cursor-pointer"
+                    className="min-h-[44px] sm:min-h-0 inline-flex items-center hover:text-[#1D63ED] cursor-pointer"
                   >
-                    {isRTL ? 'جرّب العرض التفاعلي' : 'Try the live demo'}
+                    {isRTL ? 'جرّب العرض التفاعلي' : 'Watch Demo'}
                   </button>
                 </li>
               </ul>
@@ -442,15 +415,26 @@ export function LandingScreen({
                 ? '© 2026 وصلة (Wasla). جميع الحقوق محفوظة.'
                 : '© 2026 Wasla. All rights reserved.'}
             </span>
-            <button
-              type="button"
+            <Button
+              variant="ghost"
+              size="xs"
               onClick={toggleLang}
-              className="inline-flex items-center gap-1.5 font-medium text-slate-600 hover:text-[#1D63ED] cursor-pointer"
+              icon={<Languages className="w-3.5 h-3.5" />}
             >
-              <Languages className="w-3.5 h-3.5" />
-              <span>{lang === 'en' ? 'العربية (RTL)' : 'English (LTR)'}</span>
-            </button>
+              {lang === 'en' ? 'العربية (RTL)' : 'English (LTR)'}
+            </Button>
           </div>
+        </div>
+
+        {/* Full-Width Oversized Wasla-Blue Wordmark (LTR locked, zero horizontal overflow) */}
+        <div
+          dir="ltr"
+          aria-hidden="true"
+          className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 pt-2 pb-4 select-none overflow-hidden"
+        >
+          <p className="font-display font-extrabold tracking-tighter text-center text-[#1D63ED]/15 leading-[0.86] text-[clamp(4rem,22vw,13.5rem)] whitespace-nowrap">
+            WASLA
+          </p>
         </div>
       </footer>
     </motion.div>

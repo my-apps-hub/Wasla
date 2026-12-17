@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { motion } from 'motion/react';
+import { motion, useReducedMotion } from 'motion/react';
 import {
   CheckCircle2,
   Globe,
@@ -13,7 +13,6 @@ import {
   MailCheck,
   Copy,
   AlertCircle,
-  Loader2,
   QrCode,
   Eye,
   EyeOff,
@@ -38,6 +37,7 @@ import { updateUserEmail2faSetting } from '../lib/orderService';
 import { AuthUser, StoreSettings } from '../types';
 import { localizeCity, useLanguage } from '../i18n/LanguageContext';
 import { FAST_EASE } from './ui/SharedUI';
+import { Button } from './ui/Button';
 
 interface SettingsScreenProps {
   settings: StoreSettings;
@@ -56,6 +56,7 @@ export function SettingsScreen({
   onSecurityUpdated,
 }: SettingsScreenProps) {
   const { lang, setLang, t, isRTL } = useLanguage();
+  const prefersReduced = useReducedMotion();
   const [storeName, setStoreName] = useState(settings.storeName);
   const [ownerName, setOwnerName] = useState(settings.ownerName);
   const [phone, setPhone] = useState(settings.phone || '');
@@ -385,10 +386,10 @@ export function SettingsScreen({
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 14, scale: 0.992 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      exit={{ opacity: 0, y: -10, scale: 0.992 }}
-      transition={{ duration: 0.3, ease: FAST_EASE }}
+      initial={prefersReduced ? false : { opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={prefersReduced ? undefined : { opacity: 0, y: -6 }}
+      transition={{ duration: prefersReduced ? 0.01 : 0.2, ease: FAST_EASE }}
       className="space-y-6 max-w-4xl"
     >
       <div>
@@ -417,28 +418,33 @@ export function SettingsScreen({
         </div>
 
         <div className="inline-flex items-center p-1 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl shrink-0">
-          <button
-            type="button"
-            onClick={() => setLang('en')}
-            className={`px-4 py-2 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
-              lang === 'en'
-                ? 'bg-[#1D63ED] text-white'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            English (LTR)
-          </button>
-          <button
-            type="button"
-            onClick={() => setLang('ar')}
-            className={`px-4 py-2 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
-              lang === 'ar'
-                ? 'bg-[#1D63ED] text-white'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            العربية (RTL)
-          </button>
+          {([
+            { id: 'en', label: 'English (LTR)' },
+            { id: 'ar', label: 'العربية (RTL)' },
+          ] as const).map((opt) => {
+            const active = lang === opt.id;
+            return (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => setLang(opt.id)}
+                className={`relative px-4 py-2 min-h-[44px] sm:min-h-0 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
+                  active
+                    ? 'text-white'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                {active && (
+                  <motion.span
+                    layoutId="settings-lang-pill"
+                    transition={{ type: 'spring', stiffness: 450, damping: 32 }}
+                    className="absolute inset-0 bg-[#1D63ED] rounded-lg"
+                  />
+                )}
+                <span className="relative z-10">{opt.label}</span>
+              </button>
+            );
+          })}
         </div>
       </div>
 
@@ -628,12 +634,20 @@ export function SettingsScreen({
             </span>
           )}
 
-          <button
+          <Button
             type="submit"
-            className="px-5 py-2.5 rounded-xl bg-[#1D63ED] hover:bg-[#1552CC] text-white text-xs font-semibold shadow-sm shadow-[#1D63ED]/25 cursor-pointer"
+            variant="primary"
+            size="sm"
+            success={savedFlag}
           >
-            {isRTL ? 'حفظ التغييرات' : 'Save Settings'}
-          </button>
+            {savedFlag
+              ? isRTL
+                ? 'تم الحفظ'
+                : 'Saved'
+              : isRTL
+              ? 'حفظ التغييرات'
+              : 'Save Settings'}
+          </Button>
         </div>
       </form>
 
@@ -720,7 +734,7 @@ export function SettingsScreen({
                 <button
                   type="button"
                   onClick={handleResendFirebaseEmailVerify}
-                  className="px-3.5 py-2 rounded-lg bg-amber-700 hover:bg-amber-800 text-white text-xs font-semibold shrink-0 cursor-pointer"
+                  className="px-3.5 py-2 min-h-[44px] sm:min-h-0 rounded-lg bg-amber-700 hover:bg-amber-800 text-white text-xs font-semibold shrink-0 cursor-pointer"
                 >
                   {isRTL ? 'إعادة إرسال رابط التأكيد' : 'Resend Verification Link'}
                 </button>
@@ -763,7 +777,8 @@ export function SettingsScreen({
                     <button
                       type="button"
                       onClick={() => setShowPass((prev) => !prev)}
-                      className="absolute end-2.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-700 cursor-pointer"
+                      aria-label={showPass ? 'Hide password' : 'Show password'}
+                      className="absolute end-1 sm:end-2.5 top-1/2 -translate-y-1/2 min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 inline-flex items-center justify-center text-slate-500 hover:text-slate-700 cursor-pointer"
                     >
                       {showPass ? (
                         <EyeOff className="w-4 h-4" />
@@ -790,22 +805,20 @@ export function SettingsScreen({
               </div>
 
               <div className="flex justify-end">
-                <button
+                <Button
                   type="submit"
-                  disabled={passLoading}
-                  className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold inline-flex items-center gap-2 cursor-pointer disabled:opacity-70"
+                  variant="primary"
+                  size="sm"
+                  loading={passLoading}
                 >
-                  {passLoading && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                  <span>
-                    {hasPassword
-                      ? isRTL
-                        ? 'تحديث كلمة المرور'
-                        : 'Update Password'
-                      : isRTL
-                      ? 'ربط كلمة المرور بالحساب'
-                      : 'Set Password'}
-                  </span>
-                </button>
+                  {hasPassword
+                    ? isRTL
+                      ? 'تحديث كلمة المرور'
+                      : 'Update Password'
+                    : isRTL
+                    ? 'ربط كلمة المرور بالحساب'
+                    : 'Set Password'}
+                </Button>
               </div>
             </form>
 
@@ -829,19 +842,15 @@ export function SettingsScreen({
                 </div>
 
                 {totpFactors.length === 0 && !totpSetup && (
-                  <button
-                    type="button"
-                    disabled={totpLoading}
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    loading={totpLoading}
                     onClick={handleStartTotp}
-                    className="px-4 py-2 rounded-xl bg-[#1D63ED] hover:bg-[#1552CC] text-white text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 cursor-pointer disabled:opacity-70"
+                    icon={<QrCode className="w-3.5 h-3.5" />}
                   >
-                    {totpLoading ? (
-                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                    ) : (
-                      <QrCode className="w-3.5 h-3.5" />
-                    )}
-                    <span>{isRTL ? 'تفعيل Authenticator 2FA' : 'Enable Authenticator 2FA'}</span>
-                  </button>
+                    {isRTL ? 'تفعيل Authenticator 2FA' : 'Enable Authenticator 2FA'}
+                  </Button>
                 )}
               </div>
 
@@ -863,14 +872,15 @@ export function SettingsScreen({
                           </p>
                         </div>
                       </div>
-                      <button
-                        type="button"
-                        disabled={totpLoading}
+                      <Button
+                        variant="secondary"
+                        size="xs"
+                        loading={totpLoading}
                         onClick={() => handleDisableTotp(factor.uid)}
-                        className="px-3 py-1.5 rounded-lg border border-rose-200 text-rose-600 hover:bg-rose-50 text-xs font-semibold cursor-pointer disabled:opacity-60"
+                        className="hover:border-rose-300 hover:bg-rose-50 hover:text-rose-700"
                       >
                         {isRTL ? 'إيقاف' : 'Disable'}
-                      </button>
+                      </Button>
                     </div>
                   ))}
                 </div>
@@ -906,7 +916,7 @@ export function SettingsScreen({
                         onClick={() =>
                           navigator.clipboard?.writeText(totpSetup.secretKey)
                         }
-                        className="p-2 rounded-lg border border-[#E2E8F0] hover:bg-slate-50 text-slate-600 cursor-pointer"
+                        className="min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 p-2 rounded-lg border border-[#E2E8F0] hover:bg-slate-50 text-slate-600 inline-flex items-center justify-center cursor-pointer"
                         title="Copy key"
                       >
                         <Copy className="w-3.5 h-3.5" />
@@ -929,7 +939,7 @@ export function SettingsScreen({
                       <button
                         type="submit"
                         disabled={totpLoading}
-                        className="px-4 py-2 rounded-xl bg-[#1D63ED] hover:bg-[#1552CC] text-white text-xs font-semibold cursor-pointer disabled:opacity-70"
+                        className="px-4 py-2 min-h-[44px] sm:min-h-0 rounded-xl bg-[#1D63ED] hover:bg-[#1552CC] text-white text-xs font-semibold cursor-pointer disabled:opacity-70"
                       >
                         {totpLoading
                           ? isRTL
@@ -942,7 +952,7 @@ export function SettingsScreen({
                       <button
                         type="button"
                         onClick={() => setTotpSetup(null)}
-                        className="px-3 py-2 text-xs font-medium text-slate-500 hover:text-slate-800 cursor-pointer"
+                        className="px-3 py-2 min-h-[44px] sm:min-h-0 text-xs font-medium text-slate-500 hover:text-slate-800 cursor-pointer"
                       >
                         {isRTL ? 'إلغاء' : 'Cancel'}
                       </button>
@@ -975,18 +985,17 @@ export function SettingsScreen({
                   </div>
                 </div>
 
-                <button
-                  type="button"
-                  disabled={
-                    email2faLoading ||
-                    (!currentUser?.email2faEnabled && !emailOtpConfigured)
-                  }
+                <Button
+                  variant={currentUser?.email2faEnabled ? 'secondary' : 'primary'}
+                  size="sm"
+                  loading={email2faLoading}
+                  disabled={!currentUser?.email2faEnabled && !emailOtpConfigured}
                   onClick={handleToggleEmail2fa}
-                  className={`px-4 py-2 rounded-xl text-xs font-semibold shrink-0 cursor-pointer disabled:opacity-50 ${
+                  className={
                     currentUser?.email2faEnabled
-                      ? 'border border-rose-200 bg-white text-rose-600 hover:bg-rose-50'
-                      : 'bg-[#1D63ED] hover:bg-[#1552CC] text-white'
-                  }`}
+                      ? 'hover:border-rose-300 hover:bg-rose-50 hover:text-rose-700'
+                      : ''
+                  }
                 >
                   {email2faLoading
                     ? isRTL
@@ -999,7 +1008,7 @@ export function SettingsScreen({
                     : isRTL
                     ? 'تفعيل كود الإيميل'
                     : 'Enable Email 2FA'}
-                </button>
+                </Button>
               </div>
 
               {emailOtpChallenge && (
@@ -1025,20 +1034,21 @@ export function SettingsScreen({
                     placeholder="000000"
                     className="w-32 px-3 py-1.5 text-center font-mono text-sm tracking-widest border border-[#E2E8F0] rounded-lg focus:outline-none focus:border-[#1D63ED]"
                   />
-                  <button
+                  <Button
                     type="submit"
-                    disabled={email2faLoading}
-                    className="px-3.5 py-1.5 rounded-lg bg-[#1D63ED] text-white text-xs font-semibold cursor-pointer"
+                    variant="primary"
+                    size="xs"
+                    loading={email2faLoading}
                   >
                     {isRTL ? 'تأكيد' : 'Confirm'}
-                  </button>
-                  <button
-                    type="button"
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="xs"
                     onClick={() => setEmailOtpChallenge(null)}
-                    className="text-xs text-slate-500 hover:text-slate-800 cursor-pointer"
                   >
                     {isRTL ? 'إلغاء' : 'Cancel'}
-                  </button>
+                  </Button>
                 </form>
               )}
             </div>

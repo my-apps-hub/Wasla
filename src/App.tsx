@@ -145,6 +145,8 @@ function computeNextOrderNumber(orders: Order[], isDemo: boolean): string {
 }
 
 const DEMO_SESSION_KEY = 'wasla-demo';
+const DASH_ENTRANCE_KEY = 'wasla_dash_entrance_v1';
+const DEMO_ORDER_MOMENT_KEY = 'wasla_demo_new_order_v1';
 
 const WORKSPACE_ROUTE_PATHS: Record<string, ScreenRoute> = {
   '/dashboard': 'dashboard',
@@ -229,6 +231,16 @@ export default function App() {
   const [selectedOrderId, setSelectedOrderId] = useState<string>('#WSL-4082');
   const [searchQuery, setSearchQuery] = useState('');
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
+  const [bellPulseKey, setBellPulseKey] = useState(0);
+  const [highlightedOrderId, setHighlightedOrderId] = useState<string | null>(null);
+  const [isFirstDashEntrance, setIsFirstDashEntrance] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return true;
+    try {
+      return window.sessionStorage.getItem(DASH_ENTRANCE_KEY) !== '1';
+    } catch {
+      return true;
+    }
+  });
 
   // CRUD Modal & Dialog state
   const [orderModalOpen, setOrderModalOpen] = useState(false);
@@ -237,9 +249,57 @@ export default function App() {
   const [prefillDraft, setPrefillDraft] = useState<OrderPrefillDraft | null>(null);
   const [cancelTargetOrder, setCancelTargetOrder] = useState<Order | null>(null);
 
+  const highlightTimeoutRef = useRef<number | null>(null);
+  const initialSnapshotLoadedRef = useRef(false);
+  const knownOrderIdsRef = useRef<Set<string>>(new Set());
+  const notifiedOrderIdsRef = useRef<Set<string>>(new Set());
+  const triggerNewOrderMomentRef = useRef<(order: Order, allowReplay?: boolean) => void>(
+    () => {}
+  );
+  const ordersRef = useRef<Order[]>(orders);
+  ordersRef.current = orders;
+  const isFirstDashEntranceRef = useRef<boolean>(isFirstDashEntrance);
+  isFirstDashEntranceRef.current = isFirstDashEntrance;
+
   const viewModeRef = useRef<AppViewMode>(viewMode);
+  const activeScreenRef = useRef<ScreenRoute>(activeScreen);
+  const isPopStateNavRef = useRef(false);
+
+  useEffect(() => {
+    const handlePopState = () => {
+      try {
+        const path = window.location.pathname.toLowerCase().replace(/\/+$/, '') || '/';
+        if (path === '/login') {
+          isPopStateNavRef.current = true;
+          setViewMode('login');
+          return;
+        }
+        if (path === '/signup') {
+          isPopStateNavRef.current = true;
+          setViewMode('signup');
+          return;
+        }
+        if (path === '/') {
+          isPopStateNavRef.current = true;
+          setViewMode('landing');
+          return;
+        }
+        const matchedRoute = getWorkspaceRouteFromPath(path);
+        if (matchedRoute && viewModeRef.current === 'workspace') {
+          isPopStateNavRef.current = true;
+          setActiveScreen(matchedRoute);
+        }
+      } catch {
+        // Ignore popstate errors in restricted frames
+      }
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
   useEffect(() => {
     viewModeRef.current = viewMode;
+    activeScreenRef.current = activeScreen;
     try {
       const targetPath =
         viewMode === 'landing'
@@ -251,8 +311,12 @@ export default function App() {
           : viewMode === 'onboarding'
           ? '/onboarding'
           : `/${activeScreen}`;
+      if (isPopStateNavRef.current) {
+        isPopStateNavRef.current = false;
+        return;
+      }
       if (window.location.pathname !== targetPath) {
-        window.history.replaceState(null, '', targetPath);
+        window.history.pushState({ viewMode, activeScreen }, '', targetPath);
       }
     } catch {
       // Ignore history errors in restricted frames
@@ -384,18 +448,37 @@ export default function App() {
   // Subscribe to Firestore orders & customers when authenticated as a verified real merchant
   useEffect(() => {
     if (!isFirebaseMode || !currentUser.uid) {
+      initialSnapshotLoadedRef.current = false;
+      knownOrderIdsRef.current.clear();
       return;
     }
 
+    initialSnapshotLoadedRef.current = false;
+    knownOrderIdsRef.current.clear();
     setOrdersLoading(true);
     const unsubOrders = subscribeToOrders(
       currentUser.uid,
       (cloudOrders) => {
         setOrdersLoading(false);
         setOrders(cloudOrders);
+
+        if (!initialSnapshotLoadedRef.current) {
+          initialSnapshotLoadedRef.current = true;
+          cloudOrders.forEach((o) => knownOrderIdsRef.current.add(o.id));
+          return;
+        }
+
+        const newlyArrived = cloudOrders.find(
+          (o) => !knownOrderIdsRef.current.has(o.id)
+        );
+        cloudOrders.forEach((o) => knownOrderIdsRef.current.add(o.id));
+        if (newlyArrived) {
+          triggerNewOrderMomentRef.current(newlyArrived);
+        }
       },
       () => {
         setOrdersLoading(false);
+        initialSnapshotLoadedRef.current = true;
       }
     );
 
@@ -408,6 +491,35 @@ export default function App() {
       unsubCustomers();
     };
   }, [isFirebaseMode, currentUser.uid]);
+
+  // Mark dashboard entrance complete once per session after first load settles
+  useEffect(() => {
+    if (
+      viewMode !== 'workspace' ||
+      activeScreen !== 'dashboard' ||
+      ordersLoading ||
+      !isFirstDashEntrance
+    ) {
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      try {
+        window.sessionStorage.setItem(DASH_ENTRANCE_KEY, '1');
+      } catch {
+        // Ignore storage restrictions
+      }
+      setIsFirstDashEntrance(false);
+    }, 1100);
+    return () => window.clearTimeout(timer);
+  }, [viewMode, activeScreen, ordersLoading, isFirstDashEntrance]);
+
+  useEffect(() => {
+    return () => {
+      if (highlightTimeoutRef.current !== null) {
+        window.clearTimeout(highlightTimeoutRef.current);
+      }
+    };
+  }, []);
 
   const updateLiveState = useCallback(
     (updater: (prev: LiveShopState) => LiveShopState) => {
@@ -431,10 +543,83 @@ export default function App() {
   const pushToast = useCallback((toast: Omit<ToastMessage, 'id'>) => {
     const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
     setToasts((prev) => [...prev.slice(-2), { ...toast, id }]);
+    const durationMs = toast.position === 'top' ? 3000 : 3800;
     setTimeout(() => {
       setToasts((prev) => prev.filter((t) => t.id !== id));
-    }, 3800);
+    }, durationMs);
   }, []);
+
+  const triggerNewOrderMoment = useCallback(
+    (order: Order, allowReplay = false) => {
+      if (!allowReplay && notifiedOrderIdsRef.current.has(order.id)) {
+        return;
+      }
+      notifiedOrderIdsRef.current.add(order.id);
+      knownOrderIdsRef.current.add(order.id);
+      setBellPulseKey((prev) => prev + 1);
+      setHighlightedOrderId(order.id);
+      if (highlightTimeoutRef.current !== null) {
+        window.clearTimeout(highlightTimeoutRef.current);
+      }
+      highlightTimeoutRef.current = window.setTimeout(() => {
+        setHighlightedOrderId(null);
+      }, 3200);
+
+      pushToast({
+        title: isRTL ? 'أوردر جديد وصل' : 'New order received',
+        orderId: order.id,
+        description: `${order.customerName} · ${formatEGP(order.total, lang)}`,
+        position: 'top',
+        variant: 'info',
+      });
+    },
+    [isRTL, lang, pushToast]
+  );
+
+  triggerNewOrderMomentRef.current = triggerNewOrderMoment;
+
+  const hasDemoOrders = orders.length > 0;
+
+  // Demo mode only: replay the New Order Moment deterministically once per session (~1.2s after entrance)
+  useEffect(() => {
+    if (
+      viewMode !== 'workspace' ||
+      activeScreen !== 'dashboard' ||
+      !currentUser.isDemo ||
+      !hasDemoOrders
+    ) {
+      return;
+    }
+
+    try {
+      if (window.sessionStorage.getItem(DEMO_ORDER_MOMENT_KEY) === '1') {
+        return;
+      }
+    } catch {
+      return;
+    }
+
+    const delayMs = isFirstDashEntranceRef.current ? 2100 : 1200;
+    const timer = window.setTimeout(() => {
+      try {
+        if (window.sessionStorage.getItem(DEMO_ORDER_MOMENT_KEY) === '1') {
+          return;
+        }
+      } catch {
+        // Ignore storage restrictions
+      }
+      const demoOrder = ordersRef.current[0];
+      if (!demoOrder) return;
+      try {
+        window.sessionStorage.setItem(DEMO_ORDER_MOMENT_KEY, '1');
+      } catch {
+        // Ignore storage restrictions
+      }
+      triggerNewOrderMomentRef.current(demoOrder, true);
+    }, delayMs);
+
+    return () => window.clearTimeout(timer);
+  }, [viewMode, activeScreen, currentUser.isDemo, hasDemoOrders]);
 
   const handleOpenOrder = useCallback((orderId: string) => {
     setSelectedOrderId(orderId);
@@ -654,12 +839,18 @@ export default function App() {
         let newOrder: Order;
 
         if (isFirebaseMode && currentUser.uid) {
-          newOrder = await createOrderInFirestore(
-            currentUser.uid,
-            payload,
-            actorName,
-            nextOrderNum
-          );
+          knownOrderIdsRef.current.add(nextOrderNum);
+          try {
+            newOrder = await createOrderInFirestore(
+              currentUser.uid,
+              payload,
+              actorName,
+              nextOrderNum
+            );
+          } catch (err) {
+            knownOrderIdsRef.current.delete(nextOrderNum);
+            throw err;
+          }
         } else {
           const { date, isoDate } = formatOrderDate();
           const initialStatus: OrderStatus = payload.status || 'Pending';
@@ -718,11 +909,7 @@ export default function App() {
           prefillDraft?.sourceCommentId
         );
 
-        pushToast({
-          title: isRTL ? `تم إنشاء الطلب ${nextOrderNum}` : `Order ${nextOrderNum} created`,
-          description: `${payload.customerName} · ${formatEGP(payload.total, lang)}`,
-          variant: 'success',
-        });
+        triggerNewOrderMoment(newOrder);
       }
     },
     [
@@ -738,6 +925,7 @@ export default function App() {
       pushToast,
       syncCustomerFromOrder,
       syncLiveCatalogAfterOrder,
+      triggerNewOrderMoment,
     ]
   );
 
@@ -948,6 +1136,8 @@ export default function App() {
   };
 
   const handleAuthSuccess = (user: AuthUser) => {
+    notifiedOrderIdsRef.current.clear();
+    setHighlightedOrderId(null);
     setCurrentUser(user);
     setOrdersPlatformFilter('All');
     if (user.isDemo) {
@@ -1092,6 +1282,8 @@ export default function App() {
 
   const handleLogout = async () => {
     setDemoSessionFlag(false);
+    notifiedOrderIdsRef.current.clear();
+    setHighlightedOrderId(null);
     const uidToClear = currentUser.uid || signedInUser?.uid;
     if (uidToClear) {
       try {
@@ -1126,6 +1318,8 @@ export default function App() {
 
   const handleExitDemo = () => {
     setDemoSessionFlag(false);
+    notifiedOrderIdsRef.current.clear();
+    setHighlightedOrderId(null);
     setSearchQuery('');
     setOrdersPlatformFilter('All');
     setPendingOnboardingUser(null);
@@ -1138,6 +1332,8 @@ export default function App() {
 
   const handleCreateStoreFromDemo = () => {
     setDemoSessionFlag(false);
+    notifiedOrderIdsRef.current.clear();
+    setHighlightedOrderId(null);
     setSearchQuery('');
     setOrdersPlatformFilter('All');
     setPendingOnboardingUser(null);
@@ -1277,6 +1473,8 @@ export default function App() {
             activeScreen={activeScreen}
             activeOrdersPlatform={ordersPlatformFilter}
             isLiveActive={liveState.isLive}
+            animateEntrance={isFirstDashEntrance && activeScreen === 'dashboard'}
+            bellPulseKey={bellPulseKey}
             onSelectPlatform={handleSelectPlatformForOrders}
             onNavigate={(screen) => {
               if (screen === 'orders') {
@@ -1303,6 +1501,8 @@ export default function App() {
                   storeName={settings.storeName || currentUser.storeName}
                   orders={orders}
                   isLoading={ordersLoading}
+                  isFirstEntrance={isFirstDashEntrance}
+                  highlightedOrderId={highlightedOrderId}
                   onViewAllOrders={() => {
                     setOrdersPlatformFilter('All');
                     setActiveScreen('orders');
@@ -1448,7 +1648,11 @@ export default function App() {
         onConfirmCancel={handleConfirmCancelOrder}
       />
 
-      <ToastContainer toasts={toasts} onDismiss={dismissToast} />
+      <ToastContainer
+        toasts={toasts}
+        onDismiss={dismissToast}
+        onOpenOrder={handleOpenOrder}
+      />
     </MotionConfig>
   );
 }

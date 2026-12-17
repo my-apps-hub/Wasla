@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
+import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import {
   Video,
   VideoOff,
@@ -30,8 +30,9 @@ import {
 import { LIVESTREAM_HOST_IMAGE, PLATFORM_CHANNELS } from '../data/liveShop';
 import { PRODUCT_IMAGES } from '../data/orders';
 import { computeStoreMetrics } from '../data/demoData';
-import { currencyUnit, useLanguage } from '../i18n/LanguageContext';
-import { AnimatedCounter, BidiText, FAST_EASE, formatEGP } from './ui/SharedUI';
+import { currencyUnit, localizeCity, useLanguage } from '../i18n/LanguageContext';
+import { AnimatedCounter, BidiText, CurrencyText, FAST_EASE } from './ui/SharedUI';
+import { Button, ToggleSwitch } from './ui/Button';
 
 interface LiveShopScreenProps {
   liveState: LiveShopState;
@@ -73,6 +74,7 @@ export function LiveShopScreen({
   onNotify,
 }: LiveShopScreenProps) {
   const { lang, isRTL } = useLanguage();
+  const prefersReduced = useReducedMotion();
   const [revenueMode, setRevenueMode] = useState<'session' | 'fulfillment'>('session');
   const [gaugeMode, setGaugeMode] = useState<'audience' | 'channels'>('audience');
   const [trendMode, setTrendMode] = useState<'hourly' | 'conversion'>('hourly');
@@ -364,10 +366,10 @@ export function LiveShopScreen({
 
   // Multi-series SVG layout helpers
   const chartW = 320;
-  const chartH = 148;
+  const chartH = 152;
   const chartPadX = 22;
   const chartPadTop = 16;
-  const chartPadBottom = 24;
+  const chartPadBottom = 28;
 
   const buildSmoothPath = (pts: { x: number; y: number }[]) => {
     if (pts.length === 0) return '';
@@ -420,10 +422,10 @@ export function LiveShopScreen({
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 14, scale: 0.992 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      exit={{ opacity: 0, y: -10, scale: 0.992 }}
-      transition={{ duration: 0.3, ease: FAST_EASE }}
+      initial={prefersReduced ? false : { opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={prefersReduced ? undefined : { opacity: 0, y: -6 }}
+      transition={{ duration: prefersReduced ? 0.01 : 0.2, ease: FAST_EASE }}
       className="space-y-6"
     >
       {/* Top Page Header */}
@@ -445,40 +447,46 @@ export function LiveShopScreen({
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-          <button
-            type="button"
-            onClick={onGoToOrders}
-            title={isRTL ? 'فتح قائمة الطلبات' : 'Open Orders Management'}
-            className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-white hover:bg-slate-50 border border-[#E2E8F0] text-slate-700 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
-          >
-            <Monitor className="w-4 h-4 text-slate-600" />
-            <span>{isRTL ? 'قائمة الطلبات' : 'Orders Queue'}</span>
-          </button>
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-xl bg-white border border-[#E2E8F0]">
+            <span className="text-xs font-medium text-slate-700 whitespace-nowrap">
+              {liveState.isLive
+                ? isRTL
+                  ? 'البث نشط'
+                  : 'Live On'
+                : isRTL
+                ? 'متوقف'
+                : 'Offline'}
+            </span>
+            <ToggleSwitch
+              checked={liveState.isLive}
+              onChange={() => onToggleLive()}
+              label={isRTL ? 'تبديل حالة البث التجريبي' : 'Toggle simulated live session'}
+            />
+          </div>
 
-          <motion.button
-            type="button"
-            whileHover={{ scale: 1.02 }}
-            whileTap={{ scale: 0.97 }}
-            transition={{ type: 'spring', stiffness: 450, damping: 28 }}
-            onClick={onToggleLive}
-            className={`inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold shadow-sm transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-              liveState.isLive
-                ? 'bg-slate-900 hover:bg-slate-800 text-white'
-                : 'bg-[#1D63ED] hover:bg-[#1552CC] text-white shadow-[#1D63ED]/25'
-            }`}
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={onGoToOrders}
+            icon={<Monitor className="w-4 h-4 text-slate-600" />}
           >
-            {liveState.isLive ? (
-              <>
-                <VideoOff className="w-4 h-4" />
-                <span>{isRTL ? 'إنهاء المحاكاة' : 'End Live Session'}</span>
-              </>
-            ) : (
-              <>
-                <Video className="w-4 h-4" />
-                <span>{isRTL ? 'بدء بث تجريبي' : 'Start New Live'}</span>
-              </>
-            )}
-          </motion.button>
+            {isRTL ? 'قائمة الطلبات' : 'Orders Queue'}
+          </Button>
+
+          <Button
+            variant={liveState.isLive ? 'secondary' : 'primary'}
+            size="sm"
+            onClick={onToggleLive}
+            icon={liveState.isLive ? <VideoOff className="w-4 h-4" /> : <Video className="w-4 h-4" />}
+          >
+            {liveState.isLive
+              ? isRTL
+                ? 'إنهاء المحاكاة'
+                : 'End Live Session'
+              : isRTL
+              ? 'بدء بث تجريبي'
+              : 'Start New Live'}
+          </Button>
         </div>
       </div>
 
@@ -497,7 +505,7 @@ export function LiveShopScreen({
                   prev === 'session' ? 'fulfillment' : 'session'
                 )
               }
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] hover:bg-slate-100 text-xs font-medium text-slate-700 transition-colors cursor-pointer whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 min-h-[44px] sm:min-h-0 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] hover:bg-slate-100 text-xs font-medium text-slate-700 transition-colors cursor-pointer whitespace-nowrap"
             >
               <TrendingUp className="w-3.5 h-3.5 text-[#1D63ED]" />
               <span>
@@ -522,14 +530,16 @@ export function LiveShopScreen({
             {storeMetrics.totalShippingFees > 0 && (
               <p className="text-[11px] text-slate-600 mt-1.5 flex flex-wrap items-center justify-center gap-1">
                 <span>{isRTL ? 'المنتجات' : 'Products'}</span>
-                <BidiText className="font-mono font-medium text-slate-800 tabular-nums">
-                  {formatEGP(storeMetrics.totalItemRevenue, lang)}
-                </BidiText>
+                <CurrencyText
+                  amount={storeMetrics.totalItemRevenue}
+                  className="font-mono font-medium text-slate-800 tabular-nums"
+                />
                 <span>+</span>
                 <span>{isRTL ? 'رسوم التوصيل' : 'Delivery fees'}</span>
-                <BidiText className="font-mono font-medium text-slate-800 tabular-nums">
-                  {formatEGP(storeMetrics.totalShippingFees, lang)}
-                </BidiText>
+                <CurrencyText
+                  amount={storeMetrics.totalShippingFees}
+                  className="font-mono font-medium text-slate-800 tabular-nums"
+                />
               </p>
             )}
 
@@ -623,9 +633,10 @@ export function LiveShopScreen({
                   <span className="text-slate-600">
                     {isRTL ? 'متوسط قيمة الطلب' : 'Average Order Value'}
                   </span>
-                  <BidiText className="font-mono font-semibold text-slate-900 tabular-nums">
-                    {formatEGP(liveMetrics.avgOrderValue, lang)}
-                  </BidiText>
+                  <CurrencyText
+                    amount={liveMetrics.avgOrderValue}
+                    className="font-mono font-semibold text-slate-900 tabular-nums"
+                  />
                 </div>
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-slate-600">
@@ -653,7 +664,7 @@ export function LiveShopScreen({
                   prev === 'audience' ? 'channels' : 'audience'
                 )
               }
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] hover:bg-slate-100 text-xs font-medium text-slate-700 transition-colors cursor-pointer whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 min-h-[44px] sm:min-h-0 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] hover:bg-slate-100 text-xs font-medium text-slate-700 transition-colors cursor-pointer whitespace-nowrap"
             >
               <ArrowUpDown className="w-3.5 h-3.5 text-slate-600" />
               <span>{isRTL ? 'تبديل' : 'Switch'}</span>
@@ -720,7 +731,7 @@ export function LiveShopScreen({
           <div className="space-y-2.5 pt-2">
             <div className="p-3 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0]/80 flex items-center justify-between gap-3">
               <div className="min-w-0">
-                <p className="text-xs font-semibold text-slate-900 truncate">
+                <p className="text-xs font-semibold text-slate-900 break-words">
                   {gaugeSplit.primaryLabel}
                 </p>
                 <p
@@ -740,7 +751,7 @@ export function LiveShopScreen({
 
             <div className="p-3 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0]/80 flex items-center justify-between gap-3">
               <div className="min-w-0">
-                <p className="text-xs font-semibold text-slate-900 truncate">
+                <p className="text-xs font-semibold text-slate-900 break-words">
                   {gaugeSplit.secondaryLabel}
                 </p>
                 <p
@@ -774,7 +785,7 @@ export function LiveShopScreen({
                     prev === 'hourly' ? 'conversion' : 'hourly'
                   )
                 }
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] hover:bg-slate-100 text-xs font-medium text-slate-700 transition-colors cursor-pointer whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 min-h-[44px] sm:min-h-0 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] hover:bg-slate-100 text-xs font-medium text-slate-700 transition-colors cursor-pointer whitespace-nowrap"
               >
                 <ArrowUpDown className="w-3.5 h-3.5 text-slate-600" />
                 <span>{isRTL ? 'تبديل' : 'Switch'}</span>
@@ -797,7 +808,7 @@ export function LiveShopScreen({
             </div>
           </div>
 
-          <div className="mt-4 relative select-none">
+          <div dir="ltr" className="mt-4 relative select-none">
             <svg viewBox={`0 0 ${chartW} ${chartH}`} className="w-full h-44 overflow-visible">
               {[0.2, 0.5, 0.8].map((r) => {
                 const y =
@@ -871,7 +882,7 @@ export function LiveShopScreen({
                       x={pt.x}
                       y={chartH - 4}
                       textAnchor="middle"
-                      className={`text-[10px] font-mono ${
+                      className={`text-[12px] font-mono ${
                         isSelected
                           ? 'fill-[#1552CC] font-semibold'
                           : 'fill-slate-600'
@@ -919,7 +930,7 @@ export function LiveShopScreen({
             )}
           </div>
 
-          <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-600">
+          <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2 text-xs text-slate-600">
             <span>
               {trendMode === 'hourly'
                 ? isRTL
@@ -929,17 +940,24 @@ export function LiveShopScreen({
                 ? 'ذروة البث التجريبي'
                 : 'Peak live lift (Sim.)'}
             </span>
-            <BidiText
-              className={`font-mono font-semibold ${
+            <span
+              className={`font-semibold shrink-0 ${
                 hasLiveOrSalesActivity ? 'text-emerald-800' : 'text-slate-600'
               }`}
             >
-              {hasLiveOrSalesActivity
-                ? isRTL
-                  ? '+18.4% تفاعل'
-                  : '+18.4% engagement'
-                : '0.0%'}
-            </BidiText>
+              {hasLiveOrSalesActivity ? (
+                isRTL ? (
+                  <span className="inline-flex items-center gap-1">
+                    <BidiText className="font-mono">+18.4%</BidiText>
+                    <span>تفاعل</span>
+                  </span>
+                ) : (
+                  <BidiText className="font-mono">+18.4% engagement</BidiText>
+                )
+              ) : (
+                <BidiText className="font-mono">0.0%</BidiText>
+              )}
+            </span>
           </div>
         </div>
       </div>
@@ -948,31 +966,32 @@ export function LiveShopScreen({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
         {/* Left: Product List Table Card */}
         <div className="lg:col-span-8 bg-white border border-[#E2E8F0] rounded-2xl flex flex-col overflow-hidden min-w-0">
-          <div className="px-5 py-4 border-b border-[#E2E8F0] flex flex-wrap items-center justify-between gap-3">
+          <div className="px-4 sm:px-5 py-4 border-b border-[#E2E8F0] flex flex-wrap items-center justify-between gap-3">
             <h2 className="font-display text-base font-semibold text-slate-900">
               {isRTL ? 'قائمة المنتجات' : 'Product List'}
             </h2>
 
-            <div className="flex items-center gap-2.5 flex-wrap max-w-full">
-              <div className="relative">
+            <div className="flex items-center gap-2.5 flex-wrap w-full sm:w-auto">
+              <div className="relative flex-1 min-w-[140px] sm:flex-initial">
                 <Search className="w-3.5 h-3.5 text-slate-500 absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type="text"
                   value={productQuery}
                   onChange={(e) => setProductQuery(e.target.value)}
                   placeholder={isRTL ? 'ابحث عن منتج...' : 'Search product...'}
-                  className="ps-8 pe-3 py-1.5 text-xs bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl text-slate-900 placeholder:text-slate-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1D63ED]/20 focus:border-[#1D63ED] w-40 sm:w-56"
+                  className="ps-8 pe-3 py-2 sm:py-1.5 min-h-[44px] sm:min-h-0 text-xs bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl text-slate-900 placeholder:text-slate-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1D63ED]/20 focus:border-[#1D63ED] w-full sm:w-56"
                 />
               </div>
 
-              <button
-                type="button"
+              <Button
+                variant="secondary"
+                size="xs"
+                rotateIconOnHover
                 onClick={() => setAddProductOpen((prev) => !prev)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[#E2E8F0] bg-white hover:bg-slate-50 text-xs font-semibold text-slate-800 transition-colors cursor-pointer whitespace-nowrap"
+                icon={<Plus className="w-3.5 h-3.5 text-[#1D63ED]" />}
               >
-                <Plus className="w-3.5 h-3.5 text-[#1D63ED]" />
-                <span>{isRTL ? 'إضافة' : 'Add'}</span>
-              </button>
+                {isRTL ? 'إضافة' : 'Add'}
+              </Button>
             </div>
           </div>
 
@@ -1069,8 +1088,157 @@ export function LiveShopScreen({
             )}
           </AnimatePresence>
 
-          {/* Product Table */}
-          <div className="overflow-x-auto flex-1">
+          {/* Mobile Stacked Product Cards (< md) */}
+          <div className="md:hidden divide-y divide-slate-100 flex-1">
+            {filteredProducts.length === 0 ? (
+              <div className="py-12 px-4 text-center text-slate-600 text-xs">
+                <Package className="w-7 h-7 text-slate-400 mx-auto mb-2" />
+                {productRows.length === 0 ? (
+                  <>
+                    <p>{isRTL ? 'لا توجد منتجات في متجرك بعد.' : 'No products in your store yet.'}</p>
+                    <button
+                      type="button"
+                      onClick={() => setAddProductOpen(true)}
+                      className="mt-2 min-h-[44px] px-3 text-xs font-semibold text-[#1D63ED] hover:underline cursor-pointer"
+                    >
+                      {isRTL ? '+ أضف أول منتج' : '+ Add your first product'}
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <p>
+                      {isRTL
+                        ? `لا توجد منتجات تطابق "${productQuery}".`
+                        : `No live products match "${productQuery}".`}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setProductQuery('')}
+                      className="mt-2 min-h-[44px] px-3 text-xs font-semibold text-[#1D63ED] hover:underline cursor-pointer"
+                    >
+                      {isRTL ? 'إعادة ضبط البحث' : 'Reset search'}
+                    </button>
+                  </>
+                )}
+              </div>
+            ) : (
+              filteredProducts.map((prod) => {
+                const stockPct = Math.min(
+                  100,
+                  Math.round((prod.stock / Math.max(1, prod.maxStock)) * 100)
+                );
+                const stockColor =
+                  prod.stock === 0
+                    ? 'bg-rose-500'
+                    : prod.stock <= 6
+                    ? 'bg-amber-500'
+                    : 'bg-emerald-500';
+                const isPinned = pinnedProduct?.id === prod.id;
+
+                return (
+                  <div
+                    key={prod.id}
+                    className={`p-4 space-y-3 ${isPinned ? 'bg-blue-50/25' : ''}`}
+                  >
+                    <div className="flex items-start gap-3">
+                      <img
+                        src={prod.image}
+                        alt={prod.title}
+                        referrerPolicy="no-referrer"
+                        className="w-11 h-11 rounded-lg object-cover border border-[#E2E8F0] shrink-0 bg-slate-100"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-start justify-between gap-2">
+                          <p className="text-sm font-semibold text-slate-900 break-words leading-snug">
+                            {prod.title}
+                          </p>
+                          {isPinned && (
+                            <span className="text-[11px] font-semibold text-[#1D63ED] shrink-0 bg-blue-50 border border-blue-200/70 px-1.5 py-0.5 rounded">
+                              {isRTL ? 'مثبّت' : 'Pinned'}
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-xs font-mono text-slate-600 flex flex-wrap items-center gap-1.5 mt-0.5">
+                          <BidiText>{prod.sku}</BidiText>
+                          <span>·</span>
+                          <CurrencyText amount={prod.unitPrice} className="font-semibold text-slate-800" />
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-3 gap-2 pt-1 text-xs">
+                      <div className="p-2 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0]/70">
+                        <span className="block text-[11px] text-slate-500">
+                          {isRTL ? 'المخزون' : 'Stock'}
+                        </span>
+                        <div className="mt-0.5 flex items-center justify-between gap-1.5">
+                          <BidiText className="font-mono font-semibold text-slate-900 tabular-nums">
+                            {prod.stock}
+                          </BidiText>
+                        </div>
+                        <div className="mt-1.5 w-full h-1.5 rounded-full bg-slate-200/80 overflow-hidden">
+                          <div
+                            className={`h-full rounded-full ${stockColor}`}
+                            style={{ width: `${stockPct}%` }}
+                          />
+                        </div>
+                      </div>
+
+                      <div className="p-2 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0]/70">
+                        <span className="block text-[11px] text-slate-500">
+                          {isRTL ? 'المباع' : 'Sold'}
+                        </span>
+                        <BidiText className="font-mono font-semibold text-slate-900 tabular-nums block mt-0.5">
+                          {prod.totalOrders}
+                        </BidiText>
+                      </div>
+
+                      <div className="p-2 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0]/70">
+                        <span className="block text-[11px] text-slate-500">
+                          {isRTL ? 'الإيراد' : 'Revenue'}
+                        </span>
+                        <CurrencyText
+                          amount={prod.totalRevenue}
+                          className="font-mono font-semibold text-slate-900 tabular-nums mt-0.5"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => onPinProduct(prod.id)}
+                        className={`flex-1 ${
+                          isPinned ? '!border-[#1D63ED] !bg-blue-50 !text-[#1552CC]' : ''
+                        }`}
+                      >
+                        {isPinned
+                          ? isRTL
+                            ? 'مثبّت'
+                            : 'Pinned'
+                          : isRTL
+                          ? 'تثبيت'
+                          : 'Pin'}
+                      </Button>
+                      <Button
+                        variant="primary"
+                        size="sm"
+                        disabled={prod.stock <= 0}
+                        onClick={() => handleCreateFromProduct(prod)}
+                        className="flex-1"
+                      >
+                        {isRTL ? '+ طلب' : '+ Order'}
+                      </Button>
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+
+          {/* Desktop Product Table (>= md) */}
+          <div className="hidden md:block overflow-x-auto flex-1">
             <table className="w-full text-start border-collapse">
               <thead>
                 <tr className="border-b border-[#E2E8F0] bg-[#F8FAFC]/80 text-xs font-medium text-slate-600">
@@ -1090,24 +1258,28 @@ export function LiveShopScreen({
                       <Package className="w-7 h-7 text-slate-400 mx-auto mb-2" />
                       {productRows.length === 0 ? (
                         <>
-                          <p>No products in your store yet.</p>
+                          <p>{isRTL ? 'لا توجد منتجات في متجرك بعد.' : 'No products in your store yet.'}</p>
                           <button
                             type="button"
                             onClick={() => setAddProductOpen(true)}
                             className="mt-2 text-xs font-semibold text-[#1D63ED] hover:underline cursor-pointer"
                           >
-                            + Add your first product
+                            {isRTL ? '+ أضف أول منتج' : '+ Add your first product'}
                           </button>
                         </>
                       ) : (
                         <>
-                          <p>No live products match &quot;{productQuery}&quot;.</p>
+                          <p>
+                            {isRTL
+                              ? `لا توجد منتجات تطابق "${productQuery}".`
+                              : `No live products match "${productQuery}".`}
+                          </p>
                           <button
                             type="button"
                             onClick={() => setProductQuery('')}
                             className="mt-2 text-xs font-semibold text-[#1D63ED] hover:underline cursor-pointer"
                           >
-                            Reset search
+                            {isRTL ? 'إعادة ضبط البحث' : 'Reset search'}
                           </button>
                         </>
                       )}
@@ -1149,14 +1321,14 @@ export function LiveShopScreen({
                                 </p>
                                 {isPinned && (
                                   <span className="text-[10px] font-semibold text-[#1D63ED] shrink-0">
-                                    Pinned
+                                    {isRTL ? 'مثبّت' : 'Pinned'}
                                   </span>
                                 )}
                               </div>
                               <p className="text-[11px] font-mono text-slate-600 flex items-center gap-1.5">
                                 <BidiText>{prod.sku}</BidiText>
                                 <span>·</span>
-                                <BidiText>{formatEGP(prod.unitPrice, lang)}</BidiText>
+                                <CurrencyText amount={prod.unitPrice} />
                               </p>
                             </div>
                           </div>
@@ -1204,19 +1376,18 @@ export function LiveShopScreen({
                         </td>
 
                         <td className="py-3.5 px-4 text-end font-mono font-semibold text-slate-900 tabular-nums whitespace-nowrap">
-                          <BidiText>{formatEGP(prod.totalRevenue, lang)}</BidiText>
+                          <CurrencyText amount={prod.totalRevenue} />
                         </td>
 
                         <td className="py-3.5 px-4 text-end">
                           <div className="inline-flex items-center gap-1.5">
-                            <button
-                              type="button"
+                            <Button
+                              variant="secondary"
+                              size="xs"
                               onClick={() => onPinProduct(prod.id)}
-                              className={`px-2 py-1 rounded-lg border text-[11px] font-medium cursor-pointer transition-colors ${
-                                isPinned
-                                  ? 'border-[#1D63ED] bg-blue-50 text-[#1552CC]'
-                                  : 'border-[#E2E8F0] bg-white hover:bg-slate-50 text-slate-700'
-                              }`}
+                              className={
+                                isPinned ? '!border-[#1D63ED] !bg-blue-50 !text-[#1552CC]' : ''
+                              }
                             >
                               {isPinned
                                 ? isRTL
@@ -1225,15 +1396,15 @@ export function LiveShopScreen({
                                 : isRTL
                                 ? 'تثبيت'
                                 : 'Pin'}
-                            </button>
-                            <button
-                              type="button"
+                            </Button>
+                            <Button
+                              variant="primary"
+                              size="xs"
                               disabled={prod.stock <= 0}
                               onClick={() => handleCreateFromProduct(prod)}
-                              className="px-2.5 py-1 rounded-lg bg-[#1D63ED] hover:bg-[#1552CC] text-white text-[11px] font-semibold cursor-pointer disabled:opacity-40 whitespace-nowrap"
                             >
                               {isRTL ? '+ طلب' : '+ Order'}
-                            </button>
+                            </Button>
                           </div>
                         </td>
                       </tr>
@@ -1247,21 +1418,24 @@ export function LiveShopScreen({
             <div className="px-5 py-3 bg-[#F8FAFC] border-t border-[#E2E8F0] flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
               <span className="inline-flex items-center gap-1.5">
                 <span>{isRTL ? 'مبيعات المنتجات:' : 'Product sales:'}</span>
-                <BidiText className="font-mono font-semibold text-slate-900 tabular-nums">
-                  {formatEGP(storeMetrics.totalItemRevenue, lang)}
-                </BidiText>
+                <CurrencyText
+                  amount={storeMetrics.totalItemRevenue}
+                  className="font-mono font-semibold text-slate-900 tabular-nums"
+                />
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <span>{isRTL ? 'رسوم التوصيل:' : 'Delivery fees:'}</span>
-                <BidiText className="font-mono font-semibold text-slate-900 tabular-nums">
-                  {formatEGP(storeMetrics.totalShippingFees, lang)}
-                </BidiText>
+                <CurrencyText
+                  amount={storeMetrics.totalShippingFees}
+                  className="font-mono font-semibold text-slate-900 tabular-nums"
+                />
               </span>
               <span className="inline-flex items-center gap-1.5 font-semibold text-slate-900">
                 <span>{isRTL ? 'الإجمالي:' : 'Total revenue:'}</span>
-                <BidiText className="font-mono text-[#1D63ED] tabular-nums">
-                  {formatEGP(storeMetrics.totalRevenue, lang)}
-                </BidiText>
+                <CurrencyText
+                  amount={storeMetrics.totalRevenue}
+                  className="font-mono text-[#1D63ED] tabular-nums"
+                />
               </span>
             </div>
           )}
@@ -1280,7 +1454,7 @@ export function LiveShopScreen({
               onChange={(e) =>
                 onSelectPlatform(e.target.value as SocialPlatform)
               }
-              className="px-3 py-1.5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] text-xs font-semibold text-slate-800 focus:outline-none focus:border-[#1D63ED] cursor-pointer"
+              className="px-3 py-1.5 min-h-[44px] sm:min-h-0 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] text-xs font-semibold text-slate-800 focus:outline-none focus:border-[#1D63ED] cursor-pointer"
             >
               {PLATFORM_CHANNELS.map((ch) => (
                 <option key={ch.id} value={ch.id}>
@@ -1344,9 +1518,9 @@ export function LiveShopScreen({
                         key={cmt.id}
                         className="rounded-xl bg-slate-950/70 backdrop-blur-xs border border-white/10 p-2.5 text-white space-y-1.5"
                       >
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-[11px] font-semibold truncate">
-                            {cmt.author} · {cmt.city}
+                        <div className="flex items-start justify-between gap-2">
+                          <span className="text-[11px] font-semibold break-words leading-snug">
+                            {cmt.author} · {localizeCity(cmt.city, lang)}
                           </span>
                           {cmt.convertedOrderId ? (
                             <button
@@ -1361,14 +1535,13 @@ export function LiveShopScreen({
                             <button
                               type="button"
                               onClick={() => handleCreateFromComment(cmt)}
-                              className="px-2 py-0.5 rounded-md bg-[#1D63ED] hover:bg-[#1552CC] text-white text-[10px] font-semibold cursor-pointer shrink-0 whitespace-nowrap"
+                              className="inline-flex items-center gap-1 px-2.5 py-1 sm:py-0.5 min-h-[36px] sm:min-h-0 rounded-md bg-[#1D63ED] hover:bg-[#1552CC] text-white text-[10px] font-semibold cursor-pointer shrink-0 whitespace-nowrap"
                             >
-                              {isRTL ? '+ طلب' : '+ Order'}
+                              <span>{isRTL ? '+ طلب' : '+ Order'}</span>
                               {prod ? (
-                                <>
-                                  {' '}
-                                  (<BidiText>{formatEGP(prod.unitPrice, lang)}</BidiText>)
-                                </>
+                                <span className="inline-flex items-center">
+                                  (<CurrencyText amount={prod.unitPrice} />)
+                                </span>
                               ) : null}
                             </button>
                           )}
@@ -1450,19 +1623,20 @@ export function LiveShopScreen({
                       className="w-10 h-10 rounded-lg object-cover border border-[#E2E8F0] shrink-0 bg-slate-100"
                     />
                     <div className="min-w-0">
-                      <p className="text-xs font-semibold text-slate-900 truncate">
+                      <p className="text-xs font-semibold text-slate-900 line-clamp-2 sm:truncate">
                         {pinnedProduct.title}
                       </p>
-                      <p className="text-xs font-mono font-bold text-[#1552CC] tabular-nums">
-                        <BidiText>{formatEGP(pinnedProduct.unitPrice, lang)}</BidiText>
-                      </p>
+                      <CurrencyText
+                        amount={pinnedProduct.unitPrice}
+                        className="text-xs font-mono font-bold text-[#1552CC] tabular-nums"
+                      />
                     </div>
                   </div>
                   <button
                     type="button"
                     disabled={pinnedProduct.stock <= 0}
                     onClick={() => handleCreateFromProduct(pinnedProduct)}
-                    className="px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-semibold cursor-pointer shrink-0 disabled:opacity-40 whitespace-nowrap"
+                    className="px-3 py-2 sm:py-1.5 min-h-[44px] sm:min-h-0 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-semibold cursor-pointer shrink-0 disabled:opacity-40 whitespace-nowrap"
                   >
                     {isRTL ? 'طلب سريع' : 'Quick Order'}
                   </button>
@@ -1484,13 +1658,13 @@ export function LiveShopScreen({
                     ? `محاكاة تعليق عميل على ${liveState.activePlatform}...`
                     : `Simulate ${liveState.activePlatform} buyer comment...`
                 }
-                className="w-full ps-8 pe-3 py-2 text-xs bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl text-slate-900 placeholder:text-slate-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1D63ED]/20 focus:border-[#1D63ED]"
+                className="w-full ps-8 pe-3 py-2 min-h-[44px] sm:min-h-0 text-xs bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl text-slate-900 placeholder:text-slate-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1D63ED]/20 focus:border-[#1D63ED]"
               />
             </div>
             <button
               type="submit"
               aria-label={isRTL ? 'إرسال تعليق تجريبي' : 'Post simulated comment'}
-              className="p-2 rounded-xl bg-[#1D63ED] hover:bg-[#1552CC] text-white cursor-pointer shrink-0"
+              className="min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 p-2 rounded-xl bg-[#1D63ED] hover:bg-[#1552CC] text-white inline-flex items-center justify-center cursor-pointer shrink-0"
             >
               <Send className="w-4 h-4" />
             </button>

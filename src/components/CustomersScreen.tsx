@@ -22,7 +22,8 @@ import {
   localizeCity,
   useLanguage,
 } from '../i18n/LanguageContext';
-import { BidiText, FAST_EASE, OrderStatusBadge, formatEGP } from './ui/SharedUI';
+import { BidiText, CurrencyText, FAST_EASE, OrderStatusBadge } from './ui/SharedUI';
+import { Button } from './ui/Button';
 
 interface CustomersScreenProps {
   customers: CustomerRecord[];
@@ -179,10 +180,10 @@ export function CustomersScreen({
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 14, scale: 0.992 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      exit={{ opacity: 0, y: -10, scale: 0.992 }}
-      transition={{ duration: 0.3, ease: FAST_EASE }}
+      initial={prefersReduced ? false : { opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={prefersReduced ? undefined : { opacity: 0, y: -6 }}
+      transition={{ duration: prefersReduced ? 0.01 : 0.2, ease: FAST_EASE }}
       className="space-y-6"
     >
       {/* Header */}
@@ -196,25 +197,20 @@ export function CustomersScreen({
           </p>
         </div>
 
-        <motion.button
-          type="button"
-          whileHover={{ scale: 1.02 }}
-          whileTap={{ scale: 0.97 }}
+        <Button
+          variant="primary"
+          size="sm"
+          rotateIconOnHover
           onClick={openAddModal}
-          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#1D63ED] hover:bg-[#1552CC] text-white text-sm font-semibold shadow-sm shadow-[#1D63ED]/25 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+          icon={<Plus className="w-4 h-4" />}
         >
-          <Plus className="w-4 h-4" />
-          <span>{t('customers.addCustomer')}</span>
-        </motion.button>
+          {t('customers.addCustomer')}
+        </Button>
       </div>
 
       {/* Summary Stats Row */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <motion.div
-          whileHover={prefersReduced ? undefined : { y: -2 }}
-          transition={{ duration: 0.18, ease: FAST_EASE }}
-          className="bg-white border border-[#E2E8F0] rounded-2xl p-5 flex items-center justify-between"
-        >
+      <div className="grid grid-cols-1 min-[520px]:grid-cols-3 gap-4">
+        <div className="bg-white border border-[#E2E8F0] rounded-2xl p-5 flex items-center justify-between hover-lift">
           <div>
             <p className="text-xs font-medium text-slate-600">
               {isRTL ? 'إجمالي العملاء' : 'Total Customers'}
@@ -226,13 +222,9 @@ export function CustomersScreen({
           <div className="w-10 h-10 rounded-xl bg-blue-50 text-[#1D63ED] flex items-center justify-center">
             <Users className="w-5 h-5" />
           </div>
-        </motion.div>
+        </div>
 
-        <motion.div
-          whileHover={prefersReduced ? undefined : { y: -2 }}
-          transition={{ duration: 0.18, ease: FAST_EASE }}
-          className="bg-white border border-[#E2E8F0] rounded-2xl p-5 flex items-center justify-between"
-        >
+        <div className="bg-white border border-[#E2E8F0] rounded-2xl p-5 flex items-center justify-between hover-lift">
           <div>
             <p className="text-xs font-medium text-slate-600">
               {isRTL ? 'العملاء العائدون (طلبان+)' : 'Returning Customers (2+ orders)'}
@@ -244,28 +236,22 @@ export function CustomersScreen({
           <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center">
             <UserCheck className="w-5 h-5" />
           </div>
-        </motion.div>
+        </div>
 
-        <motion.div
-          whileHover={prefersReduced ? undefined : { y: -2 }}
-          transition={{ duration: 0.18, ease: FAST_EASE }}
-          className="bg-white border border-[#E2E8F0] rounded-2xl p-5 flex items-center justify-between"
-        >
+        <div className="bg-white border border-[#E2E8F0] rounded-2xl p-5 flex items-center justify-between hover-lift">
           <div>
             <p className="text-xs font-medium text-slate-600">
               {isRTL ? 'إجمالي إنفاق العملاء' : 'Tracked Customer Value'}
             </p>
-            <BidiText className="font-display text-2xl font-bold text-slate-900 mt-1 tabular-nums block">
-              {formatEGP(
-                enrichedCustomers.reduce((s, c) => s + c.totalSpent, 0),
-                lang
-              )}
-            </BidiText>
+            <CurrencyText
+              amount={enrichedCustomers.reduce((s, c) => s + c.totalSpent, 0)}
+              className="font-display text-2xl font-bold text-slate-900 mt-1 tabular-nums"
+            />
           </div>
           <div className="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-700 flex items-center justify-center">
             <ShoppingBag className="w-5 h-5" />
           </div>
-        </motion.div>
+        </div>
       </div>
 
       {/* Main Split: Customers Table (Left 7) + Selected Customer Profile & Orders (Right 5) */}
@@ -308,7 +294,7 @@ export function CustomersScreen({
                     key={tab.id}
                     type="button"
                     onClick={() => setSegment(tab.id)}
-                    className={`relative px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
+                    className={`relative px-3.5 py-2 sm:px-3 sm:py-1.5 min-h-[44px] sm:min-h-0 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
                       isSelected
                         ? 'text-white'
                         : 'text-slate-600 hover:text-slate-900'
@@ -333,17 +319,76 @@ export function CustomersScreen({
 
           <div className="divide-y divide-slate-100">
             {filteredCustomers.length === 0 ? (
-              <div className="p-10 text-center text-sm text-slate-600">
-                {isRTL ? 'لا يوجد عملاء مطابقون للبحث.' : 'No matching customers found.'}
+              <div className="py-12 px-6 flex flex-col items-center justify-center text-center">
+                <div className="w-16 h-16 rounded-2xl bg-blue-50 border border-blue-100 flex items-center justify-center mb-4">
+                  <svg
+                    width="36"
+                    height="36"
+                    viewBox="0 0 36 36"
+                    fill="none"
+                    xmlns="http://www.w3.org/2000/svg"
+                    aria-hidden="true"
+                  >
+                    <circle cx="15" cy="13" r="5" fill="#FFFFFF" stroke="#1D63ED" strokeWidth="2" />
+                    <path
+                      d="M6.5 28C7.8 23.8 11.1 21.5 15 21.5C18.9 21.5 22.2 23.8 23.5 28"
+                      stroke="#1D63ED"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                    />
+                    <circle cx="26.5" cy="24.5" r="5" fill="#EFF6FF" stroke="#1D63ED" strokeWidth="1.8" />
+                    <path d="M29.8 27.8L32.5 30.5" stroke="#1D63ED" strokeWidth="2" strokeLinecap="round" />
+                  </svg>
+                </div>
+                <h3 className="font-display text-base font-bold text-slate-900">
+                  {customers.length === 0
+                    ? isRTL
+                      ? 'لا يوجد عملاء مسجلون بعد'
+                      : 'No customers saved yet'
+                    : isRTL
+                      ? 'لا يوجد عملاء مطابقون'
+                      : 'No matching customers'}
+                </h3>
+                <p className="text-xs text-slate-600 mt-1.5 max-w-sm leading-relaxed">
+                  {customers.length === 0
+                    ? isRTL
+                      ? 'أضف أول عميل لحفظ رقم الموبايل وعنوان التوصيل وإعادة استخدامها في الطلبات القادمة.'
+                      : 'Add your first customer to store their phone number, delivery address, and order history.'
+                    : isRTL
+                      ? 'جرّب تعديل كلمات البحث أو العودة لقائمة جميع العملاء.'
+                      : 'Try adjusting your search query or return to the full customer directory.'}
+                </p>
+                <div className="mt-5">
+                  {customers.length === 0 || (search.trim() === '' && segment === 'all') ? (
+                    <Button
+                      variant="primary"
+                      size="sm"
+                      rotateIconOnHover
+                      onClick={openAddModal}
+                      icon={<Plus className="w-4 h-4" />}
+                    >
+                      {t('customers.addCustomer')}
+                    </Button>
+                  ) : (
+                    <Button
+                      variant="primary"
+                      size="sm"
+                      onClick={() => {
+                        setSearch('');
+                        setSegment('all');
+                      }}
+                    >
+                      {isRTL ? 'عرض جميع العملاء' : 'Clear search & filters'}
+                    </Button>
+                  )}
+                </div>
               </div>
             ) : (
               filteredCustomers.map((cust) => {
                 const isSelected = selectedCustomer?.id === cust.id;
                 return (
-                  <motion.div
+                  <div
                     key={cust.id}
-                    whileHover={prefersReduced ? undefined : { x: isRTL ? -2 : 2 }}
-                    transition={{ duration: 0.15, ease: FAST_EASE }}
                     onClick={() => setSelectedCustomerId(cust.id)}
                     className={`p-4 flex items-center justify-between gap-3 cursor-pointer transition-colors ${
                       isSelected ? 'bg-blue-50/50' : 'hover:bg-slate-50/80'
@@ -351,7 +396,7 @@ export function CustomersScreen({
                   >
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2">
-                        <p className="text-sm font-semibold text-slate-900 truncate">
+                        <p className="text-sm font-semibold text-slate-900 break-words sm:truncate">
                           {cust.name}
                         </p>
                         {cust.isReturning && (
@@ -368,9 +413,10 @@ export function CustomersScreen({
                     </div>
 
                     <div className="text-end shrink-0">
-                      <BidiText className="font-mono text-xs font-semibold text-slate-900 tabular-nums block">
-                        {formatEGP(cust.totalSpent, lang)}
-                      </BidiText>
+                      <CurrencyText
+                        amount={cust.totalSpent}
+                        className="font-mono text-xs font-semibold text-slate-900 tabular-nums"
+                      />
                       <p className="text-[11px] text-slate-600 tabular-nums mt-0.5 inline-flex items-center gap-1">
                         <BidiText>{cust.orderCount}</BidiText>
                         <span>
@@ -384,7 +430,7 @@ export function CustomersScreen({
                         </span>
                       </p>
                     </div>
-                  </motion.div>
+                  </div>
                 );
               })
             )}
@@ -424,14 +470,14 @@ export function CustomersScreen({
                   </p>
                 </div>
 
-                <button
-                  type="button"
+                <Button
+                  variant="secondary"
+                  size="xs"
                   onClick={() => openEditModal(selectedCustomer)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[#E2E8F0] bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer shrink-0"
+                  icon={<Pencil className="w-3.5 h-3.5" />}
                 >
-                  <Pencil className="w-3.5 h-3.5" />
-                  <span>{isRTL ? 'تعديل' : 'Edit'}</span>
-                </button>
+                  {isRTL ? 'تعديل' : 'Edit'}
+                </Button>
               </div>
 
               <div className="space-y-2.5 text-xs">
@@ -463,14 +509,17 @@ export function CustomersScreen({
                   )}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200/80 text-emerald-800 text-xs font-semibold transition-colors cursor-pointer"
+                  className="inline-flex items-center justify-center gap-2 px-3 py-2.5 min-h-[44px] sm:min-h-0 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200/80 text-emerald-800 text-xs font-semibold transition-colors cursor-pointer"
                 >
                   <MessageCircle className="w-4 h-4" />
                   <span>WhatsApp</span>
                 </a>
 
-                <button
-                  type="button"
+                <Button
+                  variant="primary"
+                  size="sm"
+                  rotateIconOnHover
+                  icon={<Plus className="w-4 h-4" />}
                   onClick={() =>
                     onCreateOrderForCustomer({
                       customerName: selectedCustomer.name,
@@ -480,11 +529,9 @@ export function CustomersScreen({
                       shippingAddress: selectedCustomer.shippingAddress,
                     })
                   }
-                  className="inline-flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-[#1D63ED] hover:bg-[#1552CC] text-white text-xs font-semibold transition-colors cursor-pointer"
                 >
-                  <Plus className="w-4 h-4" />
-                  <span>{isRTL ? 'طلب جديد' : 'New Order'}</span>
-                </button>
+                  {isRTL ? 'طلب جديد' : 'New Order'}
+                </Button>
               </div>
 
               <div className="pt-4 border-t border-slate-100 space-y-3">
@@ -509,7 +556,7 @@ export function CustomersScreen({
                           key={ord.id}
                           type="button"
                           onClick={() => onOpenOrder(ord.id)}
-                          className="w-full p-3 rounded-xl bg-[#F8FAFC] hover:bg-blue-50/40 border border-[#E2E8F0] flex items-center justify-between gap-2 text-start transition-colors cursor-pointer"
+                          className="w-full p-3 min-h-[44px] sm:min-h-0 rounded-xl bg-[#F8FAFC] hover:bg-blue-50/40 border border-[#E2E8F0] flex items-center justify-between gap-2 text-start transition-colors cursor-pointer"
                         >
                           <div className="min-w-0">
                             <div className="flex items-center gap-2">
@@ -525,9 +572,10 @@ export function CustomersScreen({
                             </p>
                           </div>
                           <div className="flex items-center gap-1.5 shrink-0">
-                            <BidiText className="font-mono text-xs font-semibold text-slate-900 tabular-nums">
-                              {formatEGP(ord.total, lang)}
-                            </BidiText>
+                            <CurrencyText
+                              amount={ord.total}
+                              className="font-mono text-xs font-semibold text-slate-900 tabular-nums"
+                            />
                             <ArrowUpRight className="w-3.5 h-3.5 text-slate-500 rtl:-scale-x-100" />
                           </div>
                         </button>
@@ -560,11 +608,11 @@ export function CustomersScreen({
               className="fixed inset-0 bg-slate-900/45 backdrop-blur-xs z-50"
             />
             <motion.div
-              initial={{ opacity: 0, y: 16, scale: 0.98 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 10, scale: 0.98 }}
-              transition={{ duration: 0.2, ease: FAST_EASE }}
-              className="fixed inset-x-4 top-1/2 -translate-y-1/2 max-w-lg mx-auto bg-white border border-[#E2E8F0] rounded-2xl shadow-2xl overflow-hidden z-50"
+              initial={prefersReduced ? false : { opacity: 0, scale: 0.96, y: 12 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={prefersReduced ? undefined : { opacity: 0, scale: 0.96, y: 8 }}
+              transition={{ duration: prefersReduced ? 0.01 : 0.2, ease: FAST_EASE }}
+              className="fixed inset-x-4 top-1/2 -translate-y-1/2 max-w-lg max-h-[90vh] overflow-y-auto mx-auto bg-white border border-[#E2E8F0] rounded-2xl shadow-2xl z-50"
             >
               <div className="px-6 py-4 border-b border-[#E2E8F0] flex items-center justify-between">
                 <h2 className="font-display text-base font-bold text-slate-900">
@@ -576,13 +624,12 @@ export function CustomersScreen({
                     ? 'إضافة عميل جديد'
                     : 'Add New Customer'}
                 </h2>
-                <button
-                  type="button"
+                <Button
+                  variant="icon"
                   onClick={() => setModalOpen(false)}
-                  className="p-1.5 rounded-lg text-slate-600 hover:text-slate-900 cursor-pointer"
-                >
-                  <X className="w-4 h-4" />
-                </button>
+                  aria-label={isRTL ? 'إغلاق' : 'Close'}
+                  icon={<X className="w-4 h-4" />}
+                />
               </div>
 
               <form onSubmit={handleSubmitForm} className="p-6 space-y-4">
@@ -659,19 +706,16 @@ export function CustomersScreen({
                 )}
 
                 <div className="pt-2 flex items-center justify-end gap-2.5">
-                  <button
-                    type="button"
+                  <Button
+                    variant="secondary"
+                    size="sm"
                     onClick={() => setModalOpen(false)}
-                    className="px-4 py-2 rounded-xl border border-[#E2E8F0] text-xs font-semibold text-slate-700 cursor-pointer"
                   >
                     {isRTL ? 'إلغاء' : 'Cancel'}
-                  </button>
-                  <button
-                    type="submit"
-                    className="px-4 py-2 rounded-xl bg-[#1D63ED] hover:bg-[#1552CC] text-white text-xs font-semibold cursor-pointer"
-                  >
+                  </Button>
+                  <Button type="submit" variant="primary" size="sm">
                     {isRTL ? 'حفظ العميل' : 'Save Customer'}
-                  </button>
+                  </Button>
                 </div>
               </form>
             </motion.div>

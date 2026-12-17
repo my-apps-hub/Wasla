@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   motion,
   AnimatePresence,
@@ -28,6 +28,7 @@ import {
   WaslaLogo,
   formatEGP,
 } from '../ui/SharedUI';
+import { Button } from '../ui/Button';
 
 type PreviewTab = 'dashboard' | 'tracking' | 'ai-extract';
 
@@ -66,35 +67,52 @@ export function HeroWorkspaceStage({
   const [previewTab, setPreviewTab] = useState<PreviewTab>('dashboard');
   const [previewStatus, setPreviewStatus] = useState<OrderStatus>('Processing');
   const [aiSampleLang, setAiSampleLang] = useState<'ar' | 'en'>(isRTL ? 'ar' : 'en');
+  const [isDesktop, setIsDesktop] = useState(false);
 
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    const mq = window.matchMedia('(min-width: 768px)');
+    setIsDesktop(mq.matches);
+    const onChange = (e: MediaQueryListEvent) => setIsDesktop(e.matches);
+    mq.addEventListener?.('change', onChange);
+    return () => mq.removeEventListener?.('change', onChange);
+  }, []);
+
+  // Container Scroll 3D tilt: tilts gently as user scrolls down and flattens to 0deg
   const { scrollYProgress } = useScroll({
     target: stageRef,
-    offset: ['start end', 'end start'],
+    offset: ['start 92%', 'center 42%'],
   });
 
-  const stageY = useTransform(scrollYProgress, [0, 1], [14, -18]);
-  const leftCardY = useTransform(scrollYProgress, [0, 1], [28, -32]);
-  const rightCardY = useTransform(scrollYProgress, [0, 1], [-16, 26]);
+  const scrollRotateX = useTransform(
+    scrollYProgress,
+    [0, 1],
+    prefersReduced ? [0, 0] : isDesktop ? [12, 0] : [4, 0]
+  );
+  const scrollScale = useTransform(
+    scrollYProgress,
+    [0, 1],
+    prefersReduced ? [1, 1] : isDesktop ? [0.95, 1] : [0.98, 1]
+  );
+  const scrollTranslateY = useTransform(
+    scrollYProgress,
+    [0, 1],
+    prefersReduced ? [0, 0] : isDesktop ? [18, 0] : [8, 0]
+  );
 
-  // Subtle living 3D pointer tilt for spatial depth
+  // Subtle living 3D pointer tilt for desktop mouse hover
   const pointerX = useMotionValue(0);
   const pointerY = useMotionValue(0);
-  const tiltRotateX = useSpring(useTransform(pointerY, [-0.5, 0.5], [2.8, -2.8]), {
-    stiffness: 160,
-    damping: 22,
-  });
-  const tiltRotateY = useSpring(useTransform(pointerX, [-0.5, 0.5], [-3.2, 3.2]), {
+  const tiltRotateY = useSpring(useTransform(pointerX, [-0.5, 0.5], [-2.5, 2.5]), {
     stiffness: 160,
     damping: 22,
   });
 
   const handlePointerMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (prefersReduced || !stageRef.current) return;
+    if (prefersReduced || !isDesktop || !stageRef.current) return;
     const rect = stageRef.current.getBoundingClientRect();
     const nx = (e.clientX - rect.left) / rect.width - 0.5;
-    const ny = (e.clientY - rect.top) / rect.height - 0.5;
     pointerX.set(nx);
-    pointerY.set(ny);
   };
 
   const handlePointerLeave = () => {
@@ -137,68 +155,60 @@ export function HeroWorkspaceStage({
       ref={stageRef}
       onMouseMove={handlePointerMove}
       onMouseLeave={handlePointerLeave}
-      style={prefersReduced ? undefined : { perspective: 1200 }}
-      className="relative md:pt-16 lg:pt-20 md:pb-12"
+      style={prefersReduced ? undefined : { perspective: 1300 }}
+      className="relative md:pt-8 md:pb-6"
     >
-      {/* Soft Spatial Depth Breathing Backdrop */}
-      <motion.div
+      {/* Wasla-Blue Under-Stage Glow Backdrop */}
+      <div
         aria-hidden="true"
-        animate={
-          prefersReduced
-            ? undefined
-            : { scale: [1, 1.06, 1], opacity: [0.55, 0.9, 0.55] }
-        }
-        transition={{ duration: 7, repeat: Infinity, ease: 'easeInOut' }}
-        className="pointer-events-none absolute -inset-x-6 -inset-y-4 rounded-[32px] bg-[radial-gradient(ellipse_at_top_right,rgba(29,99,237,0.14),transparent_60%),radial-gradient(ellipse_at_bottom_left,rgba(15,23,42,0.06),transparent_55%)]"
+        className="pointer-events-none absolute -inset-x-4 sm:-inset-x-10 -top-4 -bottom-6 rounded-[36px] bg-[radial-gradient(ellipse_70%_55%_at_50%_40%,rgba(29,99,237,0.18),transparent_72%)]"
       />
 
-      {/* Spatial Floating Foreground Layer 1 (Top Start — Positioned cleanly above Merchant Workspace bar) */}
+      {/* Spatial Floating Foreground Layer 1 (Top Start — Desktop Only) */}
       <motion.div
-        style={prefersReduced ? undefined : { y: leftCardY }}
         initial={prefersReduced ? false : { opacity: 0, x: isRTL ? 20 : -20 }}
         animate={{ opacity: 1, x: 0 }}
         transition={{ duration: 0.6, delay: 0.2, ease: FAST_EASE }}
-        className={`hidden md:block absolute top-0 ${
-          isRTL ? 'md:right-2 xl:-right-7' : 'md:left-2 xl:-left-7'
-        } z-20 w-56 xl:w-60 will-change-transform`}
+        className={`hidden lg:block absolute -top-2 ${
+          isRTL ? 'lg:-right-8' : 'lg:-left-8'
+        } z-20 w-60`}
       >
         <motion.div
-          animate={prefersReduced ? undefined : { y: [0, -10, 0] }}
-          transition={{ duration: 4.8, repeat: Infinity, ease: 'easeInOut' }}
-          className="bg-white/95 backdrop-blur-md border border-[#E2E8F0] rounded-2xl p-3.5 shadow-[0_18px_40px_-15px_rgba(15,23,42,0.18)]"
+          animate={prefersReduced ? undefined : { y: [0, -8, 0] }}
+          transition={{ duration: 5, repeat: Infinity, ease: 'easeInOut' }}
+          className="bg-white/95 backdrop-blur-md border border-[#E2E8F0] rounded-2xl p-3.5 shadow-[0_18px_40px_-15px_rgba(15,23,42,0.16)]"
         >
           <div className="flex items-center justify-between text-[11px] text-slate-600">
             <span className="font-semibold text-slate-800">
-              WhatsApp · Instagram · Facebook
+              WhatsApp · Instagram · TikTok
             </span>
             <MessageCircle className="w-3.5 h-3.5 text-[#1D63ED]" />
           </div>
-          <p className="text-xs text-slate-700 mt-2 leading-relaxed">
+          <p className="text-xs text-slate-700 mt-1.5 leading-relaxed">
             {isRTL
-              ? <>«عايز 2 قهوة مختصة، سارة محمود <BidiText className="font-mono">010 0000 0099</BidiText>، مدينة نصر»</>
-              : <>“2x Specialty Coffee, Sara Mahmoud <BidiText className="font-mono">010 0000 0099</BidiText>, Nasr City”</>}
+              ? <>«عايز 2 قهوة مختصة، سارة محمود <BidiText className="font-mono">010 0000 0099</BidiText>»</>
+              : <>“2x Specialty Coffee, Sara Mahmoud <BidiText className="font-mono">010 0000 0099</BidiText>”</>}
           </p>
           <div className="mt-2 pt-2 border-t border-slate-100 flex items-center justify-between text-[11px]">
             <span className="text-[#1D63ED] font-semibold">
-              {isRTL ? 'تحويل لطلب منظم' : 'Parsed to order draft'}
+              {isRTL ? 'استخراج تلقائي للمراجعة' : 'Parsed into editable draft'}
             </span>
             <Sparkles className="w-3.5 h-3.5 text-[#1D63ED]" />
           </div>
         </motion.div>
       </motion.div>
 
-      {/* Spatial Floating Foreground Layer 2 (Bottom End — Live Stock Sync) */}
+      {/* Spatial Floating Foreground Layer 2 (Bottom End — Desktop Only) */}
       <motion.div
-        style={prefersReduced ? undefined : { y: rightCardY }}
         initial={prefersReduced ? false : { opacity: 0, x: isRTL ? -20 : 20 }}
         animate={{ opacity: 1, x: 0 }}
         transition={{ duration: 0.6, delay: 0.3, ease: FAST_EASE }}
-        className={`hidden md:block absolute bottom-0 ${
-          isRTL ? 'md:left-2 xl:-left-6' : 'md:right-2 xl:-right-6'
-        } z-20 w-56 xl:w-60 will-change-transform`}
+        className={`hidden lg:block absolute -bottom-2 ${
+          isRTL ? 'lg:-left-8' : 'lg:-right-8'
+        } z-20 w-60`}
       >
         <motion.div
-          animate={prefersReduced ? undefined : { y: [0, 10, 0] }}
+          animate={prefersReduced ? undefined : { y: [0, 8, 0] }}
           transition={{ duration: 5.4, repeat: Infinity, ease: 'easeInOut', delay: 0.6 }}
           className="bg-slate-900 text-white border border-slate-800 rounded-2xl p-3.5 shadow-[0_22px_45px_-16px_rgba(15,23,42,0.42)]"
         >
@@ -223,36 +233,39 @@ export function HeroWorkspaceStage({
         </motion.div>
       </motion.div>
 
-      {/* Main Spatial Workspace Frame */}
+      {/* Container Scroll 3D Browser-Framed Dashboard Preview */}
       <motion.div
         style={
           prefersReduced
             ? undefined
             : {
-                y: stageY,
-                rotateX: tiltRotateX,
-                rotateY: tiltRotateY,
+                rotateX: scrollRotateX,
+                rotateY: isDesktop ? tiltRotateY : 0,
+                scale: scrollScale,
+                y: scrollTranslateY,
                 transformStyle: 'preserve-3d',
               }
         }
-        initial={prefersReduced ? false : { opacity: 0, y: 20, scale: 0.985 }}
-        animate={{ opacity: 1, y: 0, scale: 1 }}
-        transition={{ duration: 0.55, delay: 0.12, ease: FAST_EASE }}
-        className="relative z-10 bg-white border border-[#E2E8F0] rounded-2xl shadow-[0_28px_70px_-28px_rgba(15,23,42,0.20)] overflow-hidden will-change-transform"
+        initial={prefersReduced ? false : { opacity: 0, y: 18 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.52, delay: 0.1, ease: FAST_EASE }}
+        className="relative z-10 max-w-4xl mx-auto bg-white border border-[#CBD5E1]/90 rounded-2xl shadow-[0_32px_80px_-28px_rgba(15,23,42,0.24)] overflow-hidden will-change-transform"
       >
-        {/* Top Window Chrome & Interactive Switcher */}
-        <div className="px-4 sm:px-5 py-3.5 border-b border-[#E2E8F0] bg-[#F8FAFC]/85 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
+        {/* Browser Chrome & Interactive View Tabs */}
+        <div className="px-4 sm:px-5 py-3 border-b border-[#E2E8F0] bg-[#F8FAFC] flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className="flex items-center gap-1.5 shrink-0" aria-hidden="true">
+              <span className="w-2.5 h-2.5 rounded-full bg-slate-300" />
+              <span className="w-2.5 h-2.5 rounded-full bg-slate-300" />
+              <span className="w-2.5 h-2.5 rounded-full bg-[#1D63ED]/75" />
+            </div>
             <WaslaLogo size="sm" />
-            <span className="text-xs text-slate-500 hidden sm:inline">/</span>
-            <span className="text-xs font-medium text-slate-600 hidden sm:inline items-center gap-1.5">
-              <span className="inline-flex items-center gap-1.5">
-                <span className="relative flex h-2 w-2">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-                  <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
-                </span>
-                {isRTL ? 'مساحة العمل المركزية' : 'Merchant Workspace'}
+            <span className="text-xs font-medium text-slate-600 hidden sm:inline-flex items-center gap-1.5">
+              <span className="relative flex h-2 w-2">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+                <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
               </span>
+              {isRTL ? 'معاينة مساحة العمل' : 'Workspace Preview'}
             </span>
           </div>
 
@@ -273,7 +286,7 @@ export function HeroWorkspaceStage({
                 },
                 {
                   id: 'ai-extract',
-                  label: isRTL ? 'استخراج بالذكاء الاصطناعي' : 'AI Extract',
+                  label: isRTL ? 'الاستخراج الذكي' : 'AI Extract',
                 },
               ] as const
             ).map((tab) => {
@@ -305,8 +318,8 @@ export function HeroWorkspaceStage({
           </div>
         </div>
 
-        {/* Workspace Preview Viewport */}
-        <div className="p-4 sm:p-6 min-h-[390px] flex flex-col justify-between bg-white">
+        {/* Workspace Preview Body */}
+        <div className="p-4 sm:p-6 min-h-[360px] flex flex-col justify-between bg-white">
           <AnimatePresence mode="wait">
             {previewTab === 'dashboard' && (
               <motion.div
@@ -317,7 +330,7 @@ export function HeroWorkspaceStage({
                 transition={{ duration: 0.2, ease: FAST_EASE }}
                 className="space-y-4"
               >
-                {/* 4 KPI Strip */}
+                {/* 4 Real Demo KPI Strip */}
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                   {[
                     {
@@ -341,10 +354,8 @@ export function HeroWorkspaceStage({
                       highlight: false,
                     },
                   ].map((kpi) => (
-                    <motion.div
+                    <div
                       key={kpi.label}
-                      whileHover={prefersReduced ? undefined : { y: -2 }}
-                      transition={{ duration: 0.18, ease: FAST_EASE }}
                       className={`p-3 rounded-xl border ${
                         kpi.highlight
                           ? 'bg-[#1D63ED] border-[#1D63ED] text-white'
@@ -361,7 +372,7 @@ export function HeroWorkspaceStage({
                       <p className="font-display text-base sm:text-lg font-bold mt-1 tabular-nums">
                         <BidiText>{kpi.val}</BidiText>
                       </p>
-                    </motion.div>
+                    </div>
                   ))}
                 </div>
 
@@ -369,20 +380,20 @@ export function HeroWorkspaceStage({
                 <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC]/65 px-4 py-3 flex items-center justify-between gap-4">
                   <div>
                     <p className="text-[11px] font-medium text-slate-600">
-                      {isRTL ? 'اتجاه المبيعات (آخر 7 أيام)' : 'Sales Velocity (7D)'}
+                      {isRTL ? 'اتجاه المبيعات (ج.م)' : 'Revenue Trajectory (EGP)'}
                     </p>
                     <p className="text-xs font-semibold text-slate-900 mt-0.5 inline-flex items-center gap-1.5">
                       <TrendingUp className="w-3.5 h-3.5 text-[#1D63ED]" />
                       <span>
                         {isRTL
-                          ? 'محسوب من الطلبات النشطة (ج.م)'
-                          : 'Computed from saved EGP orders'}
+                          ? 'محسوب تلقائياً من الطلبات الفعلية'
+                          : 'Calculated directly from saved orders'}
                       </span>
                     </p>
                   </div>
                   <svg
                     viewBox="0 0 320 52"
-                    className="w-36 sm:w-48 h-11 shrink-0 overflow-visible"
+                    className="w-32 sm:w-52 h-11 shrink-0 overflow-visible"
                     aria-hidden="true"
                   >
                     <defs>
@@ -404,7 +415,7 @@ export function HeroWorkspaceStage({
                       strokeLinejoin="round"
                       initial={prefersReduced ? false : { pathLength: 0 }}
                       animate={{ pathLength: 1 }}
-                      transition={{ duration: 1.0, delay: 0.25, ease: FAST_EASE }}
+                      transition={{ duration: 0.9, delay: 0.2, ease: FAST_EASE }}
                     />
                     <motion.circle
                       cx="312"
@@ -531,7 +542,7 @@ export function HeroWorkspaceStage({
                 <div className="p-3.5 rounded-xl border border-[#E2E8F0] space-y-2 text-xs">
                   <div className="flex items-center justify-between">
                     <span className="font-semibold text-slate-800">
-                      {isRTL ? 'قالب رسالة واتساب التلقائي' : 'Live WhatsApp Template'}
+                      {isRTL ? 'قالب رسالة واتساب الجاهز' : 'Ready WhatsApp Message Template'}
                     </span>
                     <span className="inline-flex items-center gap-1 font-semibold text-emerald-700">
                       <MessageCircle className="w-3.5 h-3.5" />
@@ -669,14 +680,15 @@ export function HeroWorkspaceStage({
                 ? 'معاينة فعلية من داخل مساحة عمل وصلة (ج.م)'
                 : 'Actual Wasla workspace interface · EN & AR · EGP'}
             </span>
-            <button
-              type="button"
+            <Button
+              variant="ghost"
+              size="xs"
               onClick={() => onEnterWorkspace('dashboard')}
-              className="inline-flex items-center gap-1 font-semibold text-[#1D63ED] hover:underline cursor-pointer whitespace-nowrap shrink-0"
+              trailingIcon={<CornerArrow className="w-3.5 h-3.5 text-[#1D63ED]" />}
+              className="!text-[#1D63ED] hover:!bg-blue-50"
             >
-              <span>{isRTL ? 'افتح العرض التفاعلي' : 'Open live demo'}</span>
-              <CornerArrow className="w-3.5 h-3.5" />
-            </button>
+              {isRTL ? 'افتح العرض التفاعلي' : 'Open live demo'}
+            </Button>
           </div>
         </div>
       </motion.div>

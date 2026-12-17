@@ -160,6 +160,8 @@ export interface ToastMessage {
   title: string;
   description?: string;
   variant?: 'info' | 'success' | 'warning';
+  position?: 'bottom' | 'top';
+  orderId?: string;
 }
 
 export interface AuthUser {

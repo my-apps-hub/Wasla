@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
+import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import {
   Clock,
   BadgeCheck,
@@ -9,6 +9,7 @@ import {
   XCircle,
   Info,
   X,
+  ShoppingBag,
 } from 'lucide-react';
 import { AppLanguage, OrderStatus, PaymentStatus, ToastMessage } from '../../types';
 import { formatCurrency, useLanguage } from '../../i18n/LanguageContext';
@@ -38,12 +39,62 @@ export function BidiText({
   );
 }
 
+/**
+ * Renders EGP currency values cleanly in both EN (LTR) and AR (RTL) without
+ * reversing Arabic "ج.م" letters into "م.ج" or breaking digits across lines.
+ */
+export function CurrencyText({
+  amount,
+  lang: forcedLang,
+  className = '',
+  unitClassName = '',
+}: {
+  amount: number;
+  lang?: AppLanguage;
+  className?: string;
+  unitClassName?: string;
+}) {
+  const { lang: ctxLang } = useLanguage();
+  const lang = forcedLang ?? ctxLang;
+  const formattedNum = Number(amount || 0).toLocaleString('en-US');
+
+  if (lang === 'ar') {
+    return (
+      <span
+        dir="rtl"
+        style={{ unicodeBidi: 'isolate' }}
+        className={`inline-flex items-baseline gap-1 whitespace-nowrap tabular-nums font-sans ${className}`}
+      >
+        <span dir="ltr" style={{ unicodeBidi: 'isolate' }} className="font-mono">
+          {formattedNum}
+        </span>
+        <span dir="rtl" className={`font-sans ${unitClassName}`}>
+          ج.م
+        </span>
+      </span>
+    );
+  }
+
+  return (
+    <span
+      dir="ltr"
+      style={{ unicodeBidi: 'isolate' }}
+      className={`inline-flex items-baseline gap-1 whitespace-nowrap tabular-nums font-mono ${className}`}
+    >
+      <span>EGP</span>
+      <span>{formattedNum}</span>
+    </span>
+  );
+}
+
 export function WaslaLogo({
   variant = 'dark',
   size = 'md',
+  showText = true,
 }: {
   variant?: 'dark' | 'light';
   size?: 'sm' | 'md' | 'lg';
+  showText?: boolean;
 }) {
   const iconSize = size === 'sm' ? 'w-8 h-8' : size === 'lg' ? 'w-10 h-10' : 'w-9 h-9';
   const textSize = size === 'sm' ? 'text-lg' : size === 'lg' ? 'text-2xl' : 'text-xl';
@@ -75,13 +126,15 @@ export function WaslaLogo({
           <circle cx="19.5" cy="6.5" r="1.5" fill="currentColor" />
         </svg>
       </div>
-      <span
-        className={`font-display font-bold tracking-tight ${textSize} ${
-          variant === 'light' ? 'text-white' : 'text-slate-900'
-        }`}
-      >
-        Wasla
-      </span>
+      {showText && (
+        <span
+          className={`font-display font-bold tracking-tight ${textSize} ${
+            variant === 'light' ? 'text-white' : 'text-slate-900'
+          }`}
+        >
+          Wasla
+        </span>
+      )}
     </div>
   );
 }
@@ -131,21 +184,41 @@ const STATUS_STYLES: Record<
 export function OrderStatusBadge({
   status,
   pulse = false,
+  className = '',
 }: {
   status: OrderStatus;
   pulse?: boolean;
+  className?: string;
 }) {
   const { statusLabel } = useLanguage();
+  const prefersReduced = useReducedMotion();
   const cfg = STATUS_STYLES[status];
   const Icon = cfg.icon;
+  const prevStatusRef = React.useRef<OrderStatus>(status);
+  const [statusChangedPulse, setStatusChangedPulse] = useState(false);
+
+  useEffect(() => {
+    if (prevStatusRef.current !== status) {
+      prevStatusRef.current = status;
+      setStatusChangedPulse(true);
+      const timer = setTimeout(() => setStatusChangedPulse(false), 420);
+      return () => clearTimeout(timer);
+    }
+  }, [status]);
+
+  const shouldPop = !prefersReduced && (pulse || statusChangedPulse);
 
   return (
     <motion.span
       key={`${status}-${pulse ? 'pulse' : 'static'}`}
-      initial={pulse ? { scale: 0.9, opacity: 0.7 } : false}
-      animate={pulse ? { scale: [1, 1.06, 1], opacity: 1 } : { scale: 1, opacity: 1 }}
-      transition={{ duration: 0.35, ease: FAST_EASE }}
-      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium border whitespace-nowrap shrink-0 ${cfg.bg} ${cfg.text} ${cfg.border}`}
+      initial={shouldPop ? { scale: 1 } : false}
+      animate={
+        shouldPop
+          ? { scale: [1, 1.1, 1], opacity: 1 }
+          : { scale: 1, opacity: 1 }
+      }
+      transition={{ duration: 0.34, ease: FAST_EASE }}
+      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium border whitespace-nowrap shrink-0 transition-colors duration-200 ${cfg.bg} ${cfg.text} ${cfg.border} ${className}`}
     >
       <Icon className="w-3.5 h-3.5 shrink-0" />
       <span>{statusLabel(status)}</span>
@@ -168,24 +241,70 @@ export function PaymentStatusText({ status }: { status: PaymentStatus }) {
   );
 }
 
+const COUNTER_SESSION_PREFIX = 'wasla_counter_done_';
+const playedCounterKeys = new Set<string>();
+
+function hasCounterPlayedInSession(key?: string): boolean {
+  if (!key) return false;
+  if (playedCounterKeys.has(key)) return true;
+  if (typeof window === 'undefined') return false;
+  try {
+    const done = window.sessionStorage.getItem(`${COUNTER_SESSION_PREFIX}${key}`) === '1';
+    if (done) playedCounterKeys.add(key);
+    return done;
+  } catch {
+    return false;
+  }
+}
+
+function markCounterPlayedInSession(key?: string): void {
+  if (!key) return;
+  playedCounterKeys.add(key);
+  if (typeof window === 'undefined') return;
+  try {
+    window.sessionStorage.setItem(`${COUNTER_SESSION_PREFIX}${key}`, '1');
+  } catch {
+    // Ignore storage restrictions
+  }
+}
+
 export function AnimatedCounter({
   value,
   prefix = '',
   suffix = '',
   isCurrency = false,
   duration = 700,
+  animateOnceKey,
 }: {
   value: number;
   prefix?: string;
   suffix?: string;
   isCurrency?: boolean;
   duration?: number;
+  animateOnceKey?: string;
 }) {
   const { lang } = useLanguage();
-  const [displayValue, setDisplayValue] = useState(0);
-  const currentRef = React.useRef(0);
+  const prefersReduced = useReducedMotion();
+  const skipInitialAnimation = React.useRef(
+    Boolean(prefersReduced) || hasCounterPlayedInSession(animateOnceKey)
+  );
+  const [displayValue, setDisplayValue] = useState(
+    skipInitialAnimation.current ? value : 0
+  );
+  const currentRef = React.useRef(skipInitialAnimation.current ? value : 0);
 
   useEffect(() => {
+    if (prefersReduced) {
+      currentRef.current = value;
+      setDisplayValue(value);
+      return;
+    }
+
+    if (skipInitialAnimation.current && currentRef.current === value) {
+      setDisplayValue(value);
+      return;
+    }
+
     let startTimestamp: number | null = null;
     const startVal = currentRef.current;
     let frameId: number;
@@ -200,23 +319,43 @@ export function AnimatedCounter({
       setDisplayValue(nextVal);
       if (progress < 1) {
         frameId = requestAnimationFrame(step);
+      } else {
+        skipInitialAnimation.current = true;
+        markCounterPlayedInSession(animateOnceKey);
       }
     };
 
     frameId = requestAnimationFrame(step);
     return () => cancelAnimationFrame(frameId);
-  }, [value, duration]);
+  }, [value, duration, prefersReduced, animateOnceKey]);
 
   const formattedNum = displayValue.toLocaleString('en-US');
 
   if (isCurrency) {
+    if (lang === 'ar') {
+      return (
+        <span
+          dir="rtl"
+          style={{ unicodeBidi: 'isolate' }}
+          className="inline-flex items-baseline gap-1.5 whitespace-nowrap tabular-nums font-sans"
+        >
+          <span dir="ltr" style={{ unicodeBidi: 'isolate' }}>
+            {formattedNum}
+          </span>
+          <span dir="rtl" className="text-[0.82em] font-semibold">
+            ج.م
+          </span>
+        </span>
+      );
+    }
     return (
       <span
         dir="ltr"
         style={{ unicodeBidi: 'isolate' }}
-        className="tabular-nums inline-block"
+        className="inline-flex items-baseline gap-1.5 whitespace-nowrap tabular-nums"
       >
-        {lang === 'ar' ? `${formattedNum} ج.م` : `EGP ${formattedNum}`}
+        <span>EGP</span>
+        <span>{formattedNum}</span>
       </span>
     );
   }
@@ -225,7 +364,7 @@ export function AnimatedCounter({
     <span
       dir="ltr"
       style={{ unicodeBidi: 'isolate' }}
-      className="tabular-nums inline-block"
+      className="tabular-nums inline-block whitespace-nowrap"
     >
       {prefix}
       {formattedNum}
@@ -260,66 +399,146 @@ export function GoogleLogoIcon({ className = 'w-4 h-4' }: { className?: string }
 export function ToastContainer({
   toasts,
   onDismiss,
+  onOpenOrder,
 }: {
   toasts: ToastMessage[];
   onDismiss: (id: string) => void;
+  onOpenOrder?: (orderId: string) => void;
 }) {
+  const prefersReduced = useReducedMotion();
+  const topToasts = toasts.filter((t) => t.position === 'top');
+  const bottomToasts = toasts.filter((t) => t.position !== 'top');
+
   return (
-    <div
-      aria-live="polite"
-      className="fixed bottom-5 right-5 z-50 flex flex-col gap-2.5 max-w-sm w-full pointer-events-none px-4 sm:px-0"
-    >
-      <AnimatePresence mode="popLayout">
-        {toasts.map((toast) => {
-          const isSuccess = toast.variant === 'success';
-          const isWarning = toast.variant === 'warning';
-          return (
+    <>
+      {/* Top-Center New Order Moment Toasts */}
+      <div
+        aria-live="polite"
+        className="fixed top-4 inset-x-0 z-[60] flex flex-col items-center gap-2 pointer-events-none px-4"
+      >
+        <AnimatePresence>
+          {topToasts.map((toast) => (
             <motion.div
               key={toast.id}
-              layout
-              initial={{ opacity: 0, y: 18, scale: 0.96 }}
+              initial={
+                prefersReduced
+                  ? { opacity: 0 }
+                  : { opacity: 0, y: -20, scale: 0.94 }
+              }
               animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 10, scale: 0.95 }}
+              exit={
+                prefersReduced
+                  ? { opacity: 0 }
+                  : { opacity: 0, y: -14, scale: 0.95 }
+              }
               transition={{ duration: 0.24, ease: FAST_EASE }}
-              className="pointer-events-auto bg-white border border-[#E2E8F0] rounded-xl shadow-lg shadow-slate-900/8 p-3.5 flex items-start gap-3"
+              className="pointer-events-auto w-full max-w-sm bg-white border border-blue-200/90 rounded-2xl shadow-xl shadow-[#1D63ED]/15 p-3 sm:p-3.5 flex items-center gap-3"
             >
-              <div
-                className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
-                  isSuccess
-                    ? 'bg-emerald-50 text-emerald-600'
-                    : isWarning
-                    ? 'bg-amber-50 text-amber-600'
-                    : 'bg-blue-50 text-[#1D63ED]'
-                }`}
-              >
-                {isSuccess ? (
-                  <CheckCircle2 className="w-4 h-4" />
-                ) : (
-                  <Info className="w-4 h-4" />
-                )}
+              <div className="w-9 h-9 rounded-xl bg-blue-50 text-[#1D63ED] flex items-center justify-center shrink-0">
+                <ShoppingBag className="w-4 h-4" />
               </div>
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-semibold text-slate-900 leading-snug">
                   {toast.title}
                 </p>
-                {toast.description && (
-                  <p className="text-xs text-slate-600 mt-0.5 leading-relaxed">
-                    {toast.description}
-                  </p>
-                )}
+                <div className="flex items-center gap-2 mt-0.5 flex-wrap">
+                  {toast.orderId && onOpenOrder ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onDismiss(toast.id);
+                        onOpenOrder(toast.orderId!);
+                      }}
+                      className="font-mono text-xs font-bold text-[#1D63ED] hover:underline cursor-pointer"
+                    >
+                      <BidiText>{toast.orderId}</BidiText>
+                    </button>
+                  ) : toast.orderId ? (
+                    <BidiText className="font-mono text-xs font-bold text-[#1D63ED]">
+                      {toast.orderId}
+                    </BidiText>
+                  ) : null}
+                  {toast.description && (
+                    <p className="text-xs text-slate-600 truncate">
+                      {toast.description}
+                    </p>
+                  )}
+                </div>
               </div>
               <button
                 type="button"
                 onClick={() => onDismiss(toast.id)}
-                className="text-slate-600 hover:text-slate-900 p-1 rounded-md transition-colors shrink-0 cursor-pointer"
+                className="text-slate-500 hover:text-slate-900 p-2 min-w-[36px] min-h-[36px] flex items-center justify-center rounded-lg transition-colors shrink-0 cursor-pointer"
                 aria-label="Dismiss notification"
               >
                 <X className="w-4 h-4" />
               </button>
             </motion.div>
-          );
-        })}
-      </AnimatePresence>
-    </div>
+          ))}
+        </AnimatePresence>
+      </div>
+
+      {/* Bottom Standard Toasts */}
+      <div
+        aria-live="polite"
+        className="fixed bottom-5 right-5 z-50 flex flex-col gap-2.5 max-w-sm w-full pointer-events-none px-4 sm:px-0"
+      >
+        <AnimatePresence mode="popLayout">
+          {bottomToasts.map((toast) => {
+            const isSuccess = toast.variant === 'success';
+            const isWarning = toast.variant === 'warning';
+            return (
+              <motion.div
+                key={toast.id}
+                layout
+                initial={
+                  prefersReduced ? { opacity: 0 } : { opacity: 0, y: 18, scale: 0.96 }
+                }
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={
+                  prefersReduced ? { opacity: 0 } : { opacity: 0, y: 10, scale: 0.95 }
+                }
+                transition={{ duration: 0.22, ease: FAST_EASE }}
+                className="pointer-events-auto bg-white border border-[#E2E8F0] rounded-xl shadow-lg shadow-slate-900/8 p-3.5 flex items-start gap-3"
+              >
+                <div
+                  className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
+                    isSuccess
+                      ? 'bg-emerald-50 text-emerald-600'
+                      : isWarning
+                      ? 'bg-amber-50 text-amber-600'
+                      : 'bg-blue-50 text-[#1D63ED]'
+                  }`}
+                >
+                  {isSuccess ? (
+                    <CheckCircle2 className="w-4 h-4" />
+                  ) : (
+                    <Info className="w-4 h-4" />
+                  )}
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-semibold text-slate-900 leading-snug">
+                    {toast.title}
+                  </p>
+                  {toast.description && (
+                    <p className="text-xs text-slate-600 mt-0.5 leading-relaxed">
+                      {toast.description}
+                    </p>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => onDismiss(toast.id)}
+                  className="text-slate-600 hover:text-slate-900 p-1.5 rounded-md transition-colors shrink-0 cursor-pointer"
+                  aria-label="Dismiss notification"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </motion.div>
+            );
+          })}
+        </AnimatePresence>
+      </div>
+    </>
   );
 }

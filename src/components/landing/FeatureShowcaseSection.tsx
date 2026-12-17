@@ -1,24 +1,42 @@
-import React, { useRef } from 'react';
-import { motion, useReducedMotion, useScroll, useTransform } from 'motion/react';
+import React, { useRef, useState } from 'react';
+import {
+  AnimatePresence,
+  motion,
+  useReducedMotion,
+  useScroll,
+  useTransform,
+} from 'motion/react';
 import {
   ArrowLeft,
   ArrowRight,
   BarChart3,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   ClipboardList,
   Layers,
   MessageCircle,
   Package,
-  Search,
   Sparkles,
-  Store,
+  Truck,
   Users,
+  Video,
   AlertTriangle,
 } from 'lucide-react';
-import { AuthUser } from '../../types';
-import { useLanguage } from '../../i18n/LanguageContext';
-import { BidiText, FAST_EASE } from '../ui/SharedUI';
-import { SpatialReveal } from './MotionPrimitives';
+import { AuthUser, ScreenRoute } from '../../types';
+import { DEMO_ORDERS, PRODUCT_IMAGES, computeStoreMetrics } from '../../data/demoData';
+import { localizeCity, useLanguage } from '../../i18n/LanguageContext';
+import { BidiText, CurrencyText, FAST_EASE, OrderStatusBadge } from '../ui/SharedUI';
+import { Button } from '../ui/Button';
+import {
+  BorderBeam,
+  KineticTextReveal,
+  NumberTicker,
+  SpatialReveal,
+} from './MotionPrimitives';
+
+const LANDING_DEMO_METRICS = computeStoreMetrics(DEMO_ORDERS);
+const GALLERY_FRAGMENTS = DEMO_ORDERS.slice(0, 4);
 
 export function FeatureShowcaseSection({
   isRTL,
@@ -26,376 +44,466 @@ export function FeatureShowcaseSection({
   onOpenSignup,
   onOpenLogin,
   onResumeDashboard,
+  onEnterWorkspace,
 }: {
   isRTL: boolean;
   authenticatedUser?: AuthUser | null;
   onOpenSignup: () => void;
   onOpenLogin: () => void;
   onResumeDashboard?: () => void;
+  onEnterWorkspace: (targetScreen: ScreenRoute) => void;
 }) {
-  const { statusLabel } = useLanguage();
+  const { lang, statusLabel } = useLanguage();
   const prefersReduced = useReducedMotion();
-  const stepsRef = useRef<HTMLDivElement>(null);
-  const { scrollYProgress: stepsProgress } = useScroll({
-    target: stepsRef,
-    offset: ['start 80%', 'end 55%'],
+  const timelineRef = useRef<HTMLDivElement>(null);
+  const { scrollYProgress: timelineProgress } = useScroll({
+    target: timelineRef,
+    offset: ['start 75%', 'end 60%'],
   });
-  const stepsTrackScale = useTransform(stepsProgress, [0, 1], [0.15, 1]);
+  const timelineScaleY = useTransform(timelineProgress, [0, 1], [0.08, 1]);
+  const [activeCardIdx, setActiveCardIdx] = useState(0);
 
   const DirectionalArrow = isRTL ? ArrowLeft : ArrowRight;
+  const PrevIcon = isRTL ? ChevronRight : ChevronLeft;
+  const NextIcon = isRTL ? ChevronLeft : ChevronRight;
 
-  const howItWorksSteps = isRTL
+  const timelineSteps = isRTL
     ? [
         {
           num: '01',
-          title: 'رتّب بيانات متجرك ومنتجاتك',
-          desc: 'أنشئ حساب متجرك في دقائق وأضف اسم المتجر ورقم التواصل وقائمة منتجاتك بالأسعار والكميات المتاحة.',
-          icon: Store,
+          title: 'وصول الطلب من أي منصة',
+          desc: 'تصل رسالة العميل عبر واتساب أو إنستغرام أو فيسبوك أو تيك توك. الصقها في أداة الاستخراج الذكي أو أنشئ الطلب يدوياً خلال ثوانٍ.',
+          caption: 'استخراج الحقول بالذكاء الاصطناعي مع مراجعتك الكاملة',
+          icon: MessageCircle,
         },
         {
           num: '02',
-          title: 'أدر الطلبات والعملاء والمخزون',
-          desc: 'سجّل الطلبات يدوياً أو الصق رسالة العميل للاستخراج الذكي، راجع البيانات، حدّث حالة الطلب وتواصل عبر واتساب.',
+          title: 'التأكيد وتنظيم المخزون',
+          desc: 'راجع بيانات العميل والعنوان، احجز الكمية من المخزون تلقائياً عند التأكيد، وأرسل رسالة تأكيد جاهزة عبر واتساب بضغطة زر.',
+          caption: 'خصم المخزون تلقائياً عند تأكيد الطلب',
           icon: ClipboardList,
         },
         {
           num: '03',
-          title: 'راقب الأداء وطوّر مبيعاتك',
-          desc: 'تابع إجمالي المبيعات، الطلبات المسلمة والملغاة، تنبيهات انخفاض المخزون، والمنتجات الأكثر مبيعاً من مكان واحد.',
-          icon: BarChart3,
+          title: 'الشحن ومتابعة المبيعات',
+          desc: 'حدّث حالة الطلب من التجهيز إلى الشحن والتسليم، وتابع صافي المبيعات بالجنيه المصري والمنتجات الأكثر مبيعاً لحظة بلحظة.',
+          caption: 'سجل زمني موثق وحسابات مبيعات دقيقة',
+          icon: Truck,
         },
       ]
     : [
         {
           num: '01',
-          title: 'Organize your business information',
-          desc: 'Set up your store profile with your shop name, contact number, and product catalog with unit prices and stock counts.',
-          icon: Store,
+          title: 'Order arrives from social chats',
+          desc: 'Receive a buyer message on WhatsApp, Instagram, Facebook, or TikTok. Paste it into AI Order Extraction or log it manually in seconds.',
+          caption: 'AI parses Arabic & English chats into an editable draft',
+          icon: MessageCircle,
         },
         {
           num: '02',
-          title: 'Manage orders, customers, and products',
-          desc: 'Create orders manually or paste a customer chat for AI extraction, verify the form, track fulfillment statuses, and message buyers on WhatsApp.',
+          title: 'Confirm and organize stock',
+          desc: 'Verify phone number and shipping address, automatically reserve catalog stock on confirmation, and send a ready WhatsApp confirmation.',
+          caption: 'Automatic inventory deduction & low-stock safeguards',
           icon: ClipboardList,
         },
         {
           num: '03',
-          title: 'Monitor your performance and grow',
-          desc: 'Review stored order revenue, completion progress, low-stock alerts, and best-selling items from your dashboard and analytics.',
-          icon: BarChart3,
+          title: 'Ship and track live revenue',
+          desc: 'Move every order from Processing to Shipped and Delivered while your dashboard tracks true EGP totals and best-selling SKUs.',
+          caption: 'Chronological audit trail & zero-guesswork analytics',
+          icon: Truck,
         },
       ];
 
-  const whyWaslaPoints = isRTL
+  // Strictly existing Wasla copy (tightened cleanly — zero invented quotes, people, or claims)
+  const whyWaslaCards = isRTL
     ? [
         {
+          code: 'W',
+          badge: 'تنظيم مركزي',
           title: 'كل شيء منظم في مكان واحد',
-          desc: 'الطلبات والعملاء والمنتجات والتقارير داخل مساحة عمل مركزية واحدة مخصصة لمتجرك.',
+          quote:
+            'الطلبات والعملاء والمنتجات والتقارير داخل مساحة عمل مركزية واحدة مخصصة لمتجرك بدون تشتت بين المحادثات والملفات.',
+          foot: 'إدارة المتجر بالكامل',
         },
         {
+          code: 'AI',
+          badge: 'الاستخراج الذكي',
           title: 'إدخال يدوي أقل يومياً',
-          desc: 'استخراج بيانات الطلب من رسائل العملاء وتعبئة بيانات العملاء المتكررين يوفر دقائق في كل طلب.',
+          quote:
+            'الصق رسالة العميل في وصلة ليستخرج الذكاء الاصطناعي الاسم والهاتف والمنتج والعنوان في نموذج قابل للتعديل، ولا يُحفظ إلا بعد تأكيدك.',
+          foot: 'ذكاء اصطناعي تحت إشرافك',
         },
         {
-          title: 'تتبع أوضح لحالة الطلبات',
-          desc: 'سجل زمني واضح لكل طلب من الانتظار والتأكيد والتجهيز وحتى الشحن والتسليم.',
-        },
-        {
+          code: 'WA',
+          badge: 'تواصل واتساب',
           title: 'إدارة أسهل للعملاء والمتابعة',
-          desc: 'قاعدة عملاء تحفظ سجل طلباتهم مع رسائل جاهزة وفتح محادثة واتساب مباشرة.',
+          quote:
+            'احفظ سجل طلبات كل عميل وعنوانه، وأرسل رسائل تأكيد وتحديث شحن جاهزة عبر واتساب مباشرة بدون إعادة كتابة.',
+          foot: 'قاعدة عملاء وتواصل سريع',
         },
         {
+          code: 'LOG',
+          badge: 'متابعة دقيقة',
+          title: 'تتبع أوضح لحالة كل طلب',
+          quote:
+            'سجل زمني واضح لكل طلب من الانتظار والتأكيد والتجهيز وحتى الشحن والتسليم أو الإلغاء مع تصدير CSV.',
+          foot: 'دورة طلب كاملة',
+        },
+        {
+          code: 'INV',
+          badge: 'حماية المخزون',
+          title: 'مخزون متزامن مع الطلبات',
+          quote:
+            'خصم تلقائي من كمية المنتج عند التأكيد مع تنبيهات انخفاض المخزون ومنع تسجيل طلبات على المنتجات النافدة.',
+          foot: 'تنبيهات فورية',
+        },
+        {
+          code: 'EG',
+          badge: 'وضوح مالي',
           title: 'رؤية مالية حقيقية بدون تخمين',
-          desc: 'جميع الأرقام والإيرادات تُحسب تلقائياً من الطلبات الفعلية المسجلة في متجرك.',
-        },
-        {
-          title: 'ذكاء اصطناعي تحت إشرافك الكامل',
-          desc: 'الذكاء الاصطناعي يستخرج الحقول فقط ويعرضها في نموذج قابل للتعديل، ولا يُنشئ أي طلب إلا بعد تأكيدك.',
+          quote:
+            'جميع الأرقام والإيرادات تُحسب تلقائياً من الطلبات الفعلية المسجلة في متجرك بالجنيه المصري مع استبعاد الطلبات الملغاة.',
+          foot: 'تحليلات بالجنيه المصري',
         },
       ]
     : [
         {
+          code: 'W',
+          badge: 'Central Workspace',
           title: 'Everything organized in one place',
-          desc: 'Orders, customer profiles, product stock, and sales reports live inside a single focused workspace for your store.',
+          quote:
+            'Orders, customer profiles, product stock, and sales reports live inside a single focused workspace instead of scattered chat screenshots.',
+          foot: 'Unified store operations',
         },
         {
+          code: 'AI',
+          badge: 'AI Assisted',
           title: 'Less repetitive manual data entry',
-          desc: 'Paste customer DMs into the AI extractor or pick returning customers instead of retyping addresses every time.',
+          quote:
+            'Paste any Arabic or English DM into AI Order Extraction to populate an editable review form—and nothing is saved until you explicitly confirm.',
+          foot: 'Human-verified extraction',
         },
         {
-          title: 'Clearer order tracking from start to finish',
-          desc: 'Follow every order across Pending, Confirmed, Processing, Shipped, Delivered, or Cancelled with a full timeline.',
+          code: 'WA',
+          badge: 'WhatsApp Follow-Up',
+          title: 'Easier customer management',
+          quote:
+            'Keep returning buyer histories, phone numbers, and shipping addresses handy alongside ready-to-send WhatsApp confirmation and shipping templates.',
+          foot: 'Customer directory & templates',
         },
         {
-          title: 'Easier customer management and follow-up',
-          desc: 'Keep customer phone numbers, addresses, and order history handy alongside ready-made WhatsApp confirmation templates.',
+          code: 'LOG',
+          badge: 'Order Lifecycle',
+          title: 'Clearer order tracking end to end',
+          quote:
+            'Follow every order across Pending, Confirmed, Processing, Shipped, Delivered, or Cancelled with a chronological timeline and CSV export.',
+          foot: 'Full audit trail',
         },
         {
+          code: 'INV',
+          badge: 'Stock Guardrails',
+          title: 'Inventory synced with confirmed orders',
+          quote:
+            'Product quantities reserve automatically on confirmation with low-stock alerts and out-of-stock safeguards so unavailable SKUs never oversell.',
+          foot: 'Real-time SKU tracking',
+        },
+        {
+          code: 'EG',
+          badge: 'True EGP Totals',
           title: 'Reliable insights from real store data',
-          desc: 'Revenue, cancelled totals, and best-selling items are calculated directly from your saved orders—never guesswork.',
-        },
-        {
-          title: 'AI-assisted workflows you stay in control of',
-          desc: 'AI parses customer messages into an editable review form and highlights missing details so nothing is assumed silently.',
+          quote:
+            'Revenue, delivery fees, cancelled order counts, and best-selling items are calculated directly from stored EGP orders—never guesswork.',
+          foot: 'Calculated EGP analytics',
         },
       ];
+
+  const activeCard = whyWaslaCards[activeCardIdx];
 
   return (
     <>
-      {/* Section 4: Core Features (#features) — Spatial Asymmetric Bento */}
+      {/* Section 4: Core Features (#features) — Magic UI 6-Cell Bento Grid */}
       <section
         id="features"
-        className="py-20 sm:py-24 bg-white border-y border-[#E2E8F0] scroll-mt-16"
+        className="py-20 sm:py-24 bg-[#F8FAFC] border-b border-[#E2E8F0] scroll-mt-16"
       >
         <div className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8">
           <SpatialReveal className="max-w-2xl mb-12">
             <p className="text-xs font-semibold tracking-wide text-[#1D63ED]">
               {isRTL ? 'المميزات الأساسية' : 'Core Features'}
             </p>
-            <h2 className="font-display text-2xl sm:text-4xl font-bold text-slate-900 tracking-tight mt-2 text-balance">
-              {isRTL
-                ? 'أدوات عملية لإدارة متجرك بالكامل.'
-                : 'Built around the workflows online sellers use every day.'}
-            </h2>
+            <KineticTextReveal
+              as="h2"
+              onScroll
+              text={
+                isRTL
+                  ? 'أدوات عملية لإدارة متجرك بالكامل.'
+                  : 'Built around the workflows online sellers use every day.'
+              }
+              className="font-display text-2xl sm:text-4xl font-bold text-slate-900 tracking-tight mt-2 text-balance"
+            />
           </SpatialReveal>
 
           <div className="grid grid-cols-1 md:grid-cols-6 gap-5">
-            {/* Feature 1: Dashboard & Analytics */}
-            <SpatialReveal delay={0.03} className="md:col-span-3 flex">
-              <motion.div
-                whileHover={prefersReduced ? undefined : { y: -3 }}
-                transition={{ duration: 0.2, ease: FAST_EASE }}
-                className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-2xl p-6 sm:p-7 flex flex-col justify-between hover:border-slate-300 transition-colors"
-              >
-                <div>
-                  <div className="flex items-center justify-between">
-                    <div className="w-10 h-10 rounded-xl bg-white border border-[#E2E8F0] text-[#1D63ED] flex items-center justify-center">
-                      <BarChart3 className="w-5 h-5" />
-                    </div>
-                    <span className="font-mono text-xs text-slate-600 tabular-nums">
-                      7D · 30D · All
+            {/* Bento Cell 1 (Featured + BorderBeam): AI Message Extraction */}
+            <SpatialReveal delay={0.03} className="md:col-span-4 flex">
+              <BorderBeam className="w-full" innerClassName="bg-slate-900 text-white p-6 sm:p-7 flex flex-col justify-between">
+                <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+                  <div className="space-y-2.5 max-w-lg">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-300">
+                      <Sparkles className="w-4 h-4" />
+                      <span>
+                        {isRTL ? 'الاستخراج الذكي من الرسائل' : 'AI Message Extraction'}
+                      </span>
                     </span>
+                    <h3 className="font-display text-xl sm:text-2xl font-bold leading-snug">
+                      {isRTL
+                        ? 'حوّل رسائل العملاء إلى طلبات جاهزة للمراجعة'
+                        : 'Turn pasted DMs into verified order drafts'}
+                    </h3>
+                    <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                      {isRTL
+                        ? 'يستخرج الاسم والموبايل والمنتج والعنوان تلقائياً وينبهك لأي حقل ناقص قبل الحفظ.'
+                        : 'Parses customer name, phone, SKU, and address from Arabic or English chats and highlights missing fields before saving.'}
+                    </p>
                   </div>
-                  <h3 className="font-display text-xl font-bold text-slate-900 mt-5">
-                    {isRTL ? 'لوحة التحكم وتحليلات المبيعات' : 'Dashboard & Analytics'}
-                  </h3>
-                  <p className="text-sm text-slate-600 mt-2 leading-relaxed">
-                    {isRTL
-                      ? 'راقب إجمالي المبيعات، عدد الطلبات الجديدة والمعلقة والمسلمة، اتجاهات البيع حسب الفترة، والمنتجات الأكثر مبيعاً من بياناتك الحقيقية.'
-                      : 'Monitor total sales, order counts, pending and delivered statuses, sales trends over time, cancelled orders, and top-selling products calculated directly from stored orders.'}
-                  </p>
                 </div>
 
-                {/* Mini Bar Sparkline Preview */}
-                <div className="mt-6 pt-4 border-t border-slate-200/80 space-y-3">
-                  <div className="flex items-end gap-1.5 h-10" aria-hidden="true">
-                    {[38, 56, 48, 72, 65, 88, 100].map((heightPct, i) => (
-                      <div
-                        key={i}
-                        className="flex-1 rounded-t bg-[#1D63ED]/15 overflow-hidden flex items-end"
-                        style={{ height: '100%' }}
-                      >
-                        <motion.div
-                          initial={prefersReduced ? false : { scaleY: 0.25 }}
-                          whileInView={{ scaleY: 1 }}
-                          viewport={{ once: true, amount: 0.5 }}
-                          transition={{
-                            duration: 0.45,
-                            delay: i * 0.05,
-                            ease: FAST_EASE,
-                          }}
-                          style={{ height: `${heightPct}%`, transformOrigin: 'bottom' }}
-                          className={`w-full rounded-t ${
-                            i === 6 ? 'bg-[#1D63ED]' : 'bg-[#1D63ED]/45'
-                          }`}
-                        />
-                      </div>
-                    ))}
+                {/* UI Fragment */}
+                <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                  <div className="p-3.5 rounded-xl bg-slate-800/80 border border-slate-700/80 space-y-1.5">
+                    <p className="text-[11px] font-semibold text-slate-400">
+                      {isRTL ? 'النص الملصوق' : 'Pasted Message'}
+                    </p>
+                    <p className="text-slate-200 leading-relaxed">
+                      {isRTL
+                        ? '«عايز 2 قهوة مختصة، سارة محمود، مدينة نصر»'
+                        : '“2x Specialty Coffee, Sara Mahmoud, Nasr City”'}
+                    </p>
                   </div>
-                  <p className="text-xs text-slate-600">
-                    {isRTL
-                      ? 'ملخص فوري لحالة المتجر اليومية وتحليلات المبيعات بالجنيه المصري'
-                      : 'Live store overview & date-range revenue in EGP'}
-                  </p>
+                  <div className="p-3.5 rounded-xl bg-slate-800/80 border border-blue-500/35 space-y-2">
+                    <div className="flex items-center justify-between text-[11px]">
+                      <span className="text-blue-300 font-semibold">
+                        {isRTL ? 'الحقول المستخرجة' : 'Parsed Draft'}
+                      </span>
+                      <span className="inline-flex items-center gap-1 text-amber-300">
+                        <AlertTriangle className="w-3 h-3" />
+                        <span>{isRTL ? 'جاهز للتأكيد' : 'Review check'}</span>
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between text-slate-100 font-medium">
+                      <span>{isRTL ? 'سارة محمود' : 'Sara Mahmoud'}</span>
+                      <BidiText className="font-mono text-emerald-300">Qty 2</BidiText>
+                    </div>
+                  </div>
                 </div>
-              </motion.div>
+              </BorderBeam>
             </SpatialReveal>
 
-            {/* Feature 2: Order Management */}
-            <SpatialReveal delay={0.07} className="md:col-span-3 flex">
-              <motion.div
-                whileHover={prefersReduced ? undefined : { y: -3 }}
-                transition={{ duration: 0.2, ease: FAST_EASE }}
-                className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-2xl p-6 sm:p-7 flex flex-col justify-between hover:border-slate-300 transition-colors"
-              >
+            {/* Bento Cell 2: Order Tracking */}
+            <SpatialReveal delay={0.06} className="md:col-span-2 flex">
+              <div className="w-full bg-white border border-[#E2E8F0] rounded-2xl p-6 flex flex-col justify-between hover:border-slate-300 transition-colors">
                 <div>
                   <div className="flex items-center justify-between">
-                    <div className="w-10 h-10 rounded-xl bg-white border border-[#E2E8F0] text-[#1D63ED] flex items-center justify-center">
+                    <div className="w-10 h-10 rounded-xl bg-blue-50 text-[#1D63ED] flex items-center justify-center">
                       <Layers className="w-5 h-5" />
                     </div>
                     <span className="text-xs font-medium text-slate-600">
                       {isRTL ? 'تصدير CSV' : 'CSV Export'}
                     </span>
                   </div>
-                  <h3 className="font-display text-xl font-bold text-slate-900 mt-5">
-                    {isRTL ? 'إدارة الطلبات وتتبعها' : 'Order Management'}
+                  <h3 className="font-display text-lg font-bold text-slate-900 mt-4">
+                    {isRTL ? 'تتبع حالة الطلبات' : 'Order Tracking'}
                   </h3>
-                  <p className="text-sm text-slate-600 mt-2 leading-relaxed">
+                  <p className="text-xs sm:text-sm text-slate-600 mt-1.5 leading-relaxed">
                     {isRTL
-                      ? 'أنشئ طلبات جديدة، عدّل التفاصيل، ابحث وفلتر حسب الحالة، وتابع كل طلب عبر دورة كاملة من الانتظار حتى التسليم أو الإلغاء.'
-                      : 'Create, edit, search, filter, and cancel orders with dedicated detail pages, full customer and item breakdowns, status timelines, and CSV export.'}
+                      ? 'تابع كل طلب من الانتظار وحتى التسليم أو الإلغاء بسجل زمني موثق.'
+                      : 'Track every order across full lifecycle stages with chronological history.'}
                   </p>
                 </div>
 
-                {/* Clean Status Lifecycle Text Line (Zero-Pill Discipline) */}
-                <div className="mt-6 pt-4 border-t border-slate-200/80 space-y-2">
-                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-medium text-slate-700">
-                    <span>{statusLabel('Pending')}</span>
-                    <span aria-hidden="true" className="text-slate-400">{isRTL ? '←' : '→'}</span>
-                    <span>{statusLabel('Confirmed')}</span>
-                    <span aria-hidden="true" className="text-slate-400">{isRTL ? '←' : '→'}</span>
-                    <span>{statusLabel('Processing')}</span>
-                    <span aria-hidden="true" className="text-slate-400">{isRTL ? '←' : '→'}</span>
-                    <span>{statusLabel('Shipped')}</span>
-                    <span aria-hidden="true" className="text-slate-400">{isRTL ? '←' : '→'}</span>
-                    <span className="text-[#1D63ED] font-semibold">{statusLabel('Delivered')}</span>
+                {/* UI Fragment */}
+                <div className="mt-5 pt-4 border-t border-slate-100 space-y-2">
+                  <div className="flex items-center justify-between text-xs">
+                    <BidiText className="font-mono font-semibold text-[#1D63ED]">
+                      {DEMO_ORDERS[0].id}
+                    </BidiText>
+                    <OrderStatusBadge status={DEMO_ORDERS[0].status} />
                   </div>
-                  <p className="text-xs text-slate-600">
-                    {isRTL
-                      ? 'دورة حالة كاملة مع سجل زمني موثق لكل تعديل'
-                      : 'Complete order lifecycle with chronological audit log'}
-                  </p>
-                </div>
-              </motion.div>
-            </SpatialReveal>
-
-            {/* Feature 5 (Marquee Full-Width Dark Spatial Spotlight): AI-Powered Order Extraction */}
-            <SpatialReveal delay={0.1} className="md:col-span-6">
-              <div className="bg-slate-900 text-white border border-slate-800 rounded-2xl p-6 sm:p-9 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center shadow-[0_26px_60px_-28px_rgba(15,23,42,0.45)]">
-                <div className="lg:col-span-7 space-y-3.5">
-                  <div className="inline-flex items-center gap-2 text-xs font-semibold text-blue-300">
-                    <Sparkles className="w-4 h-4" />
-                    <span>
-                      {isRTL
-                        ? 'مساعد الذكاء الاصطناعي'
-                        : 'AI-Powered Order Extraction'}
-                    </span>
-                  </div>
-                  <h3 className="font-display text-xl sm:text-2xl lg:text-[1.75rem] font-bold leading-snug text-balance">
-                    {isRTL
-                      ? 'حوّل رسائل العملاء إلى طلبات منظمة مع مراجعتك'
-                      : 'Convert customer messages into structured, editable order forms'}
-                  </h3>
-                  <p className="text-sm text-slate-300 leading-relaxed max-w-2xl">
-                    {isRTL
-                      ? 'انسخ رسالة العميل من واتساب أو إنستغرام والصقها في وصلة. يستخرج الذكاء الاصطناعي الاسم ورقم الموبايل والمنتج والكمية والمقاس وعنوان التوصيل وينبهك لأي حقل ناقص—ولا يتم حفظ الطلب إلا بعد مراجعتك وتأكيدك.'
-                      : 'Copy a customer’s Arabic or English message and paste it into Wasla. AI extracts customer name, phone number, product, quantity, variant, and delivery address into an editable form, flags missing fields, and creates the order only after you confirm.'}
-                  </p>
-                </div>
-
-                <div className="lg:col-span-5 bg-slate-800/75 border border-slate-700/80 rounded-xl p-5 space-y-3 text-xs">
-                  <div className="flex items-center justify-between text-slate-200 pb-2.5 border-b border-slate-700/80">
-                    <span>
-                      {isRTL ? (
-                        <>
-                          <BidiText className="font-mono">01</BidiText> · لصق رسالة العميل
-                        </>
-                      ) : (
-                        <>
-                          <BidiText className="font-mono">01</BidiText> · Paste customer chat
-                        </>
-                      )}
-                    </span>
-                    <Search className="w-4 h-4 text-slate-300" />
-                  </div>
-                  <div className="flex items-center justify-between text-slate-200 pb-2.5 border-b border-slate-700/80">
-                    <span>
-                      {isRTL ? (
-                        <>
-                          <BidiText className="font-mono">02</BidiText> · استخراج البيانات القابلة للتعديل
-                        </>
-                      ) : (
-                        <>
-                          <BidiText className="font-mono">02</BidiText> · Review editable extracted fields
-                        </>
-                      )}
-                    </span>
-                    <CheckCircle2 className="w-4 h-4 text-blue-300" />
-                  </div>
-                  <div className="flex items-center justify-between text-slate-200">
-                    <span>
-                      {isRTL ? (
-                        <>
-                          <BidiText className="font-mono">03</BidiText> · تنبيه الحقول الناقصة قبل الحفظ
-                        </>
-                      ) : (
-                        <>
-                          <BidiText className="font-mono">03</BidiText> · Missing-field check before saving
-                        </>
-                      )}
-                    </span>
-                    <AlertTriangle className="w-4 h-4 text-amber-300" />
+                  <div className="flex items-center justify-between text-xs">
+                    <BidiText className="font-mono font-semibold text-slate-700">
+                      {DEMO_ORDERS[3].id}
+                    </BidiText>
+                    <OrderStatusBadge status={DEMO_ORDERS[3].status} />
                   </div>
                 </div>
               </div>
             </SpatialReveal>
 
-            {/* Feature 3: Customer Management */}
-            <SpatialReveal delay={0.12} className="md:col-span-3 flex">
-              <div className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-2xl p-6 sm:p-7 flex flex-col justify-between hover:border-slate-300 transition-colors">
+            {/* Bento Cell 3: Customers & WhatsApp */}
+            <SpatialReveal delay={0.09} className="md:col-span-2 flex">
+              <div className="w-full bg-white border border-[#E2E8F0] rounded-2xl p-6 flex flex-col justify-between hover:border-slate-300 transition-colors">
                 <div>
                   <div className="flex items-center justify-between">
-                    <div className="w-10 h-10 rounded-xl bg-white border border-[#E2E8F0] text-[#1D63ED] flex items-center justify-center">
+                    <div className="w-10 h-10 rounded-xl bg-blue-50 text-[#1D63ED] flex items-center justify-center">
                       <Users className="w-5 h-5" />
                     </div>
                     <MessageCircle className="w-4 h-4 text-emerald-600" />
                   </div>
-                  <h3 className="font-display text-xl font-bold text-slate-900 mt-5">
-                    {isRTL ? 'إدارة العملاء والتواصل' : 'Customer Management'}
+                  <h3 className="font-display text-lg font-bold text-slate-900 mt-4">
+                    {isRTL ? 'العملاء والواتساب' : 'Customers & WhatsApp'}
                   </h3>
-                  <p className="text-sm text-slate-600 mt-2 leading-relaxed">
+                  <p className="text-xs sm:text-sm text-slate-600 mt-1.5 leading-relaxed">
                     {isRTL
-                      ? 'احفظ أرقام الهواتف والعناوين، تعرّف على العملاء المتكررين، استعرض سجل طلباتهم، وأرسل رسائل تأكيد وتحديث شحن جاهزة عبر واتساب.'
-                      : 'Save customer phone numbers and addresses, identify returning buyers, inspect order history, copy order summaries, and open WhatsApp chats with ready-made message templates.'}
+                      ? 'تمييز العملاء المتكررين وحفظ عناوينهم مع قوالب واتساب جاهزة.'
+                      : 'Spot returning buyers, store addresses, and launch WhatsApp templates fast.'}
                   </p>
                 </div>
-                <div className="mt-6 pt-4 border-t border-slate-200/80 flex items-center justify-between text-xs text-slate-600">
-                  <span>
-                    {isRTL
-                      ? 'تمييز العملاء المتكررين · رسائل واتساب جاهزة'
-                      : 'Returning buyer history · One-click WhatsApp'}
+
+                {/* UI Fragment */}
+                <div className="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between gap-2 text-xs">
+                  <div className="min-w-0">
+                    <p className="font-semibold text-slate-900 truncate">
+                      {DEMO_ORDERS[2].customerName}
+                    </p>
+                    <p className="text-[11px] text-slate-600">
+                      {localizeCity(DEMO_ORDERS[2].city, lang)}
+                    </p>
+                  </div>
+                  <span className="px-2 py-1 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-semibold shrink-0">
+                    {isRTL ? 'عميل متكرر' : 'Returning'}
                   </span>
                 </div>
               </div>
             </SpatialReveal>
 
-            {/* Feature 4: Product & Inventory Management */}
-            <SpatialReveal delay={0.16} className="md:col-span-3 flex">
-              <div className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-2xl p-6 sm:p-7 flex flex-col justify-between hover:border-slate-300 transition-colors">
+            {/* Bento Cell 4: Inventory Safeguards */}
+            <SpatialReveal delay={0.12} className="md:col-span-2 flex">
+              <div className="w-full bg-white border border-[#E2E8F0] rounded-2xl p-6 flex flex-col justify-between hover:border-slate-300 transition-colors">
                 <div>
                   <div className="flex items-center justify-between">
-                    <div className="w-10 h-10 rounded-xl bg-white border border-[#E2E8F0] text-[#1D63ED] flex items-center justify-center">
+                    <div className="w-10 h-10 rounded-xl bg-blue-50 text-[#1D63ED] flex items-center justify-center">
                       <Package className="w-5 h-5" />
                     </div>
-                    <span className="font-mono text-xs text-amber-800 font-semibold">
-                      {isRTL ? 'تنبيه انخفاض المخزون' : 'Low-stock alerts'}
+                    <span className="text-[11px] font-semibold text-amber-800 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-md">
+                      {isRTL ? 'تنبيه مخزون' : 'Low-stock guard'}
                     </span>
                   </div>
-                  <h3 className="font-display text-xl font-bold text-slate-900 mt-5">
-                    {isRTL ? 'المنتجات وإدارة المخزون' : 'Product & Inventory Management'}
+                  <h3 className="font-display text-lg font-bold text-slate-900 mt-4">
+                    {isRTL ? 'المنتجات والمخزون' : 'Inventory Control'}
                   </h3>
-                  <p className="text-sm text-slate-600 mt-2 leading-relaxed">
+                  <p className="text-xs sm:text-sm text-slate-600 mt-1.5 leading-relaxed">
                     {isRTL
-                      ? 'أضف منتجاتك وحدد الأسعار والكميات، مع خصم تلقائي للمخزون عند تأكيد الطلب، وتنبيهات انخفاض المخزون ومنع بيع المنتجات غير المتوفرة.'
-                      : 'Manage products, unit prices, and live quantities with automatic stock deduction on order confirmation, low-stock alerts, and out-of-stock safeguards.'}
+                      ? 'خصم تلقائي للمخزون عند التأكيد ومنع بيع المنتجات النافدة.'
+                      : 'Stock deducts on confirmation and blocks out-of-stock orders.'}
                   </p>
                 </div>
-                <div className="mt-6 pt-4 border-t border-slate-200/80 flex items-center justify-between text-xs text-slate-600">
-                  <span>
+
+                {/* UI Fragment */}
+                <div className="mt-5 pt-4 border-t border-slate-100 space-y-1.5 text-xs">
+                  <div className="flex items-center justify-between">
+                    <span className="font-medium text-slate-800 truncate">
+                      {DEMO_ORDERS[0].items[0].title}
+                    </span>
+                    <BidiText className="font-mono font-semibold text-emerald-700 shrink-0">
+                      14 left
+                    </BidiText>
+                  </div>
+                  <div className="h-1.5 w-full rounded-full bg-slate-100 overflow-hidden">
+                    <div className="h-full w-3/4 rounded-full bg-[#1D63ED]" />
+                  </div>
+                </div>
+              </div>
+            </SpatialReveal>
+
+            {/* Bento Cell 5: Analytics with Magic UI NumberTicker */}
+            <SpatialReveal delay={0.15} className="md:col-span-2 flex">
+              <div className="w-full bg-white border border-[#E2E8F0] rounded-2xl p-6 flex flex-col justify-between hover:border-slate-300 transition-colors">
+                <div>
+                  <div className="flex items-center justify-between">
+                    <div className="w-10 h-10 rounded-xl bg-blue-50 text-[#1D63ED] flex items-center justify-center">
+                      <BarChart3 className="w-5 h-5" />
+                    </div>
+                    <span className="font-mono text-[11px] font-semibold text-slate-600">
+                      EGP · 7D · 30D
+                    </span>
+                  </div>
+                  <h3 className="font-display text-lg font-bold text-slate-900 mt-4">
+                    {isRTL ? 'تحليلات المبيعات' : 'Sales Analytics'}
+                  </h3>
+                  <p className="text-xs sm:text-sm text-slate-600 mt-1.5 leading-relaxed">
                     {isRTL
-                      ? 'خصم تلقائي عند التأكيد · منع بيع النافد'
-                      : 'Auto deduction on confirmation · Out-of-stock guard'}
-                  </span>
+                      ? 'إجمالي المبيعات والطلبات وتفاصيل المدن محسوبة من طلباتك.'
+                      : 'Revenue, order counts, and city demand computed from stored orders.'}
+                  </p>
+                </div>
+
+                {/* UI Fragment with Real Demo NumberTicker */}
+                <div className="mt-5 pt-4 border-t border-slate-100 flex items-baseline justify-between gap-2">
+                  <div>
+                    <p className="text-[11px] text-slate-500">
+                      {isRTL ? 'مبيعات نموذجية' : 'Sample Revenue'}
+                    </p>
+                    <p className="font-display text-xl font-bold text-[#1D63ED]">
+                      <NumberTicker
+                        value={LANDING_DEMO_METRICS.totalRevenue}
+                        prefix={isRTL ? 'ج.م ' : 'EGP '}
+                      />
+                    </p>
+                  </div>
+                  <div className="text-end">
+                    <p className="text-[11px] text-slate-500">
+                      {isRTL ? 'الطلبات' : 'Orders'}
+                    </p>
+                    <p className="font-display text-xl font-bold text-slate-900">
+                      <NumberTicker value={LANDING_DEMO_METRICS.totalOrders} />
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </SpatialReveal>
+
+            {/* Bento Cell 6 (Full Width): Live Shop */}
+            <SpatialReveal delay={0.18} className="md:col-span-6 flex">
+              <div className="w-full bg-white border border-[#E2E8F0] rounded-2xl p-6 sm:p-7 flex flex-col lg:flex-row lg:items-center justify-between gap-6 hover:border-slate-300 transition-colors">
+                <div className="space-y-2 max-w-xl">
+                  <div className="inline-flex items-center gap-2 text-xs font-semibold text-[#1D63ED]">
+                    <Video className="w-4 h-4" />
+                    <span>{isRTL ? 'المتجر المباشر (محاكاة)' : 'Live Shop Workspace'}</span>
+                  </div>
+                  <h3 className="font-display text-xl font-bold text-slate-900">
+                    {isRTL
+                      ? 'تابع مبيعات المنتجات وحوّل تعليقات البث إلى طلبات'
+                      : 'Track catalog performance and convert stream comments into orders'}
+                  </h3>
+                  <p className="text-sm text-slate-600 leading-relaxed">
+                    {isRTL
+                      ? 'اعرض المنتجات المثبتة، راقب الوحدات المباعة الحقيقية، وحوّل تعليقات المشترين مباشرة إلى مسودة طلب.'
+                      : 'Pin featured SKUs, monitor active units sold excluding cancellations, and convert buyer comments into order drafts in one click.'}
+                  </p>
+                </div>
+
+                {/* Live Shop Mini UI Fragment */}
+                <div className="flex flex-wrap sm:flex-nowrap items-center gap-3 p-4 rounded-2xl bg-[#F8FAFC] border border-[#E2E8F0] shrink-0">
+                  <img
+                    src={PRODUCT_IMAGES.carafe}
+                    alt="Matte Ceramic Pour-Over Set"
+                    className="w-12 h-12 rounded-xl object-cover border border-[#E2E8F0] shrink-0"
+                  />
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold text-slate-900">
+                      Matte Ceramic Pour-Over Set
+                    </p>
+                    <p className="text-[11px] text-slate-600 mt-0.5 flex items-center gap-2">
+                      <CurrencyText amount={240} className="font-mono font-semibold text-[#1D63ED]" />
+                      <span>·</span>
+                      <BidiText className="font-mono">
+                        {isRTL
+                          ? `${LANDING_DEMO_METRICS.totalUnitsSold} وحدة مباعة`
+                          : `${LANDING_DEMO_METRICS.totalUnitsSold} units sold`}
+                      </BidiText>
+                    </p>
+                  </div>
                 </div>
               </div>
             </SpatialReveal>
@@ -403,119 +511,210 @@ export function FeatureShowcaseSection({
         </div>
       </section>
 
-      {/* Section 5: How It Works (#how-it-works) — Scroll-Choreographed 3-Step Track */}
+      {/* Section 5: How It Works (#how-it-works) — Vertical Timeline Pattern */}
       <section
         id="how-it-works"
-        ref={stepsRef}
-        className="relative py-20 sm:py-24 px-4 sm:px-6 lg:px-8 max-w-[1200px] mx-auto scroll-mt-16"
+        ref={timelineRef}
+        className="py-20 sm:py-24 bg-white border-b border-[#E2E8F0] scroll-mt-16"
       >
-        <SpatialReveal className="max-w-2xl mb-12">
-          <p className="text-xs font-semibold tracking-wide text-[#1D63ED]">
-            {isRTL ? 'كيف يعمل' : 'How It Works'}
-          </p>
-          <h2 className="font-display text-2xl sm:text-4xl font-bold text-slate-900 tracking-tight mt-2 text-balance">
-            {isRTL
-              ? 'ثلاث خطوات واضحة لتنظيم عملك اليومي.'
-              : 'Three simple steps from setup to steady growth.'}
-          </h2>
-        </SpatialReveal>
-
-        {/* Scroll-driven Progress Track (Desktop) */}
-        <div className="hidden md:block mb-6 px-2" aria-hidden="true">
-          <div className="h-[2px] w-full bg-slate-200 rounded-full overflow-hidden">
-            {prefersReduced ? (
-              <div className="h-full w-full bg-[#1D63ED]" />
-            ) : (
-              <motion.div
-                style={{
-                  scaleX: stepsTrackScale,
-                  transformOrigin: isRTL ? '100% 50%' : '0% 50%',
-                }}
-                className="h-full w-full bg-[#1D63ED] will-change-transform"
-              />
-            )}
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {howItWorksSteps.map((step, idx) => {
-            const Icon = step.icon;
-            return (
-              <SpatialReveal key={step.num} delay={idx * 0.08} className="flex">
-                <motion.div
-                  whileHover={prefersReduced ? undefined : { y: -3 }}
-                  transition={{ duration: 0.2, ease: FAST_EASE }}
-                  className="w-full bg-white border border-[#E2E8F0] rounded-2xl p-6 sm:p-7 flex flex-col justify-between hover:border-slate-300 transition-colors"
-                >
-                  <div>
-                    <div className="flex items-center justify-between gap-3">
-                      <BidiText className="font-mono text-sm font-bold text-[#1D63ED] tabular-nums">
-                        {step.num}
-                      </BidiText>
-                      <div className="w-9 h-9 rounded-lg bg-blue-50 text-[#1D63ED] flex items-center justify-center">
-                        <Icon className="w-4 h-4" />
-                      </div>
-                    </div>
-                    <h3 className="font-display text-lg font-bold text-slate-900 mt-5">
-                      {step.title}
-                    </h3>
-                    <p className="text-sm text-slate-600 mt-2.5 leading-relaxed">
-                      {step.desc}
-                    </p>
-                  </div>
-                </motion.div>
-              </SpatialReveal>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* Section 6: Why Wasla? */}
-      <section className="py-20 sm:py-24 bg-white border-y border-[#E2E8F0]">
         <div className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
-            <SpatialReveal className="lg:col-span-4 lg:sticky lg:top-24 space-y-3">
-              <p className="text-xs font-semibold tracking-wide text-[#1D63ED]">
-                {isRTL ? 'لماذا وصلة؟' : 'Why Wasla?'}
-              </p>
-              <h2 className="font-display text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight text-balance">
-                {isRTL
-                  ? 'مصممة لراحة التاجر اليومي، بدون تعقيد.'
-                  : 'Practical benefits built for small online sellers.'}
-              </h2>
-              <p className="text-sm text-slate-600 leading-relaxed">
-                {isRTL
-                  ? 'تركز وصلة على توفير وقتك وتقليل الأخطاء اليدوية في متابعة الطلبات والمخزون والعملاء.'
-                  : 'Every screen in Wasla removes manual copy-pasting and keeps your store records accurate.'}
-              </p>
-            </SpatialReveal>
+            {/* Sticky Header Column (Mirrors cleanly left in EN, right in AR RTL) */}
+            <div className="lg:col-span-5 lg:sticky lg:top-24 space-y-4">
+              <SpatialReveal>
+                <p className="text-xs font-semibold tracking-wide text-[#1D63ED]">
+                  {isRTL ? 'كيف يعمل' : 'How It Works'}
+                </p>
+                <KineticTextReveal
+                  as="h2"
+                  onScroll
+                  text={
+                    isRTL
+                      ? 'من رسالة عميل إلى طلب مسلّم في 3 خطوات.'
+                      : 'From incoming message to delivered order in three clear steps.'
+                  }
+                  className="font-display text-2xl sm:text-4xl font-bold text-slate-900 tracking-tight mt-2 text-balance"
+                />
+                <p className="text-sm sm:text-base text-slate-600 mt-3 leading-relaxed">
+                  {isRTL
+                    ? 'سير عمل واضح وسريع صُمم خصيصاً للتجار الذين يبيعون عبر رسائل السوشيال ميديا.'
+                    : 'A calm daily flow built around how social sellers actually confirm, pack, and track orders.'}
+                </p>
+              </SpatialReveal>
+            </div>
 
-            <div className="lg:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-6">
-              {whyWaslaPoints.map((benefit, idx) => (
-                <SpatialReveal key={benefit.title} delay={idx * 0.04}>
-                  <div className="pb-5 border-b border-slate-200/80 space-y-1.5">
-                    <div className="flex items-center gap-2">
-                      <CheckCircle2 className="w-4 h-4 text-[#1D63ED] shrink-0" />
-                      <h3 className="font-display text-base font-semibold text-slate-900">
-                        {benefit.title}
-                      </h3>
+            {/* Vertical Progress Beam & 3 Timeline Steps */}
+            <div className="lg:col-span-7 relative ps-12 sm:ps-14 space-y-6">
+              {/* Background Rail */}
+              <div
+                aria-hidden="true"
+                className="absolute start-[19px] top-4 bottom-4 w-[2px] bg-slate-200 rounded-full overflow-hidden"
+              >
+                {prefersReduced ? (
+                  <div className="w-full h-full bg-[#1D63ED]" />
+                ) : (
+                  <motion.div
+                    style={{ scaleY: timelineScaleY, transformOrigin: 'top' }}
+                    className="w-full h-full bg-[#1D63ED] will-change-transform"
+                  />
+                )}
+              </div>
+
+              {timelineSteps.map((step, idx) => {
+                const Icon = step.icon;
+                return (
+                  <SpatialReveal key={step.num} delay={idx * 0.06}>
+                    <div className="relative bg-[#F8FAFC] border border-[#E2E8F0] rounded-2xl p-6 sm:p-7 hover:border-slate-300 transition-colors">
+                      {/* Timeline Node Marker */}
+                      <div className="absolute -start-[47px] sm:-start-[55px] top-6 w-10 h-10 rounded-full bg-white border-2 border-[#1D63ED] text-[#1D63ED] flex items-center justify-center shadow-xs font-mono text-xs font-bold">
+                        <BidiText>{step.num}</BidiText>
+                      </div>
+
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="space-y-2">
+                          <h3 className="font-display text-lg sm:text-xl font-bold text-slate-900">
+                            {step.title}
+                          </h3>
+                          <p className="text-sm text-slate-600 leading-relaxed">
+                            {step.desc}
+                          </p>
+                        </div>
+                        <div className="w-10 h-10 rounded-xl bg-white border border-[#E2E8F0] text-[#1D63ED] flex items-center justify-center shrink-0">
+                          <Icon className="w-5 h-5" />
+                        </div>
+                      </div>
+
+                      <p className="mt-4 pt-3 border-t border-slate-200/80 text-xs font-semibold text-[#1D63ED] inline-flex items-center gap-1.5">
+                        <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                        <span>{step.caption}</span>
+                      </p>
                     </div>
-                    <p className="text-sm text-slate-600 leading-relaxed">
-                      {benefit.desc}
-                    </p>
-                  </div>
-                </SpatialReveal>
-              ))}
+                  </SpatialReveal>
+                );
+              })}
             </div>
           </div>
         </div>
       </section>
 
-      {/* Section 7: Final Call To Action */}
+      {/* Section 6: Circular Interactive Showcase (#why-wasla) — Existing Wasla Copy Only */}
+      <section
+        id="why-wasla"
+        className="py-20 sm:py-24 bg-[#F8FAFC] border-b border-[#E2E8F0] scroll-mt-16"
+      >
+        <div className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+            <div className="lg:col-span-5 space-y-5">
+              <SpatialReveal>
+                <p className="text-xs font-semibold tracking-wide text-[#1D63ED]">
+                  {isRTL ? 'لماذا وصلة؟' : 'Why Wasla?'}
+                </p>
+                <h2 className="font-display text-2xl sm:text-4xl font-bold text-slate-900 tracking-tight mt-2 text-balance">
+                  {isRTL
+                    ? 'مصممة لراحة التاجر اليومي، بدون تعقيد.'
+                    : 'Practical benefits built for small online sellers.'}
+                </h2>
+                <p className="text-sm sm:text-base text-slate-600 mt-3 leading-relaxed">
+                  {isRTL
+                    ? 'تصفح أهم المزايا العملية التي توفر وقتك وتقلل الأخطاء اليدوية في متابعة الطلبات والمخزون.'
+                    : 'Explore how every part of Wasla removes manual copy-pasting and keeps store totals accurate.'}
+                </p>
+              </SpatialReveal>
+
+              {/* Controls (Arrows flip properly in RTL) */}
+              <div className="flex items-center gap-3 pt-1">
+                <Button
+                  variant="icon"
+                  onClick={() =>
+                    setActiveCardIdx(
+                      (prev) => (prev - 1 + whyWaslaCards.length) % whyWaslaCards.length
+                    )
+                  }
+                  aria-label={isRTL ? 'البطاقة السابقة' : 'Previous card'}
+                  icon={<PrevIcon className="w-4 h-4" />}
+                />
+                <Button
+                  variant="icon"
+                  onClick={() =>
+                    setActiveCardIdx((prev) => (prev + 1) % whyWaslaCards.length)
+                  }
+                  aria-label={isRTL ? 'البطاقة التالية' : 'Next card'}
+                  icon={<NextIcon className="w-4 h-4" />}
+                />
+                <BidiText className="font-mono text-xs font-semibold text-slate-600 tabular-nums ms-1">
+                  {`${activeCardIdx + 1} / ${whyWaslaCards.length}`}
+                </BidiText>
+              </div>
+            </div>
+
+            {/* Stacked Interactive Circular-Style Card */}
+            <div className="lg:col-span-7 relative">
+              {/* Background stacked depth cards */}
+              <div
+                aria-hidden="true"
+                className="hidden sm:block absolute inset-0 translate-y-3 translate-x-2 rtl:-translate-x-2 rounded-3xl bg-blue-100/55 border border-blue-200/70"
+              />
+              <div className="relative bg-white border border-[#E2E8F0] rounded-3xl p-6 sm:p-8 shadow-sm min-h-[250px] flex flex-col justify-between">
+                <AnimatePresence mode="wait">
+                  <motion.div
+                    key={`${lang}-${activeCard.code}`}
+                    initial={prefersReduced ? { opacity: 0 } : { opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={prefersReduced ? { opacity: 0 } : { opacity: 0, y: -6 }}
+                    transition={{ duration: 0.24, ease: FAST_EASE }}
+                    className="space-y-5"
+                  >
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-3">
+                        <div className="w-11 h-11 rounded-2xl bg-[#1D63ED] text-white font-display font-bold text-sm flex items-center justify-center shrink-0">
+                          {activeCard.code}
+                        </div>
+                        <div>
+                          <p className="text-xs font-semibold text-[#1D63ED]">
+                            {activeCard.badge}
+                          </p>
+                          <h3 className="font-display text-lg font-bold text-slate-900">
+                            {activeCard.title}
+                          </h3>
+                        </div>
+                      </div>
+                    </div>
+
+                    <p className="text-base sm:text-lg text-slate-700 leading-relaxed">
+                      {activeCard.quote}
+                    </p>
+
+                    <div className="pt-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-600">
+                      <span className="font-semibold text-slate-800">{activeCard.foot}</span>
+                      <div className="flex items-center gap-1.5">
+                        {whyWaslaCards.map((c, idx) => (
+                          <button
+                            key={c.code}
+                            type="button"
+                            onClick={() => setActiveCardIdx(idx)}
+                            aria-label={`View ${c.title}`}
+                            className={`h-1.5 rounded-full transition-all cursor-pointer ${
+                              idx === activeCardIdx
+                                ? 'w-5 bg-[#1D63ED]'
+                                : 'w-1.5 bg-slate-300 hover:bg-slate-400'
+                            }`}
+                          />
+                        ))}
+                      </div>
+                    </div>
+                  </motion.div>
+                </AnimatePresence>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Section 7: Final Call To Action + Offset Gallery of Real Demo Order/Product Fragments */}
       <section className="py-20 sm:py-24 px-4 sm:px-6 lg:px-8 max-w-[1200px] mx-auto">
         <SpatialReveal>
-          <div className="relative overflow-hidden bg-[#1D63ED] rounded-3xl px-6 py-14 sm:px-14 sm:py-20 text-center text-white shadow-[0_28px_70px_-25px_rgba(29,99,237,0.45)]">
-            {/* Subtle Spatial Architectural Grid Backdrop */}
+          <div className="relative overflow-hidden bg-[#1D63ED] rounded-3xl px-6 py-12 sm:px-12 sm:py-16 text-white shadow-[0_28px_70px_-25px_rgba(29,99,237,0.45)]">
+            {/* Calm Architectural Grid */}
             <div
               aria-hidden="true"
               className="pointer-events-none absolute inset-0 opacity-15"
@@ -526,47 +725,112 @@ export function FeatureShowcaseSection({
               }}
             />
 
-            <div className="relative z-10 max-w-2xl mx-auto space-y-5">
-              <h2 className="font-display text-3xl sm:text-4xl lg:text-[2.65rem] font-bold tracking-tight leading-tight text-balance">
-                {isRTL
-                  ? 'هل أنت مستعد لجمع أعمالك في مكان واحد؟'
-                  : 'Ready to Bring Your Business Together?'}
-              </h2>
-              <p className="text-base sm:text-lg text-blue-100 leading-relaxed">
-                {isRTL
-                  ? 'ابدأ تنظيم متجرك الإلكتروني مع وصلة.'
-                  : 'Start organizing your online business with Wasla.'}
-              </p>
-              <div className="pt-3 flex flex-wrap items-center justify-center gap-3">
-                <motion.button
-                  type="button"
-                  whileHover={prefersReduced ? undefined : { scale: 1.02 }}
-                  whileTap={prefersReduced ? undefined : { scale: 0.98 }}
-                  transition={{ duration: 0.15, ease: FAST_EASE }}
-                  onClick={onOpenSignup}
-                  className="px-7 py-3.5 rounded-xl bg-white hover:bg-blue-50 text-[#1D63ED] text-sm font-semibold shadow-sm inline-flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
-                >
-                  <span>{isRTL ? 'ابدأ الآن' : 'Get Started'}</span>
-                  <DirectionalArrow className="w-4 h-4" />
-                </motion.button>
-
-                <button
-                  type="button"
-                  onClick={
-                    authenticatedUser && !authenticatedUser.isDemo && onResumeDashboard
-                      ? onResumeDashboard
-                      : onOpenLogin
+            <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+              <div className="lg:col-span-7 space-y-5 text-center lg:text-start">
+                <KineticTextReveal
+                  as="h2"
+                  onScroll
+                  text={
+                    isRTL
+                      ? 'هل أنت مستعد لجمع أعمالك في مكان واحد؟'
+                      : 'Ready to Bring Your Business Together?'
                   }
-                  className="px-6 py-3.5 rounded-xl border border-white/30 hover:bg-white/10 text-white text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap"
-                >
-                  {authenticatedUser && !authenticatedUser.isDemo && onResumeDashboard
-                    ? isRTL
-                      ? 'الذهاب إلى لوحة التحكم'
-                      : 'Go to Dashboard'
-                    : isRTL
-                      ? 'تسجيل الدخول'
-                      : 'Login'}
-                </button>
+                  className="font-display text-3xl sm:text-4xl lg:text-[2.6rem] font-bold tracking-tight leading-tight text-balance"
+                />
+                <p className="text-base sm:text-lg text-blue-100 leading-relaxed max-w-xl mx-auto lg:mx-0">
+                  {isRTL
+                    ? 'ابدأ تنظيم طلباتك ومنتجاتك وعملائك مع وصلة اليوم.'
+                    : 'Start organizing your orders, customers, and EGP inventory with Wasla today.'}
+                </p>
+
+                <div className="pt-2 flex flex-wrap items-center justify-center lg:justify-start gap-3">
+                  <Button
+                    variant="magnetic"
+                    size="lg"
+                    magneticTone="white-on-blue"
+                    slideArrowOnHover
+                    onClick={onOpenSignup}
+                    trailingIcon={<DirectionalArrow className="w-4 h-4" />}
+                  >
+                    {isRTL ? 'ابدأ الآن' : 'Get Started'}
+                  </Button>
+
+                  <Button
+                    variant="secondary"
+                    size="lg"
+                    onClick={() =>
+                      authenticatedUser && !authenticatedUser.isDemo && onResumeDashboard
+                        ? onResumeDashboard()
+                        : onEnterWorkspace('dashboard')
+                    }
+                    className="!bg-white/10 !border-white/30 !text-white hover:!bg-white/20"
+                  >
+                    {authenticatedUser && !authenticatedUser.isDemo && onResumeDashboard
+                      ? isRTL
+                        ? 'الذهاب إلى لوحة التحكم'
+                        : 'Go to Dashboard'
+                      : isRTL
+                        ? 'جرّب العرض التفاعلي'
+                        : 'Watch Demo'}
+                  </Button>
+
+                  {!authenticatedUser && (
+                    <Button
+                      variant="ghost"
+                      size="lg"
+                      onClick={onOpenLogin}
+                      className="!text-white/90 hover:!bg-white/10"
+                    >
+                      {isRTL ? 'تسجيل الدخول' : 'Login'}
+                    </Button>
+                  )}
+                </div>
+              </div>
+
+              {/* Offset Gallery of Real Demo Order & Product Fragments */}
+              <div className="lg:col-span-5 grid grid-cols-2 gap-3 overflow-hidden">
+                {GALLERY_FRAGMENTS.map((ord, idx) => {
+                  const item = ord.items[0];
+                  return (
+                    <motion.div
+                      key={ord.id}
+                      initial={prefersReduced ? false : { opacity: 0, y: 14 }}
+                      whileInView={{ opacity: 1, y: 0 }}
+                      viewport={{ once: true, amount: 0.25 }}
+                      transition={{ duration: 0.4, delay: idx * 0.06, ease: FAST_EASE }}
+                      className={`rounded-2xl bg-white/95 text-slate-900 p-3 shadow-md space-y-2 ${
+                        idx % 2 === 1 ? 'sm:translate-y-3' : ''
+                      }`}
+                    >
+                      <div className="flex items-center gap-2">
+                        {item?.image && (
+                          <img
+                            src={item.image}
+                            alt={item.title}
+                            className="w-9 h-9 rounded-lg object-cover border border-slate-200 shrink-0"
+                          />
+                        )}
+                        <div className="min-w-0">
+                          <BidiText className="font-mono text-[11px] font-bold text-[#1D63ED] block">
+                            {ord.id}
+                          </BidiText>
+                          <p className="text-xs font-semibold text-slate-900 truncate">
+                            {ord.customerName}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="flex items-center justify-between gap-1 text-[11px] pt-1 border-t border-slate-100">
+                        <span className="text-slate-600 truncate">
+                          {localizeCity(ord.city, lang)}
+                        </span>
+                        <CurrencyText
+                          amount={ord.total}
+                          className="font-mono font-bold text-slate-900 shrink-0"
+                        />
+                      </div>
+                    </motion.div>
+                  );
+                })}
               </div>
             </div>
           </div>

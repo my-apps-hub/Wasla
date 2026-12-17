@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
+import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import {
   ArrowLeft,
   Clock,
@@ -18,7 +18,6 @@ import {
   Ban,
   Lock,
   Copy,
-  Check,
   MessageSquare,
   AlertCircle,
   BadgeCheck,
@@ -35,11 +34,13 @@ import {
 } from '../i18n/LanguageContext';
 import {
   BidiText,
+  CurrencyText,
   FAST_EASE,
   OrderStatusBadge,
   PaymentStatusText,
   formatEGP,
 } from './ui/SharedUI';
+import { Button, StatusDropdown } from './ui/Button';
 
 interface OrderDetailsScreenProps {
   order: Order;
@@ -78,13 +79,7 @@ const PROGRESS_STEPS: {
   },
 ];
 
-const NON_CANCELLED_STATUSES: OrderStatus[] = [
-  'Pending',
-  'Confirmed',
-  'Processing',
-  'Shipped',
-  'Delivered',
-];
+// Status dropdown options handled by StatusDropdown component
 
 function ProductThumb({ src, alt }: { src: string; alt: string }) {
   const [failed, setFailed] = useState(false);
@@ -117,6 +112,7 @@ export function OrderDetailsScreen({
   onRequestCancelOrder,
 }: OrderDetailsScreenProps) {
   const { lang, statusLabel, paymentLabel, isRTL } = useLanguage();
+  const prefersReduced = useReducedMotion();
   const [pulseKey, setPulseKey] = useState(0);
   const [firestoreHistory, setFirestoreHistory] = useState<ActivityLogEntry[]>([]);
   const [msgLang, setMsgLang] = useState<'en' | 'ar'>(lang);
@@ -308,23 +304,23 @@ export function OrderDetailsScreen({
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 14, scale: 0.992 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      exit={{ opacity: 0, y: -10, scale: 0.992 }}
-      transition={{ duration: 0.3, ease: FAST_EASE }}
+      initial={prefersReduced ? false : { opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={prefersReduced ? undefined : { opacity: 0, y: -6 }}
+      transition={{ duration: prefersReduced ? 0.01 : 0.2, ease: FAST_EASE }}
       className="space-y-6"
     >
       {/* Top Bar */}
       <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
         <div className="space-y-2">
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="xs"
             onClick={onBackToOrders}
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-[#1D63ED] transition-colors cursor-pointer"
+            icon={isRTL ? <ArrowRight className="w-4 h-4" /> : <ArrowLeft className="w-4 h-4" />}
           >
-            {isRTL ? <ArrowRight className="w-4 h-4" /> : <ArrowLeft className="w-4 h-4" />}
-            <span>{isRTL ? 'العودة إلى الطلبات' : 'Back to Orders'}</span>
-          </button>
+            {isRTL ? 'العودة إلى الطلبات' : 'Back to Orders'}
+          </Button>
 
           <div className="flex flex-wrap items-center gap-3">
             <h1 className="font-display text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight inline-flex items-center gap-2">
@@ -356,78 +352,58 @@ export function OrderDetailsScreen({
 
         {/* Interactive Actions */}
         <div className="flex flex-wrap items-center gap-2.5">
-          <motion.button
-            type="button"
-            whileHover={{ scale: 1.02 }}
-            whileTap={{ scale: 0.97 }}
+          <Button
+            variant="secondary"
+            size="sm"
             onClick={handlePrintInvoice}
-            className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-white border border-[#E2E8F0] hover:bg-slate-50 text-slate-700 text-sm font-medium transition-colors cursor-pointer whitespace-nowrap"
+            icon={<Printer className="w-4 h-4 text-slate-600" />}
           >
-            <Printer className="w-4 h-4 text-slate-600" />
-            <span>{isRTL ? 'طباعة' : 'Print'}</span>
-          </motion.button>
+            {isRTL ? 'طباعة' : 'Print'}
+          </Button>
 
           {!isTerminal ? (
             <>
-              <motion.button
-                type="button"
-                whileHover={{ scale: 1.02 }}
-                whileTap={{ scale: 0.97 }}
+              <Button
+                variant="secondary"
+                size="sm"
                 onClick={() => onEditOrder(order)}
-                className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-white border border-[#E2E8F0] hover:bg-slate-50 text-slate-700 text-sm font-medium transition-colors cursor-pointer whitespace-nowrap"
+                icon={<Pencil className="w-4 h-4 text-slate-600" />}
               >
-                <Pencil className="w-4 h-4 text-slate-600" />
-                <span>{isRTL ? 'تعديل' : 'Edit'}</span>
-              </motion.button>
+                {isRTL ? 'تعديل' : 'Edit'}
+              </Button>
 
-              <motion.button
-                type="button"
-                whileHover={{ scale: 1.02 }}
-                whileTap={{ scale: 0.97 }}
+              <Button
+                variant="secondary"
+                size="sm"
                 onClick={() => onRequestCancelOrder(order)}
-                className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-white border border-rose-200 hover:bg-rose-50 text-rose-700 text-sm font-medium transition-colors cursor-pointer whitespace-nowrap"
+                icon={<Ban className="w-4 h-4" />}
+                className="hover:border-rose-300 hover:bg-rose-50 hover:text-rose-700"
               >
-                <Ban className="w-4 h-4" />
-                <span>{isRTL ? 'إلغاء الطلب' : 'Cancel Order'}</span>
-              </motion.button>
+                {isRTL ? 'إلغاء الطلب' : 'Cancel Order'}
+              </Button>
 
-              <div className="flex items-center gap-2 bg-white border border-[#E2E8F0] rounded-xl px-3 py-1.5">
-                <label
-                  htmlFor="order-status-select"
-                  className="text-xs font-medium text-slate-600 whitespace-nowrap"
-                >
+              <div className="flex items-center gap-2 bg-white border border-[#E2E8F0] rounded-xl px-3 py-1">
+                <span className="text-xs font-medium text-slate-600 whitespace-nowrap">
                   {isRTL ? 'الحالة:' : 'Status:'}
-                </label>
-                <select
-                  id="order-status-select"
-                  value={order.status}
-                  onChange={(e) => handleStatusChange(e.target.value as OrderStatus)}
-                  className="text-sm font-semibold text-slate-900 bg-transparent focus:outline-none cursor-pointer pe-1"
-                >
-                  {NON_CANCELLED_STATUSES.map((statusOption) => (
-                    <option key={statusOption} value={statusOption}>
-                      {statusLabel(statusOption)}
-                    </option>
-                  ))}
-                </select>
+                </span>
+                <StatusDropdown
+                  status={order.status}
+                  includeCancelled={false}
+                  onSelect={(nextStatus) => handleStatusChange(nextStatus)}
+                />
               </div>
 
               {nextStepStatus && (
-                <motion.button
-                  type="button"
-                  whileHover={{ scale: 1.02 }}
-                  whileTap={{ scale: 0.97 }}
-                  transition={{ type: 'spring', stiffness: 450, damping: 28 }}
+                <Button
+                  variant="primary"
+                  size="sm"
                   onClick={() => handleStatusChange(nextStepStatus)}
-                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#1D63ED] hover:bg-[#1552CC] text-white text-sm font-semibold shadow-sm shadow-[#1D63ED]/25 transition-colors cursor-pointer whitespace-nowrap"
+                  trailingIcon={isRTL ? <ArrowLeft className="w-4 h-4" /> : <ArrowRight className="w-4 h-4" />}
                 >
-                  <span>
-                    {isRTL
-                      ? `تحديث إلى ${statusLabel(nextStepStatus)}`
-                      : `Mark as ${nextStepStatus}`}
-                  </span>
-                  {isRTL ? <ArrowLeft className="w-4 h-4" /> : <ArrowRight className="w-4 h-4" />}
-                </motion.button>
+                  {isRTL
+                    ? `تحديث إلى ${statusLabel(nextStepStatus)}`
+                    : `Mark as ${nextStepStatus}`}
+                </Button>
               )}
             </>
           ) : (
@@ -529,7 +505,7 @@ export function OrderDetailsScreen({
                         type="button"
                         disabled={isTerminal}
                         onClick={() => handleStatusChange(step.status)}
-                        className={`flex flex-col items-start sm:items-center text-start sm:text-center group focus:outline-none ${
+                        className={`flex flex-col items-start sm:items-center text-start sm:text-center min-h-[44px] sm:min-h-0 group focus:outline-none ${
                           isTerminal ? 'cursor-default' : 'cursor-pointer'
                         }`}
                       >
@@ -592,12 +568,12 @@ export function OrderDetailsScreen({
                 return (
                   <div
                     key={item.id}
-                    className="p-5 sm:px-6 flex items-center justify-between gap-4 hover:bg-slate-50/60 transition-colors"
+                    className="p-4 sm:p-5 sm:px-6 flex items-start sm:items-center justify-between gap-3 sm:gap-4 hover:bg-slate-50/60 transition-colors"
                   >
-                    <div className="flex items-center gap-4 min-w-0">
+                    <div className="flex items-start sm:items-center gap-3 sm:gap-4 min-w-0 flex-1">
                       <ProductThumb src={item.image} alt={item.title} />
-                      <div className="min-w-0">
-                        <p className="text-sm font-semibold text-slate-900 truncate">
+                      <div className="min-w-0 flex-1">
+                        <p className="text-sm font-semibold text-slate-900 break-words sm:truncate">
                           {item.title}
                         </p>
                         <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600 mt-1">
@@ -611,16 +587,17 @@ export function OrderDetailsScreen({
                             </>
                           )}
                           <span aria-hidden="true">·</span>
-                          <BidiText className="tabular-nums">
-                            {formatEGP(item.unitPrice, lang)} × {item.quantity}
-                          </BidiText>
+                          <span className="inline-flex items-center gap-1 tabular-nums">
+                            <CurrencyText amount={item.unitPrice} />
+                            <BidiText>× {item.quantity}</BidiText>
+                          </span>
                         </div>
                       </div>
                     </div>
 
                     <div className="text-end shrink-0">
                       <p className="font-mono text-sm font-semibold text-slate-900 tabular-nums">
-                        <BidiText>{formatEGP(lineTotal, lang)}</BidiText>
+                        <CurrencyText amount={lineTotal} />
                       </p>
                       <p className="text-[11px] text-slate-600 mt-0.5 tabular-nums">
                         {isRTL ? `الكمية: ${item.quantity}` : `Qty ${item.quantity}`}
@@ -744,9 +721,10 @@ export function OrderDetailsScreen({
             <div className="space-y-2.5 text-sm">
               <div className="flex items-center justify-between text-slate-600">
                 <span>{isRTL ? 'المجموع الفرعي' : 'Subtotal'}</span>
-                <BidiText className="font-mono text-slate-900 tabular-nums">
-                  {formatEGP(order.subtotal, lang)}
-                </BidiText>
+                <CurrencyText
+                  amount={order.subtotal}
+                  className="font-mono text-slate-900 tabular-nums"
+                />
               </div>
               <div className="flex items-center justify-between text-slate-600">
                 <span>{isRTL ? 'الشحن' : 'Shipping'}</span>
@@ -754,7 +732,7 @@ export function OrderDetailsScreen({
                   {order.shipping === 0 ? (
                     isRTL ? 'مجاني' : 'Free'
                   ) : (
-                    <BidiText>{formatEGP(order.shipping, lang)}</BidiText>
+                    <CurrencyText amount={order.shipping} />
                   )}
                 </span>
               </div>
@@ -762,9 +740,10 @@ export function OrderDetailsScreen({
                 <span className="font-display font-bold text-slate-900">
                   {isRTL ? 'الإجمالي' : 'Total'}
                 </span>
-                <BidiText className="font-mono text-lg font-bold text-slate-900 tabular-nums">
-                  {formatEGP(order.total, lang)}
-                </BidiText>
+                <CurrencyText
+                  amount={order.total}
+                  className="font-mono text-lg font-bold text-slate-900 tabular-nums"
+                />
               </div>
             </div>
           </div>
@@ -831,7 +810,7 @@ export function OrderDetailsScreen({
                 <button
                   type="button"
                   onClick={() => setMsgLang('en')}
-                  className={`px-2 py-0.5 rounded-md cursor-pointer transition-colors ${
+                  className={`px-2.5 py-1.5 sm:px-2 sm:py-0.5 min-h-[36px] sm:min-h-0 rounded-md cursor-pointer transition-colors ${
                     msgLang === 'en' ? 'bg-[#1D63ED] text-white' : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
@@ -840,7 +819,7 @@ export function OrderDetailsScreen({
                 <button
                   type="button"
                   onClick={() => setMsgLang('ar')}
-                  className={`px-2 py-0.5 rounded-md cursor-pointer transition-colors ${
+                  className={`px-2.5 py-1.5 sm:px-2 sm:py-0.5 min-h-[36px] sm:min-h-0 rounded-md cursor-pointer transition-colors ${
                     msgLang === 'ar' ? 'bg-[#1D63ED] text-white' : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
@@ -860,7 +839,7 @@ export function OrderDetailsScreen({
                   key={tpl.id}
                   type="button"
                   onClick={() => setMsgTemplate(tpl.id as 'confirm' | 'shipping' | 'followup')}
-                  className={`py-1.5 px-2 rounded-lg text-[11px] font-semibold cursor-pointer transition-colors ${
+                  className={`py-2 sm:py-1.5 min-h-[44px] sm:min-h-0 px-2 rounded-lg text-[11px] font-semibold cursor-pointer transition-colors ${
                     msgTemplate === tpl.id
                       ? 'bg-[#1D63ED] text-white'
                       : 'text-slate-600 hover:text-slate-900'
@@ -879,48 +858,34 @@ export function OrderDetailsScreen({
             </div>
 
             <div className="grid grid-cols-2 gap-2">
-              <button
-                type="button"
+              <Button
+                variant="secondary"
+                size="sm"
+                success={copiedMsg}
                 onClick={handleCopyFollowUp}
-                className="py-2 px-3 rounded-xl border border-[#E2E8F0] bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                icon={<Copy className="w-3.5 h-3.5 text-slate-500" />}
+                className={copiedMsg ? 'border-emerald-200 text-emerald-700 bg-emerald-50/70' : ''}
               >
-                {copiedMsg ? (
-                  <>
-                    <Check className="w-3.5 h-3.5 text-emerald-600" />
-                    <span className="text-emerald-700">{isRTL ? 'تم النسخ' : 'Copied'}</span>
-                  </>
-                ) : (
-                  <>
-                    <Copy className="w-3.5 h-3.5 text-slate-500" />
-                    <span>{isRTL ? 'نسخ الرسالة' : 'Copy Message'}</span>
-                  </>
-                )}
-              </button>
+                {copiedMsg ? (isRTL ? 'تم النسخ' : 'Copied') : (isRTL ? 'نسخ الرسالة' : 'Copy Message')}
+              </Button>
 
-              <button
-                type="button"
+              <Button
+                variant="secondary"
+                size="sm"
+                success={copiedInfo}
                 onClick={handleCopyFullOrderInfo}
-                className="py-2 px-3 rounded-xl border border-[#E2E8F0] bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                icon={<Copy className="w-3.5 h-3.5 text-slate-500" />}
+                className={copiedInfo ? 'border-emerald-200 text-emerald-700 bg-emerald-50/70' : ''}
               >
-                {copiedInfo ? (
-                  <>
-                    <Check className="w-3.5 h-3.5 text-emerald-600" />
-                    <span className="text-emerald-700">{isRTL ? 'تم النسخ' : 'Copied'}</span>
-                  </>
-                ) : (
-                  <>
-                    <Copy className="w-3.5 h-3.5 text-slate-500" />
-                    <span>{isRTL ? 'نسخ بيانات الطلب' : 'Copy Order Info'}</span>
-                  </>
-                )}
-              </button>
+                {copiedInfo ? (isRTL ? 'تم النسخ' : 'Copied') : (isRTL ? 'نسخ بيانات الطلب' : 'Copy Order Info')}
+              </Button>
             </div>
 
             <a
               href={buildWhatsAppHref(order.customerPhone, activeCommMessage)}
               target="_blank"
               rel="noopener noreferrer"
-              className="w-full py-2.5 px-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+              className="w-full py-2.5 min-h-[44px] sm:min-h-0 px-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
             >
               <span>{isRTL ? 'فتح محادثة واتساب مع العميل' : 'Open WhatsApp Conversation'}</span>
               <ExternalLink className="w-3.5 h-3.5" />

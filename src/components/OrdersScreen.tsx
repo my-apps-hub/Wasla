@@ -1,5 +1,5 @@
 import React, { useMemo, useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
+import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import {
   Search,
   RotateCcw,
@@ -26,11 +26,12 @@ import {
 } from '../i18n/LanguageContext';
 import {
   BidiText,
+  CurrencyText,
   FAST_EASE,
   OrderStatusBadge,
   PaymentStatusText,
-  formatEGP,
 } from './ui/SharedUI';
+import { Button, StatusDropdown } from './ui/Button';
 
 interface OrdersScreenProps {
   orders: Order[];
@@ -87,6 +88,7 @@ export function OrdersScreen({
   onRequestCancelOrder,
 }: OrdersScreenProps) {
   const { lang, t, statusLabel, isRTL } = useLanguage();
+  const prefersReduced = useReducedMotion();
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('All');
   const [dateFilter, setDateFilter] = useState<DateFilter>('all');
   const [sortField, setSortField] = useState<SortField>('isoDate');
@@ -235,10 +237,10 @@ export function OrdersScreen({
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 14, scale: 0.992 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      exit={{ opacity: 0, y: -10, scale: 0.992 }}
-      transition={{ duration: 0.3, ease: FAST_EASE }}
+      initial={prefersReduced ? false : { opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={prefersReduced ? undefined : { opacity: 0, y: -8 }}
+      transition={{ duration: 0.2, ease: FAST_EASE }}
       className="space-y-6"
     >
       {/* Page Header */}
@@ -262,40 +264,34 @@ export function OrdersScreen({
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-          <motion.button
-            type="button"
-            whileHover={{ scale: 1.02 }}
-            whileTap={{ scale: 0.97 }}
+          <Button
+            variant="secondary"
+            size="sm"
             onClick={onOpenAIExtractor}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-[#E2E8F0] hover:border-[#1D63ED]/40 hover:text-[#1D63ED] text-slate-700 text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap"
+            icon={<Sparkles className="w-4 h-4 text-[#1D63ED]" />}
           >
-            <Sparkles className="w-4 h-4 text-[#1D63ED]" />
-            <span>{t('orders.aiExtract')}</span>
-          </motion.button>
+            {t('orders.aiExtract')}
+          </Button>
 
-          <motion.button
-            type="button"
-            whileHover={{ scale: 1.02 }}
-            whileTap={{ scale: 0.97 }}
+          <Button
+            variant="secondary"
+            size="sm"
             onClick={handleExportCsv}
             disabled={filteredAndSortedOrders.length === 0}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-[#E2E8F0] hover:bg-slate-50 text-slate-700 text-sm font-medium transition-colors cursor-pointer whitespace-nowrap disabled:opacity-50"
+            icon={<Download className="w-4 h-4 text-slate-600" />}
           >
-            <Download className="w-4 h-4 text-slate-600" />
-            <span>{t('orders.exportCsv')}</span>
-          </motion.button>
+            {t('orders.exportCsv')}
+          </Button>
 
-          <motion.button
-            type="button"
-            whileHover={{ scale: 1.02 }}
-            whileTap={{ scale: 0.97 }}
-            transition={{ type: 'spring', stiffness: 450, damping: 28 }}
+          <Button
+            variant="primary"
+            size="sm"
+            rotateIconOnHover
             onClick={onCreateOrder}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#1D63ED] hover:bg-[#1552CC] text-white text-sm font-semibold shadow-sm shadow-[#1D63ED]/25 transition-colors cursor-pointer whitespace-nowrap"
+            icon={<Plus className="w-4 h-4" />}
           >
-            <Plus className="w-4 h-4" />
-            <span>{t('orders.createOrder')}</span>
-          </motion.button>
+            {t('orders.createOrder')}
+          </Button>
         </div>
       </div>
 
@@ -330,7 +326,7 @@ export function OrdersScreen({
                 onPlatformFilterChange(e.target.value as 'All' | SocialPlatform)
               }
               aria-label={isRTL ? 'تصفية حسب المنصة' : 'Filter by platform'}
-              className="px-3 py-2.5 text-sm bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl text-slate-700 font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1D63ED]/20 focus:border-[#1D63ED] transition-all cursor-pointer"
+              className="px-3 py-2.5 min-h-[44px] sm:min-h-0 text-sm bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl text-slate-700 font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1D63ED]/20 focus:border-[#1D63ED] transition-all cursor-pointer"
             >
               {PLATFORM_OPTIONS.map((p) => (
                 <option key={p} value={p}>
@@ -349,7 +345,7 @@ export function OrdersScreen({
                 value={dateFilter}
                 onChange={(e) => setDateFilter(e.target.value as DateFilter)}
                 aria-label={isRTL ? 'تصفية حسب التاريخ' : 'Filter by date range'}
-                className="ps-9 pe-7 py-2.5 text-sm bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl text-slate-700 font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1D63ED]/20 focus:border-[#1D63ED] transition-all cursor-pointer"
+                className="ps-9 pe-7 py-2.5 min-h-[44px] sm:min-h-0 text-sm bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl text-slate-700 font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1D63ED]/20 focus:border-[#1D63ED] transition-all cursor-pointer"
               >
                 <option value="all">{isRTL ? 'كل التواريخ' : 'All Dates'}</option>
                 <option value="today">{isRTL ? 'أحدث يوم' : 'Latest Day'}</option>
@@ -360,11 +356,10 @@ export function OrdersScreen({
 
             <motion.button
               type="button"
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.97 }}
+              whileTap={prefersReduced ? undefined : { scale: 0.97 }}
               onClick={handleResetFilters}
               disabled={!hasActiveFilters}
-              className={`inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl border text-sm font-medium transition-colors whitespace-nowrap shrink-0 ${
+              className={`inline-flex items-center justify-center gap-2 px-3.5 py-2.5 min-h-[44px] sm:min-h-0 rounded-xl border text-sm font-medium transition-colors whitespace-nowrap shrink-0 ${
                 hasActiveFilters
                   ? 'bg-white border-[#E2E8F0] text-slate-700 hover:bg-slate-50 cursor-pointer'
                   : 'bg-slate-50 border-slate-200/70 text-slate-600 opacity-60 cursor-not-allowed'
@@ -467,7 +462,7 @@ export function OrdersScreen({
                 key={tab}
                 type="button"
                 onClick={() => setStatusFilter(tab)}
-                className={`relative px-3.5 py-2 rounded-xl text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer flex items-center gap-2 ${
+                className={`relative px-3.5 py-2 min-h-[44px] sm:min-h-0 rounded-xl text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer flex items-center gap-2 ${
                   isActive ? 'text-white' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
                 }`}
               >
@@ -569,55 +564,156 @@ export function OrdersScreen({
                   : "We couldn't find any orders matching your current search or filter criteria. Clear your filters or create a new order."}
               </p>
 
-              <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-                {orders.length === 0 ? (
-                  <motion.button
-                    type="button"
-                    whileHover={{ scale: 1.02 }}
-                    whileTap={{ scale: 0.97 }}
+              <div className="mt-6 flex items-center justify-center">
+                {orders.length === 0 || !hasActiveFilters ? (
+                  <Button
+                    variant="primary"
+                    rotateIconOnHover
                     onClick={onCreateOrder}
-                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#1D63ED] hover:bg-[#1552CC] text-white text-sm font-semibold shadow-sm shadow-[#1D63ED]/25 transition-colors cursor-pointer"
+                    icon={<Plus className="w-4 h-4" />}
                   >
-                    <Plus className="w-4 h-4" />
-                    <span>{t('orders.createOrder')}</span>
-                  </motion.button>
+                    {t('orders.createOrder')}
+                  </Button>
                 ) : (
-                  <>
-                    {hasActiveFilters && (
-                      <motion.button
-                        type="button"
-                        whileHover={{ scale: 1.02 }}
-                        whileTap={{ scale: 0.97 }}
-                        onClick={handleResetFilters}
-                        className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#1D63ED] hover:bg-[#1552CC] text-white text-sm font-semibold shadow-sm shadow-[#1D63ED]/25 transition-colors cursor-pointer"
-                      >
-                        <RotateCcw className="w-4 h-4" />
-                        <span>{t('orders.resetFilters')}</span>
-                      </motion.button>
-                    )}
-                    <motion.button
-                      type="button"
-                      whileHover={{ scale: 1.02 }}
-                      whileTap={{ scale: 0.97 }}
-                      onClick={onCreateOrder}
-                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white border border-[#E2E8F0] hover:bg-slate-50 text-slate-800 text-sm font-semibold transition-colors cursor-pointer"
-                    >
-                      <Plus className="w-4 h-4 text-[#1D63ED]" />
-                      <span>{t('orders.createOrder')}</span>
-                    </motion.button>
-                  </>
+                  <Button
+                    variant="primary"
+                    onClick={handleResetFilters}
+                    icon={<RotateCcw className="w-4 h-4" />}
+                  >
+                    {t('orders.resetFilters')}
+                  </Button>
                 )}
               </div>
             </motion.div>
           ) : (
             <motion.div
               key="table-state"
-              initial={{ opacity: 0 }}
+              initial={prefersReduced ? false : { opacity: 0 }}
               animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.2 }}
+              exit={prefersReduced ? undefined : { opacity: 0 }}
+              transition={{ duration: 0.18 }}
             >
-              <div className="overflow-x-auto">
+              {/* Mobile Stacked Order Cards (< md) */}
+              <div className="md:hidden divide-y divide-slate-100">
+                {paginatedOrders.map((order) => {
+                  const totalQty = order.items.reduce(
+                    (sum, item) => sum + item.quantity,
+                    0
+                  );
+                  const isTerminal =
+                    order.status === 'Delivered' || order.status === 'Cancelled';
+                  const isOverdue =
+                    (order.status === 'Pending' || order.status === 'Processing') &&
+                    (Date.now() - new Date(`${order.isoDate}T00:00:00Z`).getTime()) /
+                      (1000 * 60 * 60 * 24) >=
+                      3;
+
+                  return (
+                    <div
+                      key={`m-${order.id}`}
+                      onClick={() => onOpenOrder(order.id)}
+                      className="p-4 space-y-3 hover:bg-blue-50/30 transition-colors cursor-pointer"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="font-mono text-xs font-bold text-[#1D63ED]">
+                              <BidiText>{order.id}</BidiText>
+                            </span>
+                            <span className="text-[11px] font-medium px-2 py-0.5 rounded bg-slate-100 text-slate-700">
+                              {order.platform || 'WhatsApp'}
+                            </span>
+                            {isOverdue && (
+                              <span className="text-[11px] font-medium text-amber-800">
+                                · {isRTL ? 'يحتاج متابعة' : 'Needs follow-up'}
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-sm font-semibold text-slate-900 mt-1 break-words">
+                            {order.customerName}
+                          </p>
+                          <p className="text-xs text-slate-600 mt-0.5">
+                            {localizeCity(order.city, lang)} · {formatItemCount(totalQty, lang)} ·{' '}
+                            {formatDisplayDate(order.isoDate, lang)}
+                          </p>
+                        </div>
+
+                        <div className="text-end shrink-0">
+                          <p className="text-sm font-bold text-slate-900">
+                            <CurrencyText amount={order.total} />
+                          </p>
+                          <div className="mt-0.5">
+                            <PaymentStatusText status={order.paymentStatus} />
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
+                        <div
+                          onClick={(e) => {
+                            if (!isTerminal) e.stopPropagation();
+                          }}
+                        >
+                          <StatusDropdown
+                            status={order.status}
+                            disabled={isTerminal}
+                            ariaLabel={`Change status for ${order.id}`}
+                            onSelect={(nextStatus) => {
+                              if (nextStatus === 'Cancelled') {
+                                onRequestCancelOrder(order);
+                              } else {
+                                onUpdateStatus(order.id, nextStatus);
+                              }
+                            }}
+                          />
+                        </div>
+
+                        <div className="flex items-center gap-2">
+                          <Button
+                            variant="secondary"
+                            size="xs"
+                            icon={<Eye className="w-4 h-4" />}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onOpenOrder(order.id);
+                            }}
+                          >
+                            {isRTL ? 'عرض' : 'View'}
+                          </Button>
+
+                          {!isTerminal && (
+                            <>
+                              <Button
+                                variant="icon"
+                                tooltip={isRTL ? 'تعديل الطلب' : 'Edit order'}
+                                aria-label={`Edit ${order.id}`}
+                                icon={<Pencil className="w-4 h-4" />}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  onEditOrder(order);
+                                }}
+                              />
+                              <Button
+                                variant="danger-icon"
+                                tooltip={isRTL ? 'إلغاء الطلب' : 'Cancel order'}
+                                aria-label={`Cancel ${order.id}`}
+                                icon={<Ban className="w-4 h-4" />}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  onRequestCancelOrder(order);
+                                }}
+                              />
+                            </>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Desktop Table (>= md) */}
+              <div className="hidden md:block overflow-x-auto">
                 <table className="w-full text-start border-collapse">
                   <thead>
                     <tr className="border-b border-[#E2E8F0] bg-[#F8FAFC]/80 text-xs font-medium text-slate-600">
@@ -727,8 +823,8 @@ export function OrdersScreen({
                                 </p>
                               )}
                             </td>
-                            <td className="py-4 px-4 text-end font-mono text-xs font-semibold text-slate-900 tabular-nums whitespace-nowrap">
-                              <BidiText>{formatEGP(order.total, lang)}</BidiText>
+                            <td className="py-4 px-4 text-end text-xs font-semibold text-slate-900 tabular-nums whitespace-nowrap">
+                              <CurrencyText amount={order.total} />
                             </td>
                             <td className="py-4 px-4 hidden lg:table-cell">
                               <PaymentStatusText status={order.paymentStatus} />
@@ -742,73 +838,56 @@ export function OrdersScreen({
                               {isTerminal ? (
                                 <OrderStatusBadge status={order.status} />
                               ) : (
-                                <div className="relative inline-flex items-center group/status">
-                                  <OrderStatusBadge status={order.status} />
-                                  <select
-                                    aria-label={`Change status for ${order.id}`}
-                                    value={order.status}
-                                    onChange={(e) => {
-                                      const nextStatus = e.target.value as OrderStatus;
-                                      if (nextStatus === order.status) return;
-                                      if (nextStatus === 'Cancelled') {
-                                        onRequestCancelOrder(order);
-                                      } else {
-                                        onUpdateStatus(order.id, nextStatus);
-                                      }
-                                    }}
-                                    className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-                                  >
-                                    <option value="Pending">{statusLabel('Pending')}</option>
-                                    <option value="Confirmed">{statusLabel('Confirmed')}</option>
-                                    <option value="Processing">{statusLabel('Processing')}</option>
-                                    <option value="Shipped">{statusLabel('Shipped')}</option>
-                                    <option value="Delivered">{statusLabel('Delivered')}</option>
-                                    <option value="Cancelled">{statusLabel('Cancelled')}</option>
-                                  </select>
-                                </div>
+                                <StatusDropdown
+                                  status={order.status}
+                                  disabled={isTerminal}
+                                  ariaLabel={`Change status for ${order.id}`}
+                                  onSelect={(nextStatus) => {
+                                    if (nextStatus === 'Cancelled') {
+                                      onRequestCancelOrder(order);
+                                    } else {
+                                      onUpdateStatus(order.id, nextStatus);
+                                    }
+                                  }}
+                                />
                               )}
                             </td>
                             <td className="py-4 px-5 sm:px-6 text-end">
                               <div className="inline-flex items-center justify-end gap-1.5">
-                                <button
-                                  type="button"
+                                <Button
+                                  variant="secondary"
+                                  size="xs"
+                                  icon={<Eye className="w-3.5 h-3.5" />}
                                   onClick={(e) => {
                                     e.stopPropagation();
                                     onOpenOrder(order.id);
                                   }}
-                                  title={isRTL ? 'عرض تفاصيل الطلب' : 'View order details'}
-                                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#E2E8F0] bg-white hover:border-[#1D63ED]/40 hover:text-[#1D63ED] text-xs font-semibold text-slate-700 transition-colors cursor-pointer whitespace-nowrap"
                                 >
-                                  <Eye className="w-3.5 h-3.5" />
-                                  <span>{isRTL ? 'عرض' : 'View'}</span>
-                                </button>
+                                  {isRTL ? 'عرض' : 'View'}
+                                </Button>
 
                                 {!isTerminal && (
                                   <>
-                                    <button
-                                      type="button"
+                                    <Button
+                                      variant="icon"
+                                      tooltip={isRTL ? 'تعديل الطلب' : 'Edit order'}
+                                      aria-label={`Edit ${order.id}`}
+                                      icon={<Pencil className="w-3.5 h-3.5" />}
                                       onClick={(e) => {
                                         e.stopPropagation();
                                         onEditOrder(order);
                                       }}
-                                      title={isRTL ? 'تعديل الطلب' : 'Edit order'}
-                                      aria-label={`Edit ${order.id}`}
-                                      className="p-1.5 rounded-lg border border-[#E2E8F0] bg-white hover:border-[#1D63ED]/40 hover:text-[#1D63ED] text-slate-600 transition-colors cursor-pointer"
-                                    >
-                                      <Pencil className="w-3.5 h-3.5" />
-                                    </button>
-                                    <button
-                                      type="button"
+                                    />
+                                    <Button
+                                      variant="danger-icon"
+                                      tooltip={isRTL ? 'إلغاء الطلب' : 'Cancel order'}
+                                      aria-label={`Cancel ${order.id}`}
+                                      icon={<Ban className="w-3.5 h-3.5" />}
                                       onClick={(e) => {
                                         e.stopPropagation();
                                         onRequestCancelOrder(order);
                                       }}
-                                      title={isRTL ? 'إلغاء الطلب' : 'Cancel order'}
-                                      aria-label={`Cancel ${order.id}`}
-                                      className="p-1.5 rounded-lg border border-[#E2E8F0] bg-white hover:border-rose-300 hover:text-rose-700 text-slate-600 transition-colors cursor-pointer"
-                                    >
-                                      <Ban className="w-3.5 h-3.5" />
-                                    </button>
+                                    />
                                   </>
                                 )}
                               </div>
@@ -864,7 +943,7 @@ export function OrdersScreen({
                     type="button"
                     disabled={page === 1}
                     onClick={() => setPage((p) => Math.max(1, p - 1))}
-                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#E2E8F0] bg-white text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
+                    className="inline-flex items-center gap-1 px-3 py-1.5 min-h-[44px] sm:min-h-0 rounded-lg border border-[#E2E8F0] bg-white text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
                   >
                     {isRTL ? <ChevronRight className="w-3.5 h-3.5" /> : <ChevronLeft className="w-3.5 h-3.5" />}
                     <span>{isRTL ? 'السابق' : 'Prev'}</span>
@@ -875,7 +954,7 @@ export function OrdersScreen({
                       key={p}
                       type="button"
                       onClick={() => setPage(p)}
-                      className={`w-8 h-8 rounded-lg text-xs font-semibold tabular-nums transition-colors cursor-pointer ${
+                      className={`min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 sm:w-8 sm:h-8 rounded-lg text-xs font-semibold tabular-nums transition-colors cursor-pointer ${
                         page === p
                           ? 'bg-[#1D63ED] text-white shadow-xs'
                           : 'bg-white border border-[#E2E8F0] text-slate-700 hover:bg-slate-50'
@@ -889,7 +968,7 @@ export function OrdersScreen({
                     type="button"
                     disabled={page === totalPages}
                     onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#E2E8F0] bg-white text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
+                    className="inline-flex items-center gap-1 px-3 py-1.5 min-h-[44px] sm:min-h-0 rounded-lg border border-[#E2E8F0] bg-white text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
                   >
                     <span>{isRTL ? 'التالي' : 'Next'}</span>
                     {isRTL ? <ChevronLeft className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}

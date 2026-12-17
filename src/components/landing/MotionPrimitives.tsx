@@ -1,28 +1,32 @@
-import React, { useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
+  animate,
   motion,
+  useInView,
   useReducedMotion,
   useScroll,
   useSpring,
   useTransform,
 } from 'motion/react';
-import { FAST_EASE } from '../ui/SharedUI';
+import { BidiText, FAST_EASE } from '../ui/SharedUI';
 
 /**
- * KineticTextReveal — Inspired by Componentry's Kinetic Text Reveal.
- * Splits by words (never characters, preserving Arabic cursive ligatures in RTL)
- * and uses compositor-only transform + opacity. Falls back cleanly under reduced motion.
+ * KineticTextReveal — Word-level kinetic entrance.
+ * Splits strictly by spaces (never characters, preserving Arabic cursive ligatures in RTL)
+ * and uses compositor-only transform + opacity.
  */
 export function KineticTextReveal({
   text,
   className = '',
   as = 'h1',
   delay = 0,
+  onScroll = false,
 }: {
   text: string;
   className?: string;
   as?: 'h1' | 'h2' | 'h3';
   delay?: number;
+  onScroll?: boolean;
 }) {
   const prefersReduced = useReducedMotion();
   const words = text.split(' ');
@@ -42,10 +46,17 @@ export function KineticTextReveal({
           <motion.span
             className="inline-block will-change-transform"
             initial={{ y: '105%', opacity: 0 }}
-            animate={{ y: '0%', opacity: 1 }}
+            {...(onScroll
+              ? {
+                  whileInView: { y: '0%', opacity: 1 },
+                  viewport: { once: true, amount: 0.3 },
+                }
+              : {
+                  animate: { y: '0%', opacity: 1 },
+                })}
             transition={{
-              duration: 0.52,
-              delay: delay + idx * 0.045,
+              duration: 0.5,
+              delay: delay + idx * 0.04,
               ease: FAST_EASE,
             }}
           >
@@ -83,7 +94,7 @@ export function SpatialReveal({
       initial={{ opacity: 0, y: yOffset }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 0.14 }}
-      transition={{ duration: 0.5, delay, ease: FAST_EASE }}
+      transition={{ duration: 0.48, delay, ease: FAST_EASE }}
       className={className}
     >
       {children}
@@ -92,8 +103,91 @@ export function SpatialReveal({
 }
 
 /**
+ * NumberTicker — Magic UI style counter that animates smoothly once on viewport entry.
+ */
+export function NumberTicker({
+  value,
+  prefix = '',
+  suffix = '',
+  className = '',
+  duration = 1.0,
+}: {
+  value: number;
+  prefix?: string;
+  suffix?: string;
+  className?: string;
+  duration?: number;
+}) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const inView = useInView(ref, { once: true, amount: 0.35 });
+  const prefersReduced = useReducedMotion();
+  const [display, setDisplay] = useState<number>(prefersReduced ? value : 0);
+
+  useEffect(() => {
+    if (prefersReduced) {
+      setDisplay(value);
+      return;
+    }
+    if (!inView) return;
+    const controls = animate(0, value, {
+      duration,
+      ease: [0.16, 1, 0.3, 1],
+      onUpdate: (latest) => setDisplay(Math.round(latest)),
+      onComplete: () => setDisplay(value),
+    });
+    return () => controls.stop();
+  }, [inView, value, duration, prefersReduced]);
+
+  return (
+    <span ref={ref} className={`inline-block tabular-nums ${className}`}>
+      <BidiText>
+        {`${prefix}${display.toLocaleString('en-US')}${suffix}`}
+      </BidiText>
+    </span>
+  );
+}
+
+/**
+ * BorderBeam — Subtle traveling Wasla-blue light border rim around featured Bento cards.
+ * Disabled cleanly under prefers-reduced-motion.
+ */
+export function BorderBeam({
+  children,
+  className = '',
+  innerClassName = '',
+}: {
+  children: React.ReactNode;
+  className?: string;
+  innerClassName?: string;
+}) {
+  const prefersReduced = useReducedMotion();
+
+  return (
+    <div className={`relative rounded-2xl p-[1.5px] overflow-hidden ${className}`}>
+      {!prefersReduced ? (
+        <div
+          aria-hidden="true"
+          className="wasla-border-beam pointer-events-none absolute -inset-[50%]"
+          style={{
+            background:
+              'conic-gradient(from 0deg, transparent 0deg, rgba(29,99,237,0.85) 36deg, rgba(96,165,250,0.45) 72deg, transparent 120deg)',
+          }}
+        />
+      ) : (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 rounded-2xl border border-[#1D63ED]/40"
+        />
+      )}
+      <div className={`relative h-full w-full rounded-[15px] ${innerClassName}`}>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+/**
  * ParallaxLayer — Lightweight scroll-linked vertical parallax wrapper.
- * Automatically returns static wrapper under prefers-reduced-motion.
  */
 export function ParallaxLayer({
   children,

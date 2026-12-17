@@ -4,7 +4,6 @@ import {
   Eye,
   EyeOff,
   ArrowRight,
-  Loader2,
   CheckCircle2,
   Store,
   AlertCircle,
@@ -40,12 +39,17 @@ import {
 } from '../lib/orderService';
 import { AuthUser } from '../types';
 import { currencyUnit, useLanguage } from '../i18n/LanguageContext';
-import { GoogleLogoIcon, FAST_EASE } from './ui/SharedUI';
+import { GoogleLogoIcon, FAST_EASE, WaslaLogo } from './ui/SharedUI';
+import { Button } from './ui/Button';
 
 interface SignupViewProps {
   onBackToLanding: () => void;
   onOpenLogin: () => void;
   onAuthSuccess: (user: AuthUser) => void;
+  sharedEmail?: string;
+  onSharedEmailChange?: (email: string) => void;
+  firstFieldRef?: React.RefObject<HTMLInputElement | null>;
+  headingRef?: React.RefObject<HTMLHeadingElement | null>;
 }
 
 type SignupChallengeState =
@@ -109,11 +113,20 @@ export function SignupFormPanel({
   onBackToLanding,
   onOpenLogin,
   onAuthSuccess,
+  sharedEmail,
+  onSharedEmailChange,
+  firstFieldRef,
+  headingRef,
 }: SignupViewProps) {
   const { dir, isRTL } = useLanguage();
   const [storeName, setStoreName] = useState('');
   const [fullName, setFullName] = useState('');
-  const [email, setEmail] = useState('');
+  const [localEmail, setLocalEmail] = useState('');
+  const email = sharedEmail !== undefined ? sharedEmail : localEmail;
+  const setEmail = (value: string) => {
+    setLocalEmail(value);
+    onSharedEmailChange?.(value);
+  };
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState<
@@ -146,23 +159,33 @@ export function SignupFormPanel({
     setInfoMsg('');
 
     if (!checks.validStore) {
-      setErrorMsg('Please enter your store name (at least 2 characters).');
+      setErrorMsg(
+        isRTL
+          ? 'يرجى إدخال اسم المتجر (حرفان على الأقل).'
+          : 'Please enter your store name (at least 2 characters).'
+      );
       return;
     }
     if (!checks.validName) {
-      setErrorMsg('Please enter your full name.');
+      setErrorMsg(isRTL ? 'يرجى إدخال الاسم الكامل.' : 'Please enter your full name.');
       return;
     }
     if (!checks.validEmail) {
-      setErrorMsg('Please enter a valid email address.');
+      setErrorMsg(isRTL ? 'يرجى إدخال بريد إلكتروني صحيح.' : 'Please enter a valid email address.');
       return;
     }
     if (!checks.validLength) {
-      setErrorMsg('Password must be at least 8 characters long.');
+      setErrorMsg(
+        isRTL
+          ? 'كلمة المرور يجب أن تتكون من 8 أحرف على الأقل.'
+          : 'Password must be at least 8 characters long.'
+      );
       return;
     }
     if (!isFirebaseConfigured) {
-      setErrorMsg('Authentication service is not configured.');
+      setErrorMsg(
+        isRTL ? 'خدمة المصادقة غير مهيأة حالياً.' : 'Authentication service is not configured.'
+      );
       return;
     }
 
@@ -223,7 +246,11 @@ export function SignupFormPanel({
           challengeToken: sent.challengeToken,
           maskedEmail: sent.maskedEmail,
         });
-        setInfoMsg(`We sent a 6-digit verification code to ${sent.maskedEmail}.`);
+        setInfoMsg(
+          isRTL
+            ? `أرسلنا رمز تحقق من 6 أرقام إلى ${sent.maskedEmail}.`
+            : `We sent a 6-digit verification code to ${sent.maskedEmail}.`
+        );
         return;
       }
 
@@ -316,7 +343,11 @@ export function SignupFormPanel({
 
     const code = verificationCode.trim();
     if (!/^\d{6}$/.test(code)) {
-      setErrorMsg('Please enter the 6-digit verification code.');
+      setErrorMsg(
+        isRTL
+          ? 'يرجى إدخال الرمز المكون من 6 أرقام.'
+          : 'Please enter the 6-digit verification code.'
+      );
       return;
     }
 
@@ -378,41 +409,21 @@ export function SignupFormPanel({
   return (
     <div
       dir={dir}
-      className="w-full min-h-full flex flex-col justify-center px-5 py-6 sm:px-7 lg:px-10 bg-white"
+      className="w-full min-h-full flex flex-col justify-center px-5 py-5 sm:py-6 sm:px-8 lg:px-11 bg-white"
     >
-      <div className="w-full max-w-[390px] mx-auto my-auto">
-        {/* Centered Wasla Brand Mark */}
-        <motion.div
-          initial={{ opacity: 0, y: -6 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.3, ease: FAST_EASE }}
-          className="flex justify-center mb-3.5"
-        >
+      <div className="w-full max-w-[392px] mx-auto my-auto">
+        {/* Centered Wasla Brand Mark (desktop, compact mobile header already displays logo) */}
+        <div className="hidden md:flex justify-center mb-3.5">
           <button
             type="button"
             onClick={onBackToLanding}
             title={isRTL ? 'العودة للرئيسية' : 'Back to home'}
-            className="w-10 h-10 rounded-2xl bg-[#1D63ED] text-white flex items-center justify-center shadow-md shadow-[#1D63ED]/25 hover:bg-[#1552CC] transition-colors cursor-pointer"
+            aria-label={isRTL ? 'العودة إلى الصفحة الرئيسية' : 'Back to landing page'}
+            className="rounded-xl p-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D63ED] cursor-pointer"
           >
-            <svg
-              width="20"
-              height="20"
-              viewBox="0 0 24 24"
-              fill="none"
-              xmlns="http://www.w3.org/2000/svg"
-              aria-hidden="true"
-            >
-              <path
-                d="M4.5 6.5L8.75 17.5L12 9.5L15.25 17.5L19.5 6.5"
-                stroke="currentColor"
-                strokeWidth="2.4"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-              <circle cx="19.5" cy="6.5" r="1.5" fill="currentColor" />
-            </svg>
+            <WaslaLogo size="md" showText={false} />
           </button>
-        </motion.div>
+        </div>
 
         {challenge ? (
           <form onSubmit={handleVerifyChallenge} className="space-y-4">
@@ -434,7 +445,11 @@ export function SignupFormPanel({
                 </span>
               </div>
 
-              <h1 className="font-display text-2xl font-bold text-slate-900 tracking-tight">
+              <h1
+                ref={headingRef}
+                tabIndex={-1}
+                className="font-display text-2xl font-bold text-slate-900 tracking-tight focus:outline-none"
+              >
                 {challenge.type === 'email-otp'
                   ? isRTL
                     ? 'أدخل رمز البريد المكون من 6 أرقام'
@@ -455,7 +470,7 @@ export function SignupFormPanel({
             </div>
 
             {infoMsg && (
-              <div className="p-3 rounded-2xl bg-blue-50 border border-blue-200 text-xs text-[#1552CC] font-medium text-center">
+              <div className="p-3 rounded-xl bg-blue-50 border border-blue-200 text-xs text-[#1552CC] font-medium text-center">
                 {infoMsg}
               </div>
             )}
@@ -463,7 +478,7 @@ export function SignupFormPanel({
             <div>
               <label
                 htmlFor="signup-otp-code"
-                className="block text-xs font-medium text-slate-700 mb-1.5 ps-2"
+                className="block text-xs font-medium text-slate-700 mb-1.5 ps-1"
               >
                 {isRTL ? 'رمز من 6 أرقام' : '6-Digit Code'}
               </label>
@@ -478,34 +493,35 @@ export function SignupFormPanel({
                 value={verificationCode}
                 onChange={(e) => setVerificationCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
                 placeholder="000000"
-                className="w-full px-5 py-3 text-center text-lg font-mono tracking-[0.35em] bg-slate-50/70 focus:bg-white border border-slate-200 rounded-full text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1D63ED]/20 focus:border-[#1D63ED] transition-all"
+                className="w-full px-4 py-3 text-center text-lg font-mono tracking-[0.35em] bg-slate-50/70 focus:bg-white border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1D63ED]/20 focus:border-[#1D63ED] transition-all"
               />
             </div>
 
             {errorMsg && (
-              <div className="p-3 rounded-2xl bg-rose-50 border border-rose-200 text-xs text-rose-800 flex items-start gap-2">
+              <div role="alert" className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-800 flex items-start gap-2">
                 <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
                 <span>{errorMsg}</span>
               </div>
             )}
 
-            <button
+            <Button
               type="submit"
+              variant="primary"
+              size="lg"
+              loading={isSubmitting === 'verify-code'}
               disabled={isSubmitting !== null}
-              className="w-full py-3 px-5 rounded-full bg-[#1D63ED] hover:bg-[#1552CC] text-white font-semibold text-sm shadow-md shadow-[#1D63ED]/25 flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-75"
+              slideArrowOnHover
+              trailingIcon={<ArrowRight className={`w-4 h-4 ${isRTL ? 'rotate-180' : ''}`} />}
+              className="w-full"
             >
-              {isSubmitting === 'verify-code' ? (
-                <>
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  <span>{isRTL ? 'جاري التحقق...' : 'Verifying...'}</span>
-                </>
-              ) : (
-                <>
-                  <span>{isRTL ? 'تحقق ومتابعة' : 'Verify & Continue'}</span>
-                  <ArrowRight className={`w-4 h-4 ${isRTL ? 'rotate-180' : ''}`} />
-                </>
-              )}
-            </button>
+              {isSubmitting === 'verify-code'
+                ? isRTL
+                  ? 'جاري التحقق...'
+                  : 'Verifying...'
+                : isRTL
+                ? 'تحقق ومتابعة'
+                : 'Verify & Continue'}
+            </Button>
 
             <div className="flex items-center justify-between pt-1 text-xs px-1">
               {challenge.type === 'email-otp' ? (
@@ -513,7 +529,7 @@ export function SignupFormPanel({
                   type="button"
                   disabled={isSubmitting !== null}
                   onClick={handleResendEmailOtp}
-                  className="font-semibold text-[#1D63ED] hover:text-[#1552CC] cursor-pointer disabled:opacity-50"
+                  className="font-semibold text-[#1D63ED] hover:text-[#1552CC] cursor-pointer disabled:opacity-50 min-h-[44px] inline-flex items-center"
                 >
                   {isSubmitting === 'resend-code'
                     ? isRTL
@@ -529,7 +545,7 @@ export function SignupFormPanel({
               <button
                 type="button"
                 onClick={handleCancelChallenge}
-                className="font-medium text-slate-600 hover:text-slate-900 cursor-pointer"
+                className="font-medium text-slate-600 hover:text-slate-900 cursor-pointer min-h-[44px] inline-flex items-center"
               >
                 {isRTL ? 'إلغاء' : 'Cancel'}
               </button>
@@ -537,8 +553,12 @@ export function SignupFormPanel({
           </form>
         ) : (
           <>
-            <div className="text-center mb-4">
-              <h1 className="font-display text-2xl sm:text-[26px] font-bold text-slate-900 tracking-tight">
+            <div className="text-center mb-3.5">
+              <h1
+                ref={headingRef}
+                tabIndex={-1}
+                className="font-display text-2xl sm:text-[26px] font-bold text-slate-900 tracking-tight focus:outline-none"
+              >
                 {isRTL ? (
                   <>
                     أنشئ حساب <span className="text-[#1D63ED]">متجرك</span>
@@ -549,26 +569,32 @@ export function SignupFormPanel({
                   </>
                 )}
               </h1>
+              <p className="mt-1 text-xs sm:text-sm text-slate-500">
+                {isRTL
+                  ? 'ابدأ مساحة عمل نظيفة لمتجرك في أقل من دقيقة'
+                  : 'Launch your clean Wasla workspace in under a minute'}
+              </p>
             </div>
 
             <form onSubmit={handleSignupSubmit} className="space-y-2.5">
               <div>
                 <label
                   htmlFor="signup-store"
-                  className="block text-xs font-medium text-slate-700 mb-1 ps-2"
+                  className="block text-xs font-medium text-slate-700 mb-1 ps-1"
                 >
                   {isRTL ? 'اسم المتجر' : 'Store Name'}
                 </label>
                 <div className="relative">
-                  <Store className="w-4 h-4 text-slate-600 absolute start-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <Store className="w-4 h-4 text-slate-500 absolute start-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
+                    ref={firstFieldRef}
                     id="signup-store"
                     type="text"
                     required
                     value={storeName}
                     onChange={(e) => setStoreName(e.target.value)}
                     placeholder={isRTL ? 'مثال: متجر النيل للقهوة' : 'Nile Roastery & Home'}
-                    className="w-full ps-11 pe-4 py-2 text-sm bg-slate-50/70 focus:bg-white border border-slate-200 rounded-full text-slate-900 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[#1D63ED]/20 focus:border-[#1D63ED] transition-all"
+                    className="w-full ps-10 pe-4 py-2 min-h-[44px] sm:min-h-[42px] text-sm bg-slate-50/70 focus:bg-white border border-slate-200 rounded-xl text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1D63ED]/20 focus:border-[#1D63ED] transition-all"
                   />
                 </div>
               </div>
@@ -576,12 +602,12 @@ export function SignupFormPanel({
               <div>
                 <label
                   htmlFor="signup-name"
-                  className="block text-xs font-medium text-slate-700 mb-1 ps-2"
+                  className="block text-xs font-medium text-slate-700 mb-1 ps-1"
                 >
                   {isRTL ? 'الاسم الكامل' : 'Full Name'}
                 </label>
                 <div className="relative">
-                  <User className="w-4 h-4 text-slate-600 absolute start-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <User className="w-4 h-4 text-slate-500 absolute start-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
                     id="signup-name"
                     type="text"
@@ -589,7 +615,7 @@ export function SignupFormPanel({
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
                     placeholder={isRTL ? 'كريم المصري' : 'Karim El-Masry'}
-                    className="w-full ps-11 pe-4 py-2 text-sm bg-slate-50/70 focus:bg-white border border-slate-200 rounded-full text-slate-900 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[#1D63ED]/20 focus:border-[#1D63ED] transition-all"
+                    className="w-full ps-10 pe-4 py-2 min-h-[44px] sm:min-h-[42px] text-sm bg-slate-50/70 focus:bg-white border border-slate-200 rounded-xl text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1D63ED]/20 focus:border-[#1D63ED] transition-all"
                   />
                 </div>
               </div>
@@ -597,12 +623,12 @@ export function SignupFormPanel({
               <div>
                 <label
                   htmlFor="signup-email"
-                  className="block text-xs font-medium text-slate-700 mb-1 ps-2"
+                  className="block text-xs font-medium text-slate-700 mb-1 ps-1"
                 >
                   {isRTL ? 'البريد الإلكتروني' : 'Email'}
                 </label>
                 <div className="relative">
-                  <Mail className="w-4 h-4 text-slate-600 absolute start-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <Mail className="w-4 h-4 text-slate-500 absolute start-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
                     id="signup-email"
                     type="email"
@@ -611,7 +637,7 @@ export function SignupFormPanel({
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="founder@yourstore.eg"
-                    className="w-full ps-11 pe-4 py-2 text-sm bg-slate-50/70 focus:bg-white border border-slate-200 rounded-full text-slate-900 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[#1D63ED]/20 focus:border-[#1D63ED] transition-all"
+                    className="w-full ps-10 pe-4 py-2 min-h-[44px] sm:min-h-[42px] text-sm bg-slate-50/70 focus:bg-white border border-slate-200 rounded-xl text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1D63ED]/20 focus:border-[#1D63ED] transition-all"
                   />
                 </div>
               </div>
@@ -619,12 +645,12 @@ export function SignupFormPanel({
               <div>
                 <label
                   htmlFor="signup-password"
-                  className="block text-xs font-medium text-slate-700 mb-1 ps-2"
+                  className="block text-xs font-medium text-slate-700 mb-1 ps-1"
                 >
                   {isRTL ? 'كلمة المرور' : 'Password'}
                 </label>
                 <div className="relative">
-                  <Lock className="w-4 h-4 text-slate-600 absolute start-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <Lock className="w-4 h-4 text-slate-500 absolute start-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
                     id="signup-password"
                     type={showPassword ? 'text' : 'password'}
@@ -633,13 +659,21 @@ export function SignupFormPanel({
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder={isRTL ? '8 أحرف على الأقل' : 'Min 8 characters'}
-                    className="w-full ps-11 pe-11 py-2 text-sm bg-slate-50/70 focus:bg-white border border-slate-200 rounded-full text-slate-900 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[#1D63ED]/20 focus:border-[#1D63ED] transition-all"
+                    className="w-full ps-10 pe-12 py-2 min-h-[44px] sm:min-h-[42px] text-sm bg-slate-50/70 focus:bg-white border border-slate-200 rounded-xl text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1D63ED]/20 focus:border-[#1D63ED] transition-all"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword((prev) => !prev)}
-                    aria-label={showPassword ? 'Hide password' : 'Show password'}
-                    className="absolute end-3 top-1/2 -translate-y-1/2 p-1.5 rounded-full text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer"
+                    aria-label={
+                      isRTL
+                        ? showPassword
+                          ? 'إخفاء كلمة المرور'
+                          : 'إظهار كلمة المرور'
+                        : showPassword
+                        ? 'Hide password'
+                        : 'Show password'
+                    }
+                    className="absolute end-1.5 top-1/2 -translate-y-1/2 w-10 h-10 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 flex items-center justify-center transition-colors cursor-pointer"
                   >
                     {showPassword ? (
                       <EyeOff className="w-4 h-4" />
@@ -649,10 +683,10 @@ export function SignupFormPanel({
                   </button>
                 </div>
 
-                <div className="mt-1.5 px-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px]">
+                <div className="mt-1.5 px-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px]">
                   <span
                     className={`inline-flex items-center gap-1 ${
-                      checks.validStore ? 'text-emerald-800 font-medium' : 'text-slate-600'
+                      checks.validStore ? 'text-emerald-800 font-medium' : 'text-slate-500'
                     }`}
                   >
                     <CheckCircle2 className="w-3 h-3" />
@@ -660,7 +694,7 @@ export function SignupFormPanel({
                   </span>
                   <span
                     className={`inline-flex items-center gap-1 ${
-                      checks.validEmail ? 'text-emerald-800 font-medium' : 'text-slate-600'
+                      checks.validEmail ? 'text-emerald-800 font-medium' : 'text-slate-500'
                     }`}
                   >
                     <CheckCircle2 className="w-3 h-3" />
@@ -668,7 +702,7 @@ export function SignupFormPanel({
                   </span>
                   <span
                     className={`inline-flex items-center gap-1 ${
-                      checks.validLength ? 'text-emerald-800 font-medium' : 'text-slate-600'
+                      checks.validLength ? 'text-emerald-800 font-medium' : 'text-slate-500'
                     }`}
                   >
                     <CheckCircle2 className="w-3 h-3" />
@@ -678,65 +712,60 @@ export function SignupFormPanel({
               </div>
 
               {errorMsg && (
-                <div className="p-2.5 rounded-2xl bg-rose-50 border border-rose-200 text-xs text-rose-800 flex items-start gap-2">
+                <div role="alert" className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-800 flex items-start gap-2">
                   <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
                   <span>{errorMsg}</span>
                 </div>
               )}
 
-              <div className="pt-1.5">
-                <motion.button
+              <div className="pt-1">
+                <Button
                   type="submit"
-                  whileHover={{ scale: 1.015 }}
-                  whileTap={{ scale: 0.98 }}
-                  transition={{ type: 'spring', stiffness: 450, damping: 28 }}
+                  variant="primary"
+                  size="lg"
+                  loading={isSubmitting === 'signup'}
                   disabled={isSubmitting !== null}
-                  className="w-full py-2.5 px-5 rounded-full bg-[#1D63ED] hover:bg-[#1552CC] text-white font-semibold text-sm shadow-md shadow-[#1D63ED]/25 flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-75"
+                  slideArrowOnHover
+                  trailingIcon={<ArrowRight className={`w-4 h-4 ${isRTL ? 'rotate-180' : ''}`} />}
+                  className="w-full"
                 >
-                  {isSubmitting === 'signup' ? (
-                    <>
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                      <span>{isRTL ? 'جاري الإنشاء...' : 'Creating...'}</span>
-                    </>
-                  ) : (
-                    <>
-                      <span>{isRTL ? 'إنشاء الحساب' : 'Sign up'}</span>
-                      <ArrowRight className={`w-4 h-4 ${isRTL ? 'rotate-180' : ''}`} />
-                    </>
-                  )}
-                </motion.button>
+                  {isSubmitting === 'signup'
+                    ? isRTL
+                      ? 'جاري الإنشاء...'
+                      : 'Creating...'
+                    : isRTL
+                    ? 'إنشاء الحساب'
+                    : 'Create account'}
+                </Button>
               </div>
 
-              <div className="relative py-1 flex items-center">
+              <div className="relative py-0.5 flex items-center">
                 <div className="flex-grow border-t border-slate-200" />
-                <span className="mx-3 text-[11px] font-medium text-slate-600">
+                <span className="mx-3 text-[11px] font-medium text-slate-500">
                   {isRTL ? 'أو' : 'or'}
                 </span>
                 <div className="flex-grow border-t border-slate-200" />
               </div>
 
-              <motion.button
+              <Button
                 type="button"
-                whileHover={{ scale: 1.015 }}
-                whileTap={{ scale: 0.98 }}
+                variant="secondary"
+                size="md"
+                loading={isSubmitting === 'google'}
                 disabled={isSubmitting !== null}
                 onClick={handleGoogleSignup}
-                className="w-full flex items-center justify-center gap-2 px-4 py-2 rounded-full bg-white hover:bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 transition-colors cursor-pointer disabled:opacity-70"
+                icon={<GoogleLogoIcon className="w-4 h-4 shrink-0" />}
+                className="w-full text-xs"
               >
-                {isSubmitting === 'google' ? (
-                  <Loader2 className="w-4 h-4 animate-spin text-[#1D63ED]" />
-                ) : (
-                  <GoogleLogoIcon className="w-4 h-4" />
-                )}
-                <span>{isRTL ? 'التسجيل عبر Google' : 'Sign up with Google'}</span>
-              </motion.button>
+                {isRTL ? 'التسجيل عبر Google' : 'Sign up with Google'}
+              </Button>
 
-              <p className="text-center text-xs text-slate-600 pt-1">
+              <p className="text-center text-xs text-slate-600 pt-0.5">
                 {isRTL ? 'لديك حساب بالفعل؟ ' : 'Already have an account? '}
                 <button
                   type="button"
                   onClick={onOpenLogin}
-                  className="font-semibold text-[#1D63ED] hover:text-[#1552CC] hover:underline cursor-pointer"
+                  className="font-semibold text-[#1D63ED] hover:text-[#1552CC] hover:underline cursor-pointer inline-flex items-center min-h-[44px] sm:min-h-[28px] px-1 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D63ED]"
                 >
                   {isRTL ? 'تسجيل الدخول' : 'Login'}
                 </button>

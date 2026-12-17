@@ -3,8 +3,8 @@ import { motion, useReducedMotion } from 'motion/react';
 import { Banknote, ShoppingBag, XCircle, TrendingUp } from 'lucide-react';
 import { Order } from '../types';
 import { computeStoreMetrics } from '../data/demoData';
-import { formatDisplayDate, localizeCity, useLanguage } from '../i18n/LanguageContext';
-import { AnimatedCounter, BidiText, FAST_EASE, formatEGP } from './ui/SharedUI';
+import { currencyUnit, formatDisplayDate, localizeCity, useLanguage } from '../i18n/LanguageContext';
+import { AnimatedCounter, BidiText, CurrencyText, FAST_EASE } from './ui/SharedUI';
 
 interface AnalyticsScreenProps {
   orders: Order[];
@@ -78,11 +78,11 @@ export function AnalyticsScreen({ orders }: AnalyticsScreenProps) {
   }, [filteredOrders, lang, isRTL]);
 
   const chartW = 660;
-  const chartH = 216;
-  const padLeft = 74;
+  const chartH = 224;
+  const padLeft = 56;
   const padRight = 24;
-  const padTop = 18;
-  const padBottom = 32;
+  const padTop = 26;
+  const padBottom = 34;
 
   const { coords, linePath, areaPath, yTicks } = useMemo(() => {
     const pts = metrics.trend;
@@ -112,7 +112,7 @@ export function AnalyticsScreen({ orders }: AnalyticsScreenProps) {
       return {
         val,
         y,
-        label: formatEGP(val, lang),
+        label: val.toLocaleString('en-US'),
       };
     });
     return {
@@ -121,14 +121,14 @@ export function AnalyticsScreen({ orders }: AnalyticsScreenProps) {
       areaPath: `${d} L ${mapped[mapped.length - 1].x} ${bottomY} L ${mapped[0].x} ${bottomY} Z`,
       yTicks: ticks,
     };
-  }, [metrics.trend, lang]);
+  }, [metrics.trend]);
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 14, scale: 0.992 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      exit={{ opacity: 0, y: -10, scale: 0.992 }}
-      transition={{ duration: 0.3, ease: FAST_EASE }}
+      initial={prefersReduced ? false : { opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={prefersReduced ? undefined : { opacity: 0, y: -6 }}
+      transition={{ duration: prefersReduced ? 0.01 : 0.2, ease: FAST_EASE }}
       className="space-y-6"
     >
       {/* Header + Date Range Switch */}
@@ -148,7 +148,7 @@ export function AnalyticsScreen({ orders }: AnalyticsScreenProps) {
                 key={key}
                 type="button"
                 onClick={() => setRange(key)}
-                className={`relative px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                className={`relative px-3.5 py-2 sm:py-1.5 min-h-[44px] sm:min-h-0 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                   isSelected
                     ? 'text-white'
                     : 'text-slate-600 hover:text-slate-900'
@@ -169,13 +169,12 @@ export function AnalyticsScreen({ orders }: AnalyticsScreenProps) {
       </div>
 
       {/* 4 Financial KPIs */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 min-[520px]:grid-cols-2 xl:grid-cols-4 gap-4">
         <motion.div
           initial={prefersReduced ? false : { opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
-          whileHover={prefersReduced ? undefined : { y: -2 }}
-          transition={{ duration: 0.24, ease: FAST_EASE }}
-          className="bg-[#1D63ED] text-white rounded-2xl p-5 shadow-md shadow-[#1D63ED]/20"
+          transition={{ duration: prefersReduced ? 0.01 : 0.24, ease: FAST_EASE }}
+          className="bg-[#1D63ED] text-white rounded-2xl p-5 shadow-md shadow-[#1D63ED]/20 hover-lift"
         >
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-white/95">
@@ -183,17 +182,16 @@ export function AnalyticsScreen({ orders }: AnalyticsScreenProps) {
             </span>
             <Banknote className="w-4 h-4 text-white/95" />
           </div>
-          <p className="font-display text-2xl sm:text-3xl font-bold mt-3 tabular-nums">
-            <AnimatedCounter value={metrics.totalRevenue} isCurrency />
+          <p className="font-display text-xl min-[520px]:text-2xl xl:text-3xl font-bold mt-3 tabular-nums">
+            <AnimatedCounter value={metrics.totalRevenue} isCurrency animateOnceKey="analytics-kpi" />
           </p>
         </motion.div>
 
         <motion.div
           initial={prefersReduced ? false : { opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
-          whileHover={prefersReduced ? undefined : { y: -2 }}
-          transition={{ duration: 0.24, delay: 0.04, ease: FAST_EASE }}
-          className="bg-white border border-[#E2E8F0] rounded-2xl p-5"
+          transition={{ duration: prefersReduced ? 0.01 : 0.24, delay: prefersReduced ? 0 : 0.04, ease: FAST_EASE }}
+          className="bg-white border border-[#E2E8F0] rounded-2xl p-5 hover-lift"
         >
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-slate-600">
@@ -201,17 +199,16 @@ export function AnalyticsScreen({ orders }: AnalyticsScreenProps) {
             </span>
             <ShoppingBag className="w-4 h-4 text-[#1D63ED]" />
           </div>
-          <p className="font-display text-2xl sm:text-3xl font-bold text-slate-900 mt-3 tabular-nums">
-            <AnimatedCounter value={metrics.totalOrdersCount} />
+          <p className="font-display text-xl min-[520px]:text-2xl xl:text-3xl font-bold text-slate-900 mt-3 tabular-nums">
+            <AnimatedCounter value={metrics.totalOrdersCount} animateOnceKey="analytics-kpi" />
           </p>
         </motion.div>
 
         <motion.div
           initial={prefersReduced ? false : { opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
-          whileHover={prefersReduced ? undefined : { y: -2 }}
-          transition={{ duration: 0.24, delay: 0.08, ease: FAST_EASE }}
-          className="bg-white border border-[#E2E8F0] rounded-2xl p-5"
+          transition={{ duration: prefersReduced ? 0.01 : 0.24, delay: prefersReduced ? 0 : 0.08, ease: FAST_EASE }}
+          className="bg-white border border-[#E2E8F0] rounded-2xl p-5 hover-lift"
         >
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-slate-600">
@@ -219,17 +216,16 @@ export function AnalyticsScreen({ orders }: AnalyticsScreenProps) {
             </span>
             <TrendingUp className="w-4 h-4 text-emerald-600" />
           </div>
-          <p className="font-display text-2xl sm:text-3xl font-bold text-slate-900 mt-3 tabular-nums">
-            <AnimatedCounter value={metrics.avgOrderValue} isCurrency />
+          <p className="font-display text-xl min-[520px]:text-2xl xl:text-3xl font-bold text-slate-900 mt-3 tabular-nums">
+            <AnimatedCounter value={metrics.avgOrderValue} isCurrency animateOnceKey="analytics-kpi" />
           </p>
         </motion.div>
 
         <motion.div
           initial={prefersReduced ? false : { opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
-          whileHover={prefersReduced ? undefined : { y: -2 }}
-          transition={{ duration: 0.24, delay: 0.12, ease: FAST_EASE }}
-          className="bg-white border border-[#E2E8F0] rounded-2xl p-5"
+          transition={{ duration: prefersReduced ? 0.01 : 0.24, delay: prefersReduced ? 0 : 0.12, ease: FAST_EASE }}
+          className="bg-white border border-[#E2E8F0] rounded-2xl p-5 hover-lift"
         >
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-slate-600">
@@ -237,8 +233,8 @@ export function AnalyticsScreen({ orders }: AnalyticsScreenProps) {
             </span>
             <XCircle className="w-4 h-4 text-rose-600" />
           </div>
-          <p className="font-display text-2xl sm:text-3xl font-bold text-slate-900 mt-3 tabular-nums">
-            <AnimatedCounter value={metrics.cancelledCount} />
+          <p className="font-display text-xl min-[520px]:text-2xl xl:text-3xl font-bold text-slate-900 mt-3 tabular-nums">
+            <AnimatedCounter value={metrics.cancelledCount} animateOnceKey="analytics-kpi" />
           </p>
         </motion.div>
       </div>
@@ -256,7 +252,15 @@ export function AnalyticsScreen({ orders }: AnalyticsScreenProps) {
                 <stop offset="100%" stopColor="#1D63ED" stopOpacity="0.0" />
               </linearGradient>
             </defs>
-            {/* Horizontal gridlines + Y-axis EGP labels */}
+            <text
+              x={padLeft - 8}
+              y={14}
+              textAnchor="end"
+              className="text-[12px] fill-slate-500 font-semibold"
+            >
+              {currencyUnit(lang)}
+            </text>
+            {/* Horizontal gridlines + Y-axis numeric labels */}
             {yTicks.map((tick) => (
               <g key={tick.val}>
                 <line
@@ -270,9 +274,9 @@ export function AnalyticsScreen({ orders }: AnalyticsScreenProps) {
                 />
                 <text
                   x={padLeft - 8}
-                  y={tick.y + 3.5}
+                  y={tick.y + 4}
                   textAnchor="end"
-                  className="text-[10px] fill-slate-600 font-mono tabular-nums"
+                  className="text-[12px] fill-slate-600 font-mono tabular-nums"
                 >
                   {tick.label}
                 </text>
@@ -308,7 +312,7 @@ export function AnalyticsScreen({ orders }: AnalyticsScreenProps) {
                     x={pt.x}
                     y={chartH - 8}
                     textAnchor="middle"
-                    className="text-[10px] fill-slate-600 font-mono"
+                    className="text-[12px] fill-slate-600 font-mono"
                   >
                     {pt.label}
                   </text>
@@ -346,7 +350,7 @@ export function AnalyticsScreen({ orders }: AnalyticsScreenProps) {
                       className="w-10 h-10 rounded-lg object-cover border border-[#E2E8F0] shrink-0"
                     />
                     <div className="min-w-0">
-                      <p className="text-sm font-semibold text-slate-900 truncate">
+                      <p className="text-sm font-semibold text-slate-900 break-words sm:truncate">
                         {prod.title}
                       </p>
                       <p className="text-xs font-mono text-slate-600">
@@ -356,7 +360,7 @@ export function AnalyticsScreen({ orders }: AnalyticsScreenProps) {
                   </div>
                   <div className="text-end shrink-0">
                     <p className="font-mono text-xs font-bold text-slate-900 tabular-nums">
-                      <BidiText>{formatEGP(prod.revenue, lang)}</BidiText>
+                      <CurrencyText amount={prod.revenue} />
                     </p>
                     <p className="text-[11px] text-slate-600 tabular-nums inline-flex items-center gap-1">
                       <BidiText>{prod.units}</BidiText>
@@ -371,21 +375,24 @@ export function AnalyticsScreen({ orders }: AnalyticsScreenProps) {
             <div className="px-5 py-3.5 bg-[#F8FAFC] border-t border-[#E2E8F0] space-y-1.5 text-xs">
               <div className="flex items-center justify-between text-slate-600">
                 <span>{isRTL ? 'مجموع مبيعات المنتجات' : 'Product subtotal'}</span>
-                <BidiText className="font-mono font-semibold text-slate-800 tabular-nums">
-                  {formatEGP(metrics.totalItemRevenue, lang)}
-                </BidiText>
+                <CurrencyText
+                  amount={metrics.totalItemRevenue}
+                  className="font-mono font-semibold text-slate-800 tabular-nums"
+                />
               </div>
               <div className="flex items-center justify-between text-slate-600">
                 <span>{isRTL ? 'رسوم التوصيل' : 'Delivery fees'}</span>
-                <BidiText className="font-mono font-semibold text-slate-800 tabular-nums">
-                  {formatEGP(metrics.totalShippingFees, lang)}
-                </BidiText>
+                <CurrencyText
+                  amount={metrics.totalShippingFees}
+                  className="font-mono font-semibold text-slate-800 tabular-nums"
+                />
               </div>
               <div className="pt-1.5 border-t border-slate-200 flex items-center justify-between font-semibold text-slate-900">
                 <span>{isRTL ? 'إجمالي الإيرادات' : 'Total revenue'}</span>
-                <BidiText className="font-mono tabular-nums">
-                  {formatEGP(metrics.totalRevenue, lang)}
-                </BidiText>
+                <CurrencyText
+                  amount={metrics.totalRevenue}
+                  className="font-mono tabular-nums"
+                />
               </div>
             </div>
           )}
@@ -414,9 +421,11 @@ export function AnalyticsScreen({ orders }: AnalyticsScreenProps) {
                           <span>{localizeCity(c.city, lang)}</span>
                           <BidiText className="text-slate-600 font-normal">({c.count})</BidiText>
                         </span>
-                        <BidiText className="font-mono text-slate-700 tabular-nums">
-                          {formatEGP(c.revenue, lang)} · {pct}%
-                        </BidiText>
+                        <span className="font-mono text-slate-700 tabular-nums inline-flex items-center gap-1.5">
+                          <CurrencyText amount={c.revenue} />
+                          <span aria-hidden="true">·</span>
+                          <BidiText>{pct}%</BidiText>
+                        </span>
                       </div>
                       <div className="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
                         <motion.div
@@ -454,9 +463,11 @@ export function AnalyticsScreen({ orders }: AnalyticsScreenProps) {
                         <span>{pl.platform}</span>
                         <BidiText className="text-slate-600 font-normal">({pl.count})</BidiText>
                       </span>
-                      <BidiText className="font-mono text-slate-700 tabular-nums">
-                        {formatEGP(pl.revenue, lang)} · {pct}%
-                      </BidiText>
+                      <span className="font-mono text-slate-700 tabular-nums inline-flex items-center gap-1.5">
+                        <CurrencyText amount={pl.revenue} />
+                        <span aria-hidden="true">·</span>
+                        <BidiText>{pct}%</BidiText>
+                      </span>
                     </div>
                     <div className="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
                       <motion.div

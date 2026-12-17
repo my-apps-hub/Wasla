@@ -1,10 +1,9 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
+import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import {
   X,
   Plus,
   Trash2,
-  Loader2,
   ShoppingBag,
   AlertCircle,
 } from 'lucide-react';
@@ -20,7 +19,8 @@ import {
 } from '../types';
 import { PRODUCT_IMAGES } from '../data/orders';
 import { currencyUnit, localizeCity, useLanguage } from '../i18n/LanguageContext';
-import { BidiText, FAST_EASE, formatEGP } from './ui/SharedUI';
+import { BidiText, CurrencyText, FAST_EASE } from './ui/SharedUI';
+import { Button } from './ui/Button';
 
 interface CreateEditOrderModalProps {
   isOpen: boolean;
@@ -101,6 +101,7 @@ export function CreateEditOrderModal({
   onSubmit,
 }: CreateEditOrderModalProps) {
   const { lang, isRTL, statusLabel } = useLanguage();
+  const prefersReduced = useReducedMotion();
   const isEditing = Boolean(editingOrder);
 
   const availablePresets = useMemo(() => {
@@ -441,14 +442,14 @@ export function CreateEditOrderModal({
           />
 
           <motion.div
-            initial={{ opacity: 0, y: 18, scale: 0.98 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 10, scale: 0.98 }}
-            transition={{ duration: 0.22, ease: FAST_EASE }}
-            className="fixed inset-x-3 sm:inset-x-6 top-6 bottom-6 max-w-2xl mx-auto bg-white border border-[#E2E8F0] rounded-2xl shadow-2xl flex flex-col overflow-hidden z-50"
+            initial={prefersReduced ? false : { opacity: 0, scale: 0.96, y: 10 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={prefersReduced ? undefined : { opacity: 0, scale: 0.96, y: 8 }}
+            transition={{ duration: prefersReduced ? 0.01 : 0.2, ease: FAST_EASE }}
+            className="fixed inset-x-3 sm:inset-x-6 top-4 bottom-4 sm:top-6 sm:bottom-6 max-w-2xl mx-auto bg-white border border-[#E2E8F0] rounded-2xl shadow-2xl flex flex-col overflow-hidden z-50"
           >
             {/* Modal Header */}
-            <div className="px-6 py-4 border-b border-[#E2E8F0] flex items-center justify-between shrink-0">
+            <div className="px-4 sm:px-6 py-4 border-b border-[#E2E8F0] flex items-center justify-between shrink-0">
               <div className="flex items-center gap-3">
                 <div className="w-9 h-9 rounded-xl bg-blue-50 text-[#1D63ED] flex items-center justify-center">
                   <ShoppingBag className="w-4 h-4" />
@@ -478,15 +479,13 @@ export function CreateEditOrderModal({
                 </div>
               </div>
 
-              <button
-                type="button"
+              <Button
+                variant="icon"
                 disabled={isSaving}
                 onClick={onClose}
                 aria-label={isRTL ? 'إغلاق النافذة' : 'Close modal'}
-                className="p-1.5 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100 cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
+                icon={<X className="w-4 h-4" />}
+              />
             </div>
 
             {/* Scrollable Body */}
@@ -614,7 +613,7 @@ export function CreateEditOrderModal({
                           type="button"
                           disabled={out}
                           onClick={() => handleAddPresetItem(idx)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-50/80 hover:bg-blue-50 text-[#1552CC] text-[11px] font-semibold border border-blue-200/70 transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 sm:py-1 min-h-[36px] sm:min-h-0 rounded-lg bg-blue-50/80 hover:bg-blue-50 text-[#1552CC] text-[11px] font-semibold border border-blue-200/70 transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
                         >
                           <Plus className="w-3 h-3" />
                           <span className="truncate max-w-[120px]">
@@ -626,7 +625,7 @@ export function CreateEditOrderModal({
                     <button
                       type="button"
                       onClick={handleAddCustomItem}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white hover:bg-slate-50 text-slate-700 text-[11px] font-semibold border border-[#E2E8F0] transition-colors cursor-pointer"
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 sm:py-1 min-h-[36px] sm:min-h-0 rounded-lg bg-white hover:bg-slate-50 text-slate-700 text-[11px] font-semibold border border-[#E2E8F0] transition-colors cursor-pointer"
                     >
                       <Plus className="w-3 h-3 text-[#1D63ED]" />
                       <span>{isRTL ? 'إضافة منتج' : 'Add Item'}</span>
@@ -697,18 +696,18 @@ export function CreateEditOrderModal({
                         </div>
                       </div>
                       <div className="sm:col-span-2 flex items-center justify-between sm:justify-end gap-2">
-                        <BidiText className="font-mono text-xs font-semibold text-slate-800 tabular-nums">
-                          {formatEGP(item.quantity * item.unitPrice, lang)}
-                        </BidiText>
+                        <CurrencyText
+                          amount={item.quantity * item.unitPrice}
+                          className="font-mono text-xs font-semibold text-slate-800 tabular-nums"
+                        />
                         {items.length > 1 && (
-                          <button
-                            type="button"
+                          <Button
+                            variant="danger-icon"
                             onClick={() => handleRemoveItem(idx)}
                             aria-label={isRTL ? 'حذف المنتج' : 'Remove item'}
-                            className="p-1 text-slate-500 hover:text-rose-700 rounded cursor-pointer"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
+                            tooltip={isRTL ? 'حذف المنتج' : 'Remove item'}
+                            icon={<Trash2 className="w-3.5 h-3.5" />}
+                          />
                         )}
                       </div>
                     </div>
@@ -816,50 +815,48 @@ export function CreateEditOrderModal({
             </form>
 
             {/* Footer Summary & Submit */}
-            <div className="px-6 py-4 border-t border-[#E2E8F0] bg-[#F8FAFC] flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
+            <div className="px-4 sm:px-6 py-4 border-t border-[#E2E8F0] bg-[#F8FAFC] flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
               <div className="flex flex-wrap items-center gap-4 text-xs">
-                <span className="text-slate-600">
-                  {isRTL ? 'المجموع الفرعي:' : 'Subtotal:'}{' '}
-                  <BidiText className="font-mono font-semibold text-slate-900 tabular-nums">
-                    {formatEGP(subtotal, lang)}
-                  </BidiText>
+                <span className="text-slate-600 inline-flex items-center gap-1.5">
+                  <span>{isRTL ? 'المجموع الفرعي:' : 'Subtotal:'}</span>
+                  <CurrencyText
+                    amount={subtotal}
+                    className="font-mono font-semibold text-slate-900 tabular-nums"
+                  />
                 </span>
-                <span className="text-slate-600">
-                  {isRTL ? 'الإجمالي:' : 'Total:'}{' '}
-                  <BidiText className="font-mono text-sm font-bold text-[#1552CC] tabular-nums">
-                    {formatEGP(total, lang)}
-                  </BidiText>
+                <span className="text-slate-600 inline-flex items-center gap-1.5">
+                  <span>{isRTL ? 'الإجمالي:' : 'Total:'}</span>
+                  <CurrencyText
+                    amount={total}
+                    className="font-mono text-sm font-bold text-[#1552CC] tabular-nums"
+                  />
                 </span>
               </div>
 
               <div className="flex items-center gap-2.5 justify-end">
-                <button
-                  type="button"
+                <Button
+                  variant="secondary"
+                  size="sm"
                   disabled={isSaving}
                   onClick={onClose}
-                  className="px-4 py-2 rounded-xl border border-[#E2E8F0] bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer"
                 >
                   {isRTL ? 'إلغاء' : 'Cancel'}
-                </button>
-                <motion.button
+                </Button>
+                <Button
                   type="submit"
                   form="wasla-order-form"
-                  whileHover={{ scale: 1.02 }}
-                  whileTap={{ scale: 0.97 }}
-                  disabled={isSaving}
-                  className="px-5 py-2 rounded-xl bg-[#1D63ED] hover:bg-[#1552CC] text-white text-xs font-semibold shadow-sm shadow-[#1D63ED]/25 inline-flex items-center gap-2 cursor-pointer disabled:opacity-70"
+                  variant="primary"
+                  size="sm"
+                  loading={isSaving}
                 >
-                  {isSaving && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                  <span>
-                    {isEditing
-                      ? isRTL
-                        ? 'حفظ التعديلات'
-                        : 'Save Changes'
-                      : isRTL
-                      ? 'إنشاء الطلب'
-                      : 'Create Order'}
-                  </span>
-                </motion.button>
+                  {isEditing
+                    ? isRTL
+                      ? 'حفظ التعديلات'
+                      : 'Save Changes'
+                    : isRTL
+                    ? 'إنشاء الطلب'
+                    : 'Create Order'}
+                </Button>
               </div>
             </div>
           </motion.div>
