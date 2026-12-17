@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AnimatePresence,
+  MotionConfig,
   motion,
   useMotionValue,
   useReducedMotion,
@@ -78,21 +79,6 @@ export function AuthPortalScreen({
     if (signupEl) signupEl.inert = !isSignup;
   }, [isSignup]);
 
-  // Detect desktop viewport width (>= 768px) cleanly like HeroWorkspaceStage
-  const [isDesktopViewport, setIsDesktopViewport] = useState<boolean>(() => {
-    if (typeof window === 'undefined') return true;
-    return window.matchMedia('(min-width: 768px)').matches;
-  });
-
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const mq = window.matchMedia('(min-width: 768px)');
-    const sync = () => setIsDesktopViewport(mq.matches);
-    sync();
-    mq.addEventListener('change', sync);
-    return () => mq.removeEventListener('change', sync);
-  }, []);
-
   // Pause idle float & hover ONLY on actual Login <-> Signup transitions (StrictMode-safe)
   const [isSliding, setIsSliding] = useState(false);
   const prevSlideModeRef = useRef<'login' | 'signup'>(mode);
@@ -100,16 +86,12 @@ export function AuthPortalScreen({
   useEffect(() => {
     if (prevSlideModeRef.current === mode) return;
     prevSlideModeRef.current = mode;
-    if (prefersReduced) {
-      setIsSliding(false);
-      return;
-    }
     setIsSliding(true);
     const timer = window.setTimeout(() => {
       setIsSliding(false);
     }, 950);
     return () => window.clearTimeout(timer);
-  }, [mode, prefersReduced]);
+  }, [mode]);
 
   // Move focus cleanly to the active form's first field or heading when mode switches
   useEffect(() => {
@@ -186,9 +168,7 @@ export function AuthPortalScreen({
               style={{
                 animationPlayState: isSliding ? 'paused' : 'running',
               }}
-              className={`mt-3 rounded-2xl bg-white/12 backdrop-blur-md border border-white/20 px-3.5 py-2.5 flex items-center justify-between gap-3 will-change-transform ${
-                prefersReduced ? '' : 'wasla-auth-float-mobile'
-              }`}
+              className="mt-3 rounded-2xl bg-white/12 backdrop-blur-md border border-white/20 px-3.5 py-2.5 flex items-center justify-between gap-3 will-change-transform wasla-auth-float-mobile"
             >
               {isSignup ? (
                 <>
@@ -358,8 +338,6 @@ export function AuthPortalScreen({
           <AuthVisualPanel
             isSignup={isSignup}
             isSliding={isSliding}
-            isDesktopViewport={isDesktopViewport}
-            prefersReduced={Boolean(prefersReduced)}
             dirSign={dirSign}
             panelSlideX={panelSlideX}
             isRTL={isRTL}
@@ -379,8 +357,6 @@ type CardId = 'analytics' | 'order' | 'dashboard';
 interface AuthVisualPanelProps {
   isSignup: boolean;
   isSliding: boolean;
-  isDesktopViewport: boolean;
-  prefersReduced: boolean;
   dirSign: 1 | -1;
   panelSlideX: string;
   isRTL: boolean;
@@ -393,8 +369,6 @@ interface AuthVisualPanelProps {
 function AuthVisualPanel({
   isSignup,
   isSliding,
-  isDesktopViewport,
-  prefersReduced,
   dirSign,
   panelSlideX,
   isRTL,
@@ -404,10 +378,9 @@ function AuthVisualPanel({
   statusLabel,
 }: AuthVisualPanelProps) {
   const panelSurfaceRef = useRef<HTMLDivElement>(null);
-  const lastTouchTimeRef = useRef(0);
   const [hoveredCard, setHoveredCard] = useState<CardId | null>(null);
 
-  const allowInteractiveMotion = isDesktopViewport && !prefersReduced && !isSliding;
+  const allowInteractiveMotion = !isSliding;
 
   // Always-bound per-card parallax springs (front: 12px, middle: 7px, back: -4px)
   // Using dedicated springs keeps MotionValue bindings active from mount with zero restarts
@@ -445,7 +418,7 @@ function AuthVisualPanel({
     rawGlowOpacity.set(0);
   };
 
-  // Clear hover & spring parallax back to rest whenever sliding starts or reduced motion toggles
+  // Clear hover & spring parallax back to rest whenever the panel slides
   useEffect(() => {
     if (!allowInteractiveMotion) {
       resetPointerMotion();
@@ -453,15 +426,8 @@ function AuthVisualPanel({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [allowInteractiveMotion]);
 
-  const isRecentTouch = () => Date.now() - lastTouchTimeRef.current < 800;
-
-  const handlePanelTouchStart = () => {
-    lastTouchTimeRef.current = Date.now();
-    resetPointerMotion();
-  };
-
-  const handlePanelMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (!allowInteractiveMotion || isRecentTouch()) return;
+  const handlePanelPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!allowInteractiveMotion || e.pointerType === 'touch') return;
     const rect = panelSurfaceRef.current?.getBoundingClientRect();
     if (!rect || rect.width === 0 || rect.height === 0) return;
 
@@ -485,12 +451,12 @@ function AuthVisualPanel({
     rawGlowOpacity.set(1);
   };
 
-  const handlePanelMouseLeave = () => {
+  const handlePanelPointerLeave = () => {
     resetPointerMotion();
   };
 
-  const cardHoverEnter = (id: CardId) => {
-    if (!allowInteractiveMotion || isRecentTouch()) return;
+  const cardHoverEnter = (id: CardId, pointerType?: string) => {
+    if (!allowInteractiveMotion || pointerType === 'touch') return;
     setHoveredCard(id);
   };
 
@@ -518,50 +484,45 @@ function AuthVisualPanel({
   };
 
   return (
-    <motion.div
-      initial={false}
-      animate={{ x: panelSlideX }}
-      transition={
-        prefersReduced
-          ? { duration: 0.01 }
-          : { duration: PANEL_SLIDE_DURATION, ease: PANEL_SLIDE_EASE }
-      }
-      aria-hidden="true"
-      className="absolute inset-y-0 start-0 w-1/2 p-3 z-20 transform-gpu will-change-transform"
-    >
-      <div
-        ref={panelSurfaceRef}
-        onTouchStart={handlePanelTouchStart}
-        onMouseMove={handlePanelMouseMove}
-        onMouseLeave={handlePanelMouseLeave}
-        className="relative h-full w-full rounded-[32px] overflow-hidden bg-gradient-to-br from-[#1D63ED] via-[#1346B5] to-[#0B1736] p-6 lg:p-7 flex flex-col justify-between gap-2 shadow-[0_24px_65px_-20px_rgba(15,23,42,0.45)]"
+    <MotionConfig reducedMotion="never">
+      <motion.div
+        initial={false}
+        animate={{ x: panelSlideX }}
+        transition={{ duration: PANEL_SLIDE_DURATION, ease: PANEL_SLIDE_EASE }}
+        aria-hidden="true"
+        className="absolute inset-y-0 start-0 w-1/2 p-3 z-20 transform-gpu will-change-transform"
       >
-        {/* Crisp subtle geometric grid + depth radials (no blur filter during GPU slide) */}
-        <div className="absolute inset-0 pointer-events-none opacity-20">
-          <svg className="w-full h-full" xmlns="http://www.w3.org/2000/svg">
-            <defs>
-              <pattern
-                id="wasla-auth-panel-grid"
-                width="44"
-                height="44"
-                patternUnits="userSpaceOnUse"
-              >
-                <path
-                  d="M 44 0 L 0 0 0 44"
-                  fill="none"
-                  stroke="rgba(255,255,255,0.22)"
-                  strokeWidth="1"
-                />
-              </pattern>
-            </defs>
-            <rect width="100%" height="100%" fill="url(#wasla-auth-panel-grid)" />
-          </svg>
-        </div>
-        <div className="absolute -top-24 -end-24 w-96 h-96 rounded-full pointer-events-none bg-[radial-gradient(circle,rgba(56,189,248,0.34)_0%,transparent_70%)]" />
-        <div className="absolute -bottom-28 -start-20 w-96 h-96 rounded-full pointer-events-none bg-[radial-gradient(circle,rgba(99,102,241,0.36)_0%,transparent_70%)]" />
+        <div
+          ref={panelSurfaceRef}
+          onPointerMove={handlePanelPointerMove}
+          onPointerLeave={handlePanelPointerLeave}
+          className="relative h-full w-full rounded-[32px] overflow-hidden bg-gradient-to-br from-[#1D63ED] via-[#1346B5] to-[#0B1736] p-6 lg:p-7 flex flex-col justify-between gap-2 shadow-[0_24px_65px_-20px_rgba(15,23,42,0.45)]"
+        >
+          {/* Crisp subtle geometric grid + depth radials (no blur filter during GPU slide) */}
+          <div className="absolute inset-0 pointer-events-none opacity-20">
+            <svg className="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <pattern
+                  id="wasla-auth-panel-grid"
+                  width="44"
+                  height="44"
+                  patternUnits="userSpaceOnUse"
+                >
+                  <path
+                    d="M 44 0 L 0 0 0 44"
+                    fill="none"
+                    stroke="rgba(255,255,255,0.22)"
+                    strokeWidth="1"
+                  />
+                </pattern>
+              </defs>
+              <rect width="100%" height="100%" fill="url(#wasla-auth-panel-grid)" />
+            </svg>
+          </div>
+          <div className="absolute -top-24 -end-24 w-96 h-96 rounded-full pointer-events-none bg-[radial-gradient(circle,rgba(56,189,248,0.34)_0%,transparent_70%)]" />
+          <div className="absolute -bottom-28 -start-20 w-96 h-96 rounded-full pointer-events-none bg-[radial-gradient(circle,rgba(99,102,241,0.36)_0%,transparent_70%)]" />
 
-        {/* Subtle desktop cursor-following soft panel glow (transform & opacity only) */}
-        {isDesktopViewport && !prefersReduced && (
+          {/* Subtle desktop cursor-following soft panel glow (transform & opacity only) */}
           <motion.div
             style={{
               x: smoothGlowX,
@@ -570,442 +531,379 @@ function AuthVisualPanel({
             }}
             className="pointer-events-none absolute top-0 left-0 w-[320px] h-[320px] rounded-full bg-[radial-gradient(circle,rgba(147,197,253,0.24)_0%,rgba(56,189,248,0.1)_42%,transparent_72%)] transform-gpu will-change-transform"
           />
-        )}
 
-        {/* Top Brand & Contextual Headline */}
-        <div className="relative z-10 space-y-2.5 shrink-0 pointer-events-none">
-          <WaslaLogo size="sm" variant="light" />
+          {/* Top Brand & Contextual Headline */}
+          <div className="relative z-10 space-y-2.5 shrink-0 pointer-events-none">
+            <WaslaLogo size="sm" variant="light" />
 
-          <div className="relative min-h-[76px]">
-            <motion.div
-              initial={false}
-              animate={
-                prefersReduced
-                  ? { opacity: !isSignup ? 1 : 0 }
-                  : { opacity: !isSignup ? 1 : 0, y: !isSignup ? 0 : -10 }
-              }
-              transition={{
-                duration: prefersReduced ? 0.08 : 0.36,
-                delay: !isSignup && !prefersReduced ? 0.14 : 0,
-                ease: FAST_EASE,
-              }}
-              className={!isSignup ? 'relative' : 'absolute inset-0 pointer-events-none'}
-            >
-              <p className="text-xs font-medium tracking-wide text-blue-100/90 mb-1">
-                {isRTL ? 'لوحة متابعة المبيعات والطلبات' : 'Merchant Command Center'}
-              </p>
-              <h2
-                className={`font-display text-xl lg:text-2xl font-bold text-white leading-[1.28] ${
-                  isRTL ? '' : 'tracking-tight'
-                } text-balance`}
+            <div className="relative min-h-[76px]">
+              <motion.div
+                initial={false}
+                animate={{ opacity: !isSignup ? 1 : 0, y: !isSignup ? 0 : -10 }}
+                transition={{
+                  duration: 0.36,
+                  delay: !isSignup ? 0.14 : 0,
+                  ease: FAST_EASE,
+                }}
+                className={!isSignup ? 'relative' : 'absolute inset-0 pointer-events-none'}
               >
-                {isRTL
-                  ? 'كل طلباتك، البث المباشر، ومبيعاتك في شاشة واحدة.'
-                  : 'Every order, live drop, and EGP metric in one calm view.'}
-              </h2>
-            </motion.div>
+                <p className="text-xs font-medium tracking-wide text-blue-100/90 mb-1">
+                  {isRTL ? 'لوحة متابعة المبيعات والطلبات' : 'Merchant Command Center'}
+                </p>
+                <h2
+                  className={`font-display text-xl lg:text-2xl font-bold text-white leading-[1.28] ${
+                    isRTL ? '' : 'tracking-tight'
+                  } text-balance`}
+                >
+                  {isRTL
+                    ? 'كل طلباتك، البث المباشر، ومبيعاتك في شاشة واحدة.'
+                    : 'Every order, live drop, and EGP metric in one calm view.'}
+                </h2>
+              </motion.div>
 
-            <motion.div
-              initial={false}
-              animate={
-                prefersReduced
-                  ? { opacity: isSignup ? 1 : 0 }
-                  : { opacity: isSignup ? 1 : 0, y: isSignup ? 0 : 10 }
-              }
-              transition={{
-                duration: prefersReduced ? 0.08 : 0.36,
-                delay: isSignup && !prefersReduced ? 0.14 : 0,
-                ease: FAST_EASE,
-              }}
-              className={isSignup ? 'relative' : 'absolute inset-0 pointer-events-none'}
-            >
-              <p className="text-xs font-medium tracking-wide text-blue-100/90 mb-1">
-                {isRTL ? 'إعداد المتجر بالجنيه المصري' : 'New Storefront Setup'}
-              </p>
-              <h2
-                className={`font-display text-xl lg:text-2xl font-bold text-white leading-[1.28] ${
-                  isRTL ? '' : 'tracking-tight'
-                } text-balance`}
+              <motion.div
+                initial={false}
+                animate={{ opacity: isSignup ? 1 : 0, y: isSignup ? 0 : 10 }}
+                transition={{
+                  duration: 0.36,
+                  delay: isSignup ? 0.14 : 0,
+                  ease: FAST_EASE,
+                }}
+                className={isSignup ? 'relative' : 'absolute inset-0 pointer-events-none'}
               >
-                {isRTL
-                  ? 'استقبل أول أوردر من إنستجرام أو واتساب في ثوانٍ.'
-                  : 'Record your first Instagram or WhatsApp order in seconds.'}
-              </h2>
-            </motion.div>
+                <p className="text-xs font-medium tracking-wide text-blue-100/90 mb-1">
+                  {isRTL ? 'إعداد المتجر بالجنيه المصري' : 'New Storefront Setup'}
+                </p>
+                <h2
+                  className={`font-display text-xl lg:text-2xl font-bold text-white leading-[1.28] ${
+                    isRTL ? '' : 'tracking-tight'
+                  } text-balance`}
+                >
+                  {isRTL
+                    ? 'استقبل أول أوردر من إنستجرام أو واتساب في ثوانٍ.'
+                    : 'Record your first Instagram or WhatsApp order in seconds.'}
+                </h2>
+              </motion.div>
+            </div>
           </div>
-        </div>
 
-        {/* 3 Stacked Floating Cards (strictly 1 transform job per wrapper) */}
-        <div className="relative z-10 my-auto shrink-0 flex items-center justify-center pointer-events-none">
-          <div className="relative w-full max-w-[380px] h-[228px] lg:h-[244px] scale-[0.84] lg:scale-[0.93] origin-center pointer-events-none">
-            {/* =================================================================
-                CARD 1: Analytics Card (Back Layer — 180ms behind panel)
-                ================================================================= */}
-            {/* Outer Wrapper: Position + Restack zIndex + Slide Stagger */}
-            <motion.div
-              initial={false}
-              animate={
-                prefersReduced
-                  ? {
-                      x: -34 * dirSign,
-                      y: -16,
-                      scale: 0.9,
-                      rotate: -7 * dirSign,
-                    }
-                  : {
-                      x: (isSignup ? -38 : -34) * dirSign,
-                      y: isSignup ? -20 : -14,
-                      scale: isSignup ? 0.91 : 0.89,
-                      rotate: (isSignup ? -8 : -6) * dirSign,
-                    }
-              }
-              transition={
-                prefersReduced
-                  ? { duration: 0.01 }
-                  : { duration: 0.82, delay: 0.18, ease: PANEL_SLIDE_EASE }
-              }
-              style={{ zIndex: analyticsHover.isHovered ? 45 : 10 }}
-              className="absolute inset-x-8 top-0 pointer-events-none transform-gpu will-change-transform"
-            >
-              {/* Middle Wrapper: Mouse Parallax */}
+          {/* 3 Stacked Floating Cards (strictly 1 transform job per wrapper) */}
+          <div className="relative z-10 my-auto shrink-0 flex items-center justify-center pointer-events-none">
+            <div className="relative w-full max-w-[380px] h-[228px] lg:h-[244px] scale-[0.84] lg:scale-[0.93] origin-center pointer-events-none">
+              {/* =================================================================
+                  CARD 1: Analytics Card (Back Layer — 180ms behind panel)
+                  ================================================================= */}
+              {/* Outer Wrapper: Position + Restack zIndex + Slide Stagger */}
               <motion.div
-                style={{ x: analyticsParallaxX, y: analyticsParallaxY }}
-                className="pointer-events-none transform-gpu will-change-transform"
+                initial={false}
+                animate={{
+                  x: (isSignup ? -38 : -34) * dirSign,
+                  y: isSignup ? -20 : -14,
+                  scale: isSignup ? 0.91 : 0.89,
+                  rotate: (isSignup ? -8 : -6) * dirSign,
+                }}
+                transition={{ duration: 0.82, delay: 0.18, ease: PANEL_SLIDE_EASE }}
+                style={{ zIndex: analyticsHover.isHovered ? 45 : 10 }}
+                className="absolute inset-x-8 top-0 pointer-events-none transform-gpu will-change-transform"
               >
-                {/* Inner Wrapper: CSS Idle Float */}
-                <div
-                  style={floatPlayState}
-                  className={`pointer-events-none will-change-transform ${
-                    prefersReduced ? '' : 'wasla-auth-float-back'
-                  }`}
+                {/* Middle Wrapper: Mouse Parallax */}
+                <motion.div
+                  style={{ x: analyticsParallaxX, y: analyticsParallaxY }}
+                  className="pointer-events-none transform-gpu will-change-transform"
                 >
-                  {/* Card Face: Hover Scale, Opacity Dimming & Deep Shadow */}
-                  <motion.div
-                    onMouseEnter={() => cardHoverEnter('analytics')}
-                    onMouseLeave={() => cardHoverLeave('analytics')}
-                    animate={
-                      prefersReduced
-                        ? { scale: 1, opacity: 1, y: 0 }
-                        : {
-                            scale: analyticsHover.scale,
-                            opacity: analyticsHover.opacity,
-                            y: analyticsHover.y,
-                          }
-                    }
-                    transition={{ duration: 0.22, ease: FAST_EASE }}
-                    className="relative pointer-events-auto cursor-default bg-slate-900 text-white rounded-2xl p-3.5 border border-white/15 shadow-[0_20px_45px_-16px_rgba(15,23,42,0.65)] transform-gpu will-change-transform"
+                  {/* Inner Wrapper: CSS Idle Float */}
+                  <div
+                    style={floatPlayState}
+                    className="pointer-events-none will-change-transform wasla-auth-float-back"
                   >
-                    <div
-                      aria-hidden="true"
-                      className={`pointer-events-none absolute -inset-px rounded-2xl shadow-[0_34px_75px_-12px_rgba(8,14,34,0.82)] transition-opacity duration-200 ${
-                        analyticsHover.isHovered ? 'opacity-100' : 'opacity-0'
-                      }`}
-                    />
-                    <div className="relative z-10 flex items-center justify-between text-[11px] text-blue-200">
-                      <span className="inline-flex items-center gap-1.5 font-semibold">
-                        <BarChart3 className="w-3.5 h-3.5 text-sky-300" />
-                        {isRTL ? 'تحليلات المتجر' : 'Store Analytics'}
-                      </span>
-                      <span className="font-mono font-semibold text-emerald-300 tabular-nums">
-                        <BidiText>{metrics.collectionRate}%</BidiText>{' '}
-                        {isRTL ? 'تحصيل' : 'paid'}
-                      </span>
-                    </div>
-                    <div className="relative z-10 mt-2 flex items-end justify-between gap-3">
-                      <div>
-                        <p className="text-[11px] text-slate-400">
-                          {isRTL ? 'إجمالي المبيعات' : 'Active Revenue'}
-                        </p>
-                        <p className="font-display text-base font-bold text-white tabular-nums">
-                          <CurrencyText amount={metrics.totalRevenue} />
-                        </p>
-                      </div>
-                      <div className="flex items-end gap-1 h-7" aria-hidden="true">
-                        <span className="w-2 h-2.5 rounded-sm bg-blue-400/50" />
-                        <span className="w-2 h-4 rounded-sm bg-blue-400/70" />
-                        <span className="w-2 h-3.5 rounded-sm bg-blue-400/60" />
-                        <span className="w-2 h-6 rounded-sm bg-sky-300" />
-                        <span className="w-2 h-7 rounded-sm bg-emerald-400" />
-                      </div>
-                    </div>
-                  </motion.div>
-                </div>
-              </motion.div>
-            </motion.div>
-
-            {/* =================================================================
-                CARD 2: New Order Card #WSL-4084 (Front on Signup — 120ms behind panel)
-                ================================================================= */}
-            <motion.div
-              initial={false}
-              animate={
-                prefersReduced
-                  ? {
-                      x: isSignup ? 0 : 36 * dirSign,
-                      y: isSignup ? 36 : 4,
-                      scale: isSignup ? 1 : 0.93,
-                      rotate: isSignup ? 0 : 7 * dirSign,
-                    }
-                  : {
-                      x: isSignup ? 0 : 36 * dirSign,
-                      y: isSignup ? 36 : 12,
-                      scale: isSignup ? 1 : 0.93,
-                      rotate: isSignup ? -1 * dirSign : 7 * dirSign,
-                    }
-              }
-              transition={
-                prefersReduced
-                  ? { duration: 0.01 }
-                  : { duration: 0.82, delay: 0.12, ease: PANEL_SLIDE_EASE }
-              }
-              style={{ zIndex: orderHover.isHovered ? 45 : isSignup ? 30 : 20 }}
-              className="absolute inset-x-6 top-2 pointer-events-none transform-gpu will-change-transform"
-            >
-              <motion.div
-                style={{ x: orderParallaxX, y: orderParallaxY }}
-                className="pointer-events-none transform-gpu will-change-transform"
-              >
-                <div
-                  style={floatPlayState}
-                  className={`pointer-events-none will-change-transform ${
-                    prefersReduced
-                      ? ''
-                      : isSignup
-                      ? 'wasla-auth-float-front'
-                      : 'wasla-auth-float-mid'
-                  }`}
-                >
-                  <motion.div
-                    onMouseEnter={() => cardHoverEnter('order')}
-                    onMouseLeave={() => cardHoverLeave('order')}
-                    animate={
-                      prefersReduced
-                        ? { scale: 1, opacity: 1, y: 0 }
-                        : {
-                            scale: orderHover.scale,
-                            opacity: orderHover.opacity,
-                            y: orderHover.y,
-                          }
-                    }
-                    transition={{ duration: 0.22, ease: FAST_EASE }}
-                    className="relative pointer-events-auto cursor-default bg-[#F8FAFF] rounded-2xl p-3.5 lg:p-4 border-2 border-white shadow-[0_24px_55px_-18px_rgba(15,23,42,0.5)] transform-gpu will-change-transform"
-                  >
-                    <div
-                      aria-hidden="true"
-                      className={`pointer-events-none absolute -inset-px rounded-2xl shadow-[0_36px_80px_-14px_rgba(15,23,42,0.68)] transition-opacity duration-200 ${
-                        orderHover.isHovered ? 'opacity-100' : 'opacity-0'
-                      }`}
-                    />
-                    <div className="relative z-10 flex items-center justify-between gap-2">
-                      <div className="inline-flex items-center gap-1.5 min-w-0">
-                        <span className="relative inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-blue-50 text-[#1552CC] border border-blue-200/80 text-[11px] font-bold shrink-0">
-                          {!prefersReduced && (
-                            <span
-                              aria-hidden="true"
-                              className="pointer-events-none absolute -inset-0.5 rounded-full border border-[#1D63ED]/55 bg-[#1D63ED]/15 wasla-auth-pill-pulse transform-gpu will-change-transform"
-                            />
-                          )}
-                          <Sparkles className="relative z-10 w-3 h-3" />
-                          <span className="relative z-10">{isRTL ? 'طلب جديد' : 'New Order'}</span>
+                    {/* Card Face: Hover Scale, Opacity Dimming & Deep Shadow */}
+                    <motion.div
+                      onPointerEnter={(e) => cardHoverEnter('analytics', e.pointerType)}
+                      onPointerLeave={() => cardHoverLeave('analytics')}
+                      animate={{
+                        scale: analyticsHover.scale,
+                        opacity: analyticsHover.opacity,
+                        y: analyticsHover.y,
+                      }}
+                      transition={{ duration: 0.22, ease: FAST_EASE }}
+                      className="relative pointer-events-auto cursor-default bg-slate-900 text-white rounded-2xl p-3.5 border border-white/15 shadow-[0_20px_45px_-16px_rgba(15,23,42,0.65)] transform-gpu will-change-transform"
+                    >
+                      <div
+                        aria-hidden="true"
+                        className={`wasla-auth-card-shadow pointer-events-none absolute -inset-px rounded-2xl shadow-[0_34px_75px_-12px_rgba(8,14,34,0.82)] transition-opacity duration-200 ${
+                          analyticsHover.isHovered ? 'opacity-100' : 'opacity-0'
+                        }`}
+                      />
+                      <div className="relative z-10 flex items-center justify-between text-[11px] text-blue-200">
+                        <span className="inline-flex items-center gap-1.5 font-semibold">
+                          <BarChart3 className="w-3.5 h-3.5 text-sky-300" />
+                          {isRTL ? 'تحليلات المتجر' : 'Store Analytics'}
                         </span>
-                        <BidiText className="font-mono text-xs font-bold text-slate-900 shrink-0">
-                          {latestOrder.id}
-                        </BidiText>
+                        <span className="font-mono font-semibold text-emerald-300 tabular-nums">
+                          <BidiText>{metrics.collectionRate}%</BidiText>{' '}
+                          {isRTL ? 'تحصيل' : 'paid'}
+                        </span>
                       </div>
-                      <span className="px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-[11px] font-semibold shrink-0">
-                        {statusLabel(latestOrder.status)}
-                      </span>
-                    </div>
-
-                    <div className="relative z-10 mt-2.5 flex items-center justify-between gap-3">
-                      <div className="min-w-0">
-                        <p className="font-display text-base font-bold text-slate-900 truncate">
-                          {latestOrder.customerName}
-                        </p>
-                        <p className="text-xs text-slate-600 mt-0.5 truncate">
-                          {localizeCity(latestOrder.city, lang)} ·{' '}
-                          {isRTL ? '٢ منتج · إنستا باي' : '2 items · InstaPay'}
-                        </p>
-                      </div>
-                      <p className="font-mono text-sm font-bold text-[#1D63ED] shrink-0 tabular-nums">
-                        <CurrencyText amount={latestOrder.total} />
-                      </p>
-                    </div>
-
-                    <div className="relative z-10 mt-2.5 pt-2 border-t border-blue-100 flex items-center justify-between text-[11px] text-slate-600">
-                      <span className="inline-flex items-center gap-1.5 text-slate-700 font-medium">
-                        <Instagram className="w-3.5 h-3.5 text-pink-600" />
-                        <span>Instagram</span>
-                      </span>
-                      <span className="inline-flex items-center gap-1 text-emerald-700 font-semibold">
-                        <CheckCircle2 className="w-3.5 h-3.5" />
-                        {isRTL ? 'مدفوع' : 'Paid'}
-                      </span>
-                    </div>
-                  </motion.div>
-                </div>
-              </motion.div>
-            </motion.div>
-
-            {/* =================================================================
-                CARD 3: Mini Dashboard Card (Front on Login — 60ms behind panel)
-                ================================================================= */}
-            <motion.div
-              initial={false}
-              animate={
-                prefersReduced
-                  ? {
-                      x: isSignup ? -24 * dirSign : 0,
-                      y: isSignup ? 10 : 44,
-                      scale: isSignup ? 0.93 : 1,
-                      rotate: isSignup ? -5 * dirSign : 0,
-                    }
-                  : {
-                      x: isSignup ? -24 * dirSign : 0,
-                      y: isSignup ? 2 : 44,
-                      scale: isSignup ? 0.93 : 1,
-                      rotate: isSignup ? -5 * dirSign : 1 * dirSign,
-                    }
-              }
-              transition={
-                prefersReduced
-                  ? { duration: 0.01 }
-                  : { duration: 0.82, delay: 0.06, ease: PANEL_SLIDE_EASE }
-              }
-              style={{ zIndex: dashboardHover.isHovered ? 45 : isSignup ? 20 : 30 }}
-              className="absolute inset-x-6 top-2 pointer-events-none transform-gpu will-change-transform"
-            >
-              <motion.div
-                style={{ x: dashboardParallaxX, y: dashboardParallaxY }}
-                className="pointer-events-none transform-gpu will-change-transform"
-              >
-                <div
-                  style={floatPlayState}
-                  className={`pointer-events-none will-change-transform ${
-                    prefersReduced
-                      ? ''
-                      : isSignup
-                      ? 'wasla-auth-float-mid'
-                      : 'wasla-auth-float-front'
-                  }`}
-                >
-                  <motion.div
-                    onMouseEnter={() => cardHoverEnter('dashboard')}
-                    onMouseLeave={() => cardHoverLeave('dashboard')}
-                    animate={
-                      prefersReduced
-                        ? { scale: 1, opacity: 1, y: 0 }
-                        : {
-                            scale: dashboardHover.scale,
-                            opacity: dashboardHover.opacity,
-                            y: dashboardHover.y,
-                          }
-                    }
-                    transition={{ duration: 0.22, ease: FAST_EASE }}
-                    className="relative pointer-events-auto cursor-default bg-white rounded-2xl p-3.5 lg:p-4 border-2 border-white shadow-[0_26px_60px_-18px_rgba(15,23,42,0.55)] transform-gpu will-change-transform"
-                  >
-                    <div
-                      aria-hidden="true"
-                      className={`pointer-events-none absolute -inset-px rounded-2xl shadow-[0_38px_82px_-14px_rgba(15,23,42,0.72)] transition-opacity duration-200 ${
-                        dashboardHover.isHovered ? 'opacity-100' : 'opacity-0'
-                      }`}
-                    />
-                    <div className="relative z-10 flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2 min-w-0">
-                        <div className="w-7 h-7 rounded-lg bg-blue-50 text-[#1D63ED] flex items-center justify-center shrink-0">
-                          <Store className="w-3.5 h-3.5" />
-                        </div>
-                        <div className="min-w-0">
-                          <p className="text-[11px] font-medium text-slate-500 truncate">
-                            {isRTL ? 'المتجر التجريبي' : 'Demo Store'}
+                      <div className="relative z-10 mt-2 flex items-end justify-between gap-3">
+                        <div>
+                          <p className="text-[11px] text-slate-400">
+                            {isRTL ? 'إجمالي المبيعات' : 'Active Revenue'}
                           </p>
-                          <p className="font-display text-base lg:text-lg font-bold text-slate-900 leading-tight tabular-nums">
+                          <p className="font-display text-base font-bold text-white tabular-nums">
                             <CurrencyText amount={metrics.totalRevenue} />
                           </p>
                         </div>
+                        <div className="flex items-end gap-1 h-7" aria-hidden="true">
+                          <span className="w-2 h-2.5 rounded-sm bg-blue-400/50" />
+                          <span className="w-2 h-4 rounded-sm bg-blue-400/70" />
+                          <span className="w-2 h-3.5 rounded-sm bg-blue-400/60" />
+                          <span className="w-2 h-6 rounded-sm bg-sky-300" />
+                          <span className="w-2 h-7 rounded-sm bg-emerald-400" />
+                        </div>
                       </div>
-                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 text-[11px] font-semibold border border-emerald-200/80 shrink-0 tabular-nums">
-                        <TrendingUp className="w-3 h-3" />
-                        <BidiText>{metrics.totalOrders}</BidiText>
-                        <span>{isRTL ? 'طلب' : 'orders'}</span>
-                      </span>
-                    </div>
-
-                    <div className="relative z-10 h-12 w-full mt-2">
-                      <svg
-                        viewBox="0 0 320 64"
-                        className="w-full h-full overflow-visible"
-                        fill="none"
-                      >
-                        <defs>
-                          <linearGradient id="authMiniDashFill" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="0%" stopColor="#1D63ED" stopOpacity="0.2" />
-                            <stop offset="100%" stopColor="#1D63ED" stopOpacity="0" />
-                          </linearGradient>
-                        </defs>
-                        <motion.path
-                          d="M 0 52 C 42 46, 70 32, 112 36 C 154 40, 182 18, 224 22 C 264 26, 290 10, 320 6 L 320 64 L 0 64 Z"
-                          fill="url(#authMiniDashFill)"
-                          initial={prefersReduced ? false : { opacity: 0 }}
-                          animate={{ opacity: 1 }}
-                          transition={{
-                            duration: prefersReduced ? 0.01 : 0.55,
-                            delay: prefersReduced ? 0 : 0.65,
-                            ease: 'easeOut',
-                          }}
-                        />
-                        <motion.path
-                          d="M 0 52 C 42 46, 70 32, 112 36 C 154 40, 182 18, 224 22 C 264 26, 290 10, 320 6"
-                          stroke="#1D63ED"
-                          strokeWidth="2.5"
-                          strokeLinecap="round"
-                          initial={prefersReduced ? false : { pathLength: 0, opacity: 0.3 }}
-                          animate={{ pathLength: 1, opacity: 1 }}
-                          transition={{
-                            pathLength: {
-                              duration: prefersReduced ? 0.01 : 1.15,
-                              delay: prefersReduced ? 0 : 0.25,
-                              ease: [0.22, 1, 0.36, 1],
-                            },
-                            opacity: {
-                              duration: prefersReduced ? 0.01 : 0.25,
-                              delay: prefersReduced ? 0 : 0.25,
-                            },
-                          }}
-                        />
-                      </svg>
-                    </div>
-
-                    <div className="relative z-10 mt-1.5 pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-600 tabular-nums">
-                      <span>
-                        {isRTL ? 'تم التسليم:' : 'Delivered:'}{' '}
-                        <strong className="text-slate-900">
-                          <BidiText>{metrics.deliveredCount}</BidiText>
-                        </strong>
-                      </span>
-                      <span className="font-mono font-semibold text-slate-700">
-                        {currencyUnit(lang)}
-                      </span>
-                    </div>
-                  </motion.div>
-                </div>
+                    </motion.div>
+                  </div>
+                </motion.div>
               </motion.div>
-            </motion.div>
+
+              {/* =================================================================
+                  CARD 2: New Order Card #WSL-4084 (Front on Signup — 120ms behind panel)
+                  ================================================================= */}
+              {/* Outer Wrapper: Position + Restack zIndex + Slide Stagger */}
+              <motion.div
+                initial={false}
+                animate={{
+                  x: isSignup ? 0 : 36 * dirSign,
+                  y: isSignup ? 36 : 12,
+                  scale: isSignup ? 1 : 0.93,
+                  rotate: isSignup ? -1 * dirSign : 7 * dirSign,
+                }}
+                transition={{ duration: 0.82, delay: 0.12, ease: PANEL_SLIDE_EASE }}
+                style={{ zIndex: orderHover.isHovered ? 45 : isSignup ? 30 : 20 }}
+                className="absolute inset-x-6 top-2 pointer-events-none transform-gpu will-change-transform"
+              >
+                {/* Middle Wrapper: Mouse Parallax */}
+                <motion.div
+                  style={{ x: orderParallaxX, y: orderParallaxY }}
+                  className="pointer-events-none transform-gpu will-change-transform"
+                >
+                  {/* Inner Wrapper: CSS Idle Float */}
+                  <div
+                    style={floatPlayState}
+                    className={`pointer-events-none will-change-transform ${
+                      isSignup ? 'wasla-auth-float-front' : 'wasla-auth-float-mid'
+                    }`}
+                  >
+                    {/* Card Face: Hover Scale, Opacity Dimming & Deep Shadow */}
+                    <motion.div
+                      onPointerEnter={(e) => cardHoverEnter('order', e.pointerType)}
+                      onPointerLeave={() => cardHoverLeave('order')}
+                      animate={{
+                        scale: orderHover.scale,
+                        opacity: orderHover.opacity,
+                        y: orderHover.y,
+                      }}
+                      transition={{ duration: 0.22, ease: FAST_EASE }}
+                      className="relative pointer-events-auto cursor-default bg-[#F8FAFF] rounded-2xl p-3.5 lg:p-4 border-2 border-white shadow-[0_24px_55px_-18px_rgba(15,23,42,0.5)] transform-gpu will-change-transform"
+                    >
+                      <div
+                        aria-hidden="true"
+                        className={`wasla-auth-card-shadow pointer-events-none absolute -inset-px rounded-2xl shadow-[0_36px_80px_-14px_rgba(15,23,42,0.68)] transition-opacity duration-200 ${
+                          orderHover.isHovered ? 'opacity-100' : 'opacity-0'
+                        }`}
+                      />
+                      <div className="relative z-10 flex items-center justify-between gap-2">
+                        <div className="inline-flex items-center gap-1.5 min-w-0">
+                          <span className="relative inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-blue-50 text-[#1552CC] border border-blue-200/80 text-[11px] font-bold shrink-0">
+                            <span
+                              aria-hidden="true"
+                              className="pointer-events-none absolute -inset-0.5 rounded-full border border-[#1D63ED]/55 bg-[#1D63ED]/15 wasla-auth-pill-pulse will-change-transform"
+                            />
+                            <Sparkles className="relative z-10 w-3 h-3" />
+                            <span className="relative z-10">{isRTL ? 'طلب جديد' : 'New Order'}</span>
+                          </span>
+                          <BidiText className="font-mono text-xs font-bold text-slate-900 shrink-0">
+                            {latestOrder.id}
+                          </BidiText>
+                        </div>
+                        <span className="px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-[11px] font-semibold shrink-0">
+                          {statusLabel(latestOrder.status)}
+                        </span>
+                      </div>
+
+                      <div className="relative z-10 mt-2.5 flex items-center justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="font-display text-base font-bold text-slate-900 truncate">
+                            {latestOrder.customerName}
+                          </p>
+                          <p className="text-xs text-slate-600 mt-0.5 truncate">
+                            {localizeCity(latestOrder.city, lang)} ·{' '}
+                            {isRTL ? '٢ منتج · إنستا باي' : '2 items · InstaPay'}
+                          </p>
+                        </div>
+                        <p className="font-mono text-sm font-bold text-[#1D63ED] shrink-0 tabular-nums">
+                          <CurrencyText amount={latestOrder.total} />
+                        </p>
+                      </div>
+
+                      <div className="relative z-10 mt-2.5 pt-2 border-t border-blue-100 flex items-center justify-between text-[11px] text-slate-600">
+                        <span className="inline-flex items-center gap-1.5 text-slate-700 font-medium">
+                          <Instagram className="w-3.5 h-3.5 text-pink-600" />
+                          <span>Instagram</span>
+                        </span>
+                        <span className="inline-flex items-center gap-1 text-emerald-700 font-semibold">
+                          <CheckCircle2 className="w-3.5 h-3.5" />
+                          {isRTL ? 'مدفوع' : 'Paid'}
+                        </span>
+                      </div>
+                    </motion.div>
+                  </div>
+                </motion.div>
+              </motion.div>
+
+              {/* =================================================================
+                  CARD 3: Mini Dashboard Card (Front on Login — 60ms behind panel)
+                  ================================================================= */}
+              {/* Outer Wrapper: Position + Restack zIndex + Slide Stagger */}
+              <motion.div
+                initial={false}
+                animate={{
+                  x: isSignup ? -24 * dirSign : 0,
+                  y: isSignup ? 2 : 44,
+                  scale: isSignup ? 0.93 : 1,
+                  rotate: isSignup ? -5 * dirSign : 1 * dirSign,
+                }}
+                transition={{ duration: 0.82, delay: 0.06, ease: PANEL_SLIDE_EASE }}
+                style={{ zIndex: dashboardHover.isHovered ? 45 : isSignup ? 20 : 30 }}
+                className="absolute inset-x-6 top-2 pointer-events-none transform-gpu will-change-transform"
+              >
+                {/* Middle Wrapper: Mouse Parallax */}
+                <motion.div
+                  style={{ x: dashboardParallaxX, y: dashboardParallaxY }}
+                  className="pointer-events-none transform-gpu will-change-transform"
+                >
+                  {/* Inner Wrapper: CSS Idle Float */}
+                  <div
+                    style={floatPlayState}
+                    className={`pointer-events-none will-change-transform ${
+                      isSignup ? 'wasla-auth-float-mid' : 'wasla-auth-float-front'
+                    }`}
+                  >
+                    {/* Card Face: Hover Scale, Opacity Dimming & Deep Shadow */}
+                    <motion.div
+                      onPointerEnter={(e) => cardHoverEnter('dashboard', e.pointerType)}
+                      onPointerLeave={() => cardHoverLeave('dashboard')}
+                      animate={{
+                        scale: dashboardHover.scale,
+                        opacity: dashboardHover.opacity,
+                        y: dashboardHover.y,
+                      }}
+                      transition={{ duration: 0.22, ease: FAST_EASE }}
+                      className="relative pointer-events-auto cursor-default bg-white rounded-2xl p-3.5 lg:p-4 border-2 border-white shadow-[0_26px_60px_-18px_rgba(15,23,42,0.55)] transform-gpu will-change-transform"
+                    >
+                      <div
+                        aria-hidden="true"
+                        className={`wasla-auth-card-shadow pointer-events-none absolute -inset-px rounded-2xl shadow-[0_38px_82px_-14px_rgba(15,23,42,0.72)] transition-opacity duration-200 ${
+                          dashboardHover.isHovered ? 'opacity-100' : 'opacity-0'
+                        }`}
+                      />
+                      <div className="relative z-10 flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <div className="w-7 h-7 rounded-lg bg-blue-50 text-[#1D63ED] flex items-center justify-center shrink-0">
+                            <Store className="w-3.5 h-3.5" />
+                          </div>
+                          <div className="min-w-0">
+                            <p className="text-[11px] font-medium text-slate-500 truncate">
+                              {isRTL ? 'المتجر التجريبي' : 'Demo Store'}
+                            </p>
+                            <p className="font-display text-base lg:text-lg font-bold text-slate-900 leading-tight tabular-nums">
+                              <CurrencyText amount={metrics.totalRevenue} />
+                            </p>
+                          </div>
+                        </div>
+                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 text-[11px] font-semibold border border-emerald-200/80 shrink-0 tabular-nums">
+                          <TrendingUp className="w-3 h-3" />
+                          <BidiText>{metrics.totalOrders}</BidiText>
+                          <span>{isRTL ? 'طلب' : 'orders'}</span>
+                        </span>
+                      </div>
+
+                      <div className="relative z-10 h-12 w-full mt-2">
+                        <svg
+                          viewBox="0 0 320 64"
+                          className="w-full h-full overflow-visible"
+                          fill="none"
+                        >
+                          <defs>
+                            <linearGradient id="authMiniDashFill" x1="0" y1="0" x2="0" y2="1">
+                              <stop offset="0%" stopColor="#1D63ED" stopOpacity="0.2" />
+                              <stop offset="100%" stopColor="#1D63ED" stopOpacity="0" />
+                            </linearGradient>
+                          </defs>
+                          <motion.path
+                            d="M 0 52 C 42 46, 70 32, 112 36 C 154 40, 182 18, 224 22 C 264 26, 290 10, 320 6 L 320 64 L 0 64 Z"
+                            fill="url(#authMiniDashFill)"
+                            initial={{ opacity: 0 }}
+                            animate={{ opacity: 1 }}
+                            transition={{
+                              duration: 0.55,
+                              delay: 0.65,
+                              ease: 'easeOut',
+                            }}
+                          />
+                          <motion.path
+                            d="M 0 52 C 42 46, 70 32, 112 36 C 154 40, 182 18, 224 22 C 264 26, 290 10, 320 6"
+                            stroke="#1D63ED"
+                            strokeWidth="2.5"
+                            strokeLinecap="round"
+                            initial={{ pathLength: 0, opacity: 0.3 }}
+                            animate={{ pathLength: 1, opacity: 1 }}
+                            transition={{
+                              pathLength: {
+                                duration: 1.15,
+                                delay: 0.25,
+                                ease: [0.22, 1, 0.36, 1],
+                              },
+                              opacity: {
+                                duration: 0.25,
+                                delay: 0.25,
+                              },
+                            }}
+                          />
+                        </svg>
+                      </div>
+
+                      <div className="relative z-10 mt-1.5 pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-600 tabular-nums">
+                        <span>
+                          {isRTL ? 'تم التسليم:' : 'Delivered:'}{' '}
+                          <strong className="text-slate-900">
+                            <BidiText>{metrics.deliveredCount}</BidiText>
+                          </strong>
+                        </span>
+                        <span className="font-mono font-semibold text-slate-700">
+                          {currencyUnit(lang)}
+                        </span>
+                      </div>
+                    </motion.div>
+                  </div>
+                </motion.div>
+              </motion.div>
+            </div>
+          </div>
+
+          {/* Footer Cities & Quick State Label (pinned cleanly inside panel) */}
+          <div className="relative z-10 shrink-0 flex flex-wrap items-center justify-between gap-3 text-xs text-blue-100/90 border-t border-white/15 pt-2.5 pointer-events-none">
+            <span>
+              {isRTL
+                ? 'القاهرة · الإسكندرية · الجيزة · المنصورة'
+                : 'Cairo · Alexandria · Giza · Mansoura'}
+            </span>
+            <span className="font-mono font-semibold text-white/95">
+              {currencyUnit(lang)}
+            </span>
           </div>
         </div>
-
-        {/* Footer Cities & Quick State Label (pinned cleanly inside panel) */}
-        <div className="relative z-10 shrink-0 flex flex-wrap items-center justify-between gap-3 text-xs text-blue-100/90 border-t border-white/15 pt-2.5 pointer-events-none">
-          <span>
-            {isRTL
-              ? 'القاهرة · الإسكندرية · الجيزة · المنصورة'
-              : 'Cairo · Alexandria · Giza · Mansoura'}
-          </span>
-          <span className="font-mono font-semibold text-white/95">
-            {currencyUnit(lang)}
-          </span>
-        </div>
-      </div>
-    </motion.div>
+      </motion.div>
+    </MotionConfig>
   );
 }

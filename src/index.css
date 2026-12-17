@@ -181,13 +181,26 @@
   }
   .wasla-shimmer-bar,
   .wasla-play-once,
-  .wasla-border-beam,
-  .wasla-auth-float-front,
-  .wasla-auth-float-mid,
-  .wasla-auth-float-back,
-  .wasla-auth-float-mobile,
-  .wasla-auth-pill-pulse {
+  .wasla-border-beam {
     animation: none !important;
+  }
+  .wasla-auth-float-front {
+    animation: wasla-card-float-front 5.4s ease-in-out infinite !important;
+  }
+  .wasla-auth-float-mid {
+    animation: wasla-card-float-mid 6.2s ease-in-out -0.35s infinite !important;
+  }
+  .wasla-auth-float-back {
+    animation: wasla-card-float-back 6.8s ease-in-out 0.25s infinite !important;
+  }
+  .wasla-auth-float-mobile {
+    animation: wasla-card-float-mobile 5.8s ease-in-out infinite !important;
+  }
+  .wasla-auth-pill-pulse {
+    animation: wasla-pill-soft-pulse 6.2s ease-out 1.2s infinite !important;
+  }
+  .wasla-auth-card-shadow {
+    transition-duration: 200ms !important;
   }
 }
 
